@@ -1,7 +1,7 @@
 #!/bin/bash
-# Downloads the WFCD warframe-items files the catalogue is made from into apps/wfhub-api/.sources/catalogue (not committed).
+# Downloads the WFCD warframe-items files the catalogue is made from into tools/data-export/.sources/catalogue (not committed).
 set -euo pipefail
-cd "$(dirname "$0")/../apps/wfhub-api"
+cd "$(dirname "$0")/../tools/data-export"
 mkdir -p .sources/catalogue
 base="https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json"
 for name in Arcanes Arch-Gun Arch-Melee Archwing Enemy Fish Gear Glyphs Melee Misc Mods Node Pets Primary Quests Railjack Relics \

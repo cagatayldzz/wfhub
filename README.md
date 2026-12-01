@@ -1,4 +1,4 @@
-# <img src="apps/wfhub-web/assets/icon.png" alt="" width="48" align="absmiddle"> WFHub
+# <img src="apps/wfhub-next/public/assets/icon.png" alt="" width="48" align="absmiddle"> WFHub
 
 A Warframe companion for iOS and Android: SwiftUI and Jetpack Compose apps on a shared Rust core, with a Rust API.
 
@@ -13,13 +13,13 @@ or follow the [development guide](docs/development.md) to run it locally. iOS
 development requires Xcode, XcodeGen, and an iOS 17 or later simulator or device; Android
 development requires the Android SDK, NDK and `cargo-ndk`.
 
-The website and API can also be run locally with Node.js and Rust:
+The website and API can also be run locally with [Bun](https://bun.sh):
 
 ```sh
-npm run dev:web
+bun run web
 ```
 
-Open [localhost:8000](http://localhost:8000) to view the site and API.
+Open [localhost:3000](http://localhost:3000) to view the site and API.
 
 ## Documentation
 
@@ -27,7 +27,7 @@ Open [localhost:8000](http://localhost:8000) to view the site and API.
 - [Architecture](docs/architecture.md) — website, API, shared core, iOS and Android apps
 - [Core](crates/README.md) — the shared Rust logic used by both apps
 - [Data and integrations](docs/data-and-integrations.md) — APIs, images, storage, and refresh behavior
-- [API](apps/wfhub-api/README.md) — routes, data, feedback, and deployment
+- [Website and API](apps/wfhub-next/README.md) — routes, data, feedback, and deployment
 - [Asset notices](docs/assets.md) — third-party artwork and usage considerations
 - [Changelog](apps/wfhub-ios/changelog) — iOS release notes
 

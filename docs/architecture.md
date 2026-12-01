@@ -1,10 +1,10 @@
 # Architecture
 
-WFHub has a SwiftUI iOS app, a Kotlin (Jetpack Compose) Android app, a Rust core they share, a plain HTML/CSS website and a Rust API whose output is static. The site and the API are one Cloudflare Worker deployment served from `https://wfhub.cagatayldzz.com/` (the API under `/api/`, images from `apps/wfhub-web/public`). `scripts/build-site.sh` merges `apps/wfhub-web` and `apps/wfhub-api/data` into `dist/site`, which Cloudflare serves.
+WFHub has a SwiftUI iOS app, a Kotlin (Jetpack Compose) Android app, a Rust core they share, a website and a TypeScript API built with vinext (Next.js on Vite). The site and the API are one Cloudflare Worker deployment served from `https://wfhub.cagatayldzz.com/`: the pages are a static export that Cloudflare serves itself (`apps/wfhub-next/public` has the images), and only `/api` runs the Worker. `apps/wfhub-next/scripts/build.sh` merges the static site and `apps/wfhub-next/data` into `dist/site`.
 
 ## Website and API
 
-`apps/wfhub-web` is the static website (home, legal pages, Swagger page). `apps/wfhub-api` is the Rust API and owns its static data in `data/` (events, mastery, catalogue): a tool that makes the Codex catalogue files, and a Cloudflare Worker (Rust, WASM) that is compiled with `npm run api:build` and committed (`worker/dist`), and mostly serves those files and stores feedback. See the [API README](../apps/wfhub-api/README.md) for configuration and data provenance.
+`apps/wfhub-next` is the website (home, status, legal pages, Swagger page) and the API (`app/api`, logic in `server/`). It owns the static data in `data/` (events, mastery, catalogue, name tables), which the Worker serves and reads, and the D1 migrations. `tools/data-export` is the Rust tool that makes the catalogue and name-table files from the WFCD sources. The Worker mostly serves those files, parses the live game state, runs the status checks (cron) and stores feedback. See the [README](../apps/wfhub-next/README.md) for configuration and data provenance.
 
 ## Shared core
 

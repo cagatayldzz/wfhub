@@ -1,0 +1,8 @@
+# Cloudflare serves these files itself (the Worker only runs for /api), so a long cache costs no Worker requests.
+# Everything is cached for one year...
+/*
+  Cache-Control: public, max-age=31536000, immutable
+# ...except the API's data files, which change when the data is updated.
+/data/*
+  ! Cache-Control
+  Cache-Control: public, max-age=3600

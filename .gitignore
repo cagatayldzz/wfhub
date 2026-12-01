@@ -21,12 +21,9 @@
 /node_modules/
 /.wrangler/
 
-# API: Rust build output and the downloaded WFCD sources of the catalogue.
-/apps/wfhub-api/target/
-/apps/wfhub-api/worker/target/
-/apps/wfhub-api/worker/build/
-/apps/wfhub-api/.sources/
-/dist/
+# Data tool: Rust build output and the downloaded WFCD sources.
+/tools/data-export/target/
+/tools/data-export/.sources/
 
 # Shared Rust core and the Android app.
 /crates/target/

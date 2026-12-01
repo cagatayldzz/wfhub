@@ -31,14 +31,14 @@ To use Android Studio instead, run `bash scripts/build-core.sh android` once (an
 
 ## Website and API
 
-The website is plain HTML and CSS in `apps/wfhub-web` (images in `public/`); `scripts/build-site.sh` merges it and the API data (`apps/wfhub-api/data`) into `dist/site` (the scripts below run it). Run `npm run dev:web` from the repository root and open `http://localhost:8000`: Wrangler serves the site and the API together. `npm run cf:deploy` applies pending D1 migrations and uploads the site and the Worker to Cloudflare. The Worker is Rust compiled to WASM and the result, `apps/wfhub-api/worker/dist`, is committed: Cloudflare's build has no Rust and compiling there takes minutes, so deploying never compiles. Run `npm run api:build` (needs `rustup` and `worker-build` 0.8) and commit `worker/dist` whenever the Rust code of the API or the Worker changes; `cf:deploy` runs `scripts/check-worker.sh` first and fails when `dist` is older than the sources. Run `npm run catalogue:fetch` and `npm run catalogue:export` to refresh the Codex catalogue files in `apps/wfhub-api/data/catalogue`.
+The website and API are in `apps/wfhub-next` (vinext on Vite; images in `public/`, data in `data/`). Run `bun run web` from the repository root and open `http://localhost:3000`: it builds the static site and the Worker and runs them together in workerd with a local D1 database (`bun run --cwd apps/wfhub-next dev` is the Vite dev server with hot reload). `bun run web:deploy` runs the tests, applies pending D1 migrations and uploads the site and the Worker to Cloudflare; nothing in it compiles Rust. Run `npm run catalogue:fetch` and `npm run catalogue:export` to refresh the Codex catalogue files in `apps/wfhub-next/data/catalogue` (the data tool in `tools/data-export` is Rust).
 
-The privacy and terms pages are drafts and require review before publication. See the [API README](../apps/wfhub-api/README.md) for configuration and dataset details.
+The privacy and terms pages are drafts and require review before publication. See the [README](../apps/wfhub-next/README.md) for configuration and dataset details.
 
 ## Checks
 
 ```sh
-npm run api:test
+bun run --cwd apps/wfhub-next test
 npm run core:test
 npm run format:rust
 ```
