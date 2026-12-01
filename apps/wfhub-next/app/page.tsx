@@ -66,7 +66,10 @@ const steps = [
 ];
 
 const faqs = [
-  ["Is WFHub free?", "Yes. WFHub is a free, open-source community project."],
+  [
+    "Is WFHub free?",
+    "Yes. The app is free to use and its code is open source. It shows ads; the privacy policy explains what they involve.",
+  ],
   [
     "Which platforms are supported?",
     "WFHub is available on the App Store for iPhone and iPad.",
@@ -88,14 +91,17 @@ const faqs = [
 const stats = [
   ["17+", "live activities"],
   ["14", "languages"],
-  ["Free", "no ads, no paywall"],
+  ["MIT", "open source"],
   ["0", "accounts needed"],
 ];
 
 const principles = [
-  ["No ads, no paywall", "Everything in the app is available to everyone."],
+  ["Free to use", "Install it and go: there is no account to create."],
   ["Open code", "A Rust core and a native SwiftUI app. Read it on GitHub."],
-  ["Private by default", "No account, no tracking of your gameplay."],
+  [
+    "Privacy you can read",
+    "What is collected, and your choices for ads, are in the privacy policy.",
+  ],
   ["Fast everywhere", "A native app on a Rust core keeps everything snappy."],
 ];
 
