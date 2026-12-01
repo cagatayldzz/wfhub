@@ -31,7 +31,7 @@ To use Android Studio instead, run `bash scripts/build-core.sh android` once (an
 
 ## Website and API
 
-The website and API are in `apps/wfhub-next` (vinext on Vite; images in `public/`, data in `data/`). Run `bun run web` from the repository root and open `http://localhost:3000`: it builds the static site and the Worker and runs them together in workerd with a local D1 database (`bun run --cwd apps/wfhub-next dev` is the Vite dev server with hot reload). `bun run web:deploy` runs the tests, applies pending D1 migrations and uploads the site and the Worker to Cloudflare; nothing in it compiles Rust. Run `npm run catalogue:fetch` and `npm run catalogue:export` to refresh the Codex catalogue files in `apps/wfhub-next/data/catalogue` (the data tool in `tools/data-export` is Rust).
+The website and API are in `apps/wfhub-next` (vinext on Vite; images in `public/`, data in `data/`). Run `bun run web` from the repository root and open `http://localhost:3000`: it builds the static site and the Worker and runs them together in workerd with a local D1 database (`bun run --cwd apps/wfhub-next dev` is the Vite dev server with hot reload). A push to `main` deploys it: Cloudflare runs `bun run cf:build` (install, build, tests) and `bun run cf:deploy` (pending D1 migrations, then the Worker and the site); nothing in it compiles Rust. Run `npm run catalogue:fetch` and `npm run catalogue:export` to refresh the Codex catalogue files in `apps/wfhub-next/data/catalogue` (the data tool in `tools/data-export` is Rust).
 
 The privacy and terms pages are drafts and require review before publication. See the [README](../apps/wfhub-next/README.md) for configuration and dataset details.
 

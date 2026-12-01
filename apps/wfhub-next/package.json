@@ -9,8 +9,7 @@
     "preview": "bash scripts/preview.sh",
     "start": "bun run build && bun run preview",
     "test": "bun test",
-    "typecheck": "tsc --noEmit -p .",
-    "deploy": "bash scripts/deploy.sh"
+    "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
     "react": "^19.3.1",

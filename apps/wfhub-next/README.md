@@ -73,7 +73,6 @@ bun run build        # dist/site (static site + data) and dist-api (the Worker)
 bun run preview      # run an existing build (pages are served with no-store; PREVIEW_PRODUCTION_HEADERS=1 keeps the production cache headers)
 bun test             # routes, feedback, status comparison, data files, the parser against the Rust answers
 bun run typecheck
-bun run deploy       # build, test, apply D1 migrations, deploy
 ```
 
 From the repository root: `npm run catalogue:fetch` / `catalogue:export` and `worldstate:fetch` / `worldstate:export` (the data tool), `npm run test` (everything).
@@ -207,8 +206,7 @@ bunx wrangler secret put FEEDBACK_RATE_LIMIT_SECRET --config dist-api/server/wra
 
 ## Deploying
 
-`bun run deploy` builds, runs the tests, applies the pending remote D1 migrations (a failed migration stops the deploy) and uploads the Worker with `dist/site` as its assets.
-Nothing in it compiles Rust.
+A push to `main` deploys it. Cloudflare's Workers Builds (root directory `/`) runs `bun run cf:build` (install, build, tests; a failing test stops the deploy) and `bun run cf:deploy` (applies the pending remote D1 migrations, a failed one stops the deploy, then uploads the Worker with `dist/site` as its assets); `bun run cf:preview` uploads a version without making it live. All three are `scripts/ci.sh`, so they can be run by hand too. Nothing in it compiles Rust.
 
 Secrets of the Worker: `WORLDSTATE_PROXY` (game state, optional) and `FEEDBACK_RATE_LIMIT_SECRET` (feedback). `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` (the admin route) are plain
 variables in `deploy/wrangler.jsonc`.
