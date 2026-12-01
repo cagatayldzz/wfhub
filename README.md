@@ -8,7 +8,7 @@ and sell orders from your phone.
 
 ## Get started
 
-Download WFHub from the [App Store](https://apps.apple.com/app/wfhub/id6738619973?platform=iphone),
+Download WFHub from the [App Store](https://apps.apple.com/app/id6738619973),
 or follow the [development guide](docs/development.md) to run it locally. iOS
 development requires Xcode, XcodeGen, and an iOS 17 or later simulator or device; Android
 development requires the Android SDK, NDK and `cargo-ndk`.
