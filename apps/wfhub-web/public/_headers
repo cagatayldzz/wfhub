@@ -1,0 +1,4 @@
+# Cloudflare serves these files itself, so a long cache costs no Worker requests.
+# Everything is cached for one year (the bundles have hashed names).
+/*
+  Cache-Control: public, max-age=31536000, immutable

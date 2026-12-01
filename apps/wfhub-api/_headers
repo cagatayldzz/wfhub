@@ -1,0 +1,14 @@
+# What the API serves changes without a new file name, so none of it is cached for long. These rules come after the website's own (`/*`, a year):
+# scripts/build-site.sh appends this file to the site's `_headers`.
+/data/*
+  ! Cache-Control
+  Cache-Control: public, max-age=3600
+/swagger/*
+  ! Cache-Control
+  Cache-Control: no-cache
+/status/*
+  ! Cache-Control
+  Cache-Control: no-cache
+/feedback/*
+  ! Cache-Control
+  Cache-Control: no-cache

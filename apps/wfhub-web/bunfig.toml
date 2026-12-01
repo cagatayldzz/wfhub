@@ -1,0 +1,15 @@
+[fmt]
+printWidth = 80
+tabWidth = 2
+useTabs = false
+semi = true
+singleQuote = false
+trailingComma = "es5"
+sortImports = true
+sortTailwindcss = true
+jsdoc = true
+arrowParens = "always"
+bracketSpacing = true
+bracketSameLine = true
+endOfLine = "lf"
+ignorePatterns = ["dist", "dist-ssr", "public/", "bun.lock"]

@@ -5,7 +5,8 @@
 - [Development](development.md) — prerequisites, setup, checks, and troubleshooting.
 - [Data and integrations](data-and-integrations.md) — APIs, images, storage, and refresh behavior.
 - [Asset notices](assets.md) — third-party artwork and usage considerations.
-- [Website and API README](../apps/wfhub-next/README.md) — routes, static data, catalogue export, feedback, and deploying.
+- [Website README](../apps/wfhub-web/README.md) — the Vite and Tailwind site: pages, build, styling.
+- [API README](../apps/wfhub-api/README.md) — routes, static data, catalogue export, feedback, and deploying.
 - [Changelog](../apps/wfhub-ios/changelog) — release notes by version.
 - [App Store listing](app-store.md) — stable listing text (keywords, description) for the iOS app.
 

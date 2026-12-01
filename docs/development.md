@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-The website and the API (`apps/wfhub-next`) need [Bun](https://bun.sh) and nothing else; run `bun install --cwd apps/wfhub-next` once. The data tool (`tools/data-export`) and the shared core (`crates/`) need stable Rust; the core also needs the `aarch64-apple-ios` and `aarch64-apple-ios-sim` targets for iOS and `cargo-ndk` with the Android targets for Android. iOS development requires Xcode, XcodeGen, and an iOS 17 or later simulator or device (Apple silicon). Android development requires the Android SDK (API 36), NDK r28 or later, JDK 17 or later and Gradle (or Android Studio).
+The website (`apps/wfhub-web`) needs [Bun](https://bun.sh); run `bun install --cwd apps/wfhub-web` once. The API (`apps/wfhub-api`) and the shared core (`crates/`) need stable Rust; the API Worker also needs the `wasm32-unknown-unknown` target and `worker-build` 0.8 when you change it (`npm run api:build`), and running it locally needs Node.js for `npx wrangler`. The core also needs the `aarch64-apple-ios` and `aarch64-apple-ios-sim` targets for iOS and `cargo-ndk` with the Android targets for Android. iOS development requires Xcode, XcodeGen, and an iOS 17 or later simulator or device (Apple silicon). Android development requires the Android SDK (API 36), NDK r28 or later, JDK 17 or later and Gradle (or Android Studio).
 
 ## Run the clients
 
@@ -31,21 +31,21 @@ To use Android Studio instead, run `bash scripts/build-core.sh android` once (an
 
 ## Website and API
 
-The website and API are in `apps/wfhub-next` (vinext on Vite; images in `public/`, data in `data/`). Run `bun run web` from the repository root and open `http://localhost:3000`: it builds the static site and the Worker and runs them together in workerd with a local D1 database (`bun run --cwd apps/wfhub-next dev` is the Vite dev server with hot reload). A push to `main` deploys it: Cloudflare runs `bun run cf:build` (install, build, tests) and `bun run cf:deploy` (pending D1 migrations, then the Worker and the site); nothing in it compiles Rust. Run `npm run catalogue:fetch` and `npm run catalogue:export` to refresh the Codex catalogue files in `apps/wfhub-next/data/catalogue` (the data tool in `tools/data-export` is Rust).
+The website is in `apps/wfhub-web` (Vite and Tailwind; images in `public/`) and the API in `apps/wfhub-api` (Rust; data in `data/`). Run `bun run web` from the repository root and open `http://localhost:3000`: it builds the site, merges it with the API's data, documentation, status and feedback pages into `dist/site` (`scripts/build-site.sh`) and runs it with the Worker in Wrangler and a local D1 database. `bun run dev` is the Vite dev server of the website alone, with hot reload; it is fully static and has no API. A push to `main` deploys it: Cloudflare runs `bun run cf:build` (checks the committed Worker, builds the site) and `bun run cf:deploy` (pending D1 migrations, then the Worker and the site); nothing in it compiles Rust. Run `npm run catalogue:fetch` and `npm run catalogue:export` to refresh the Codex catalogue files in `apps/wfhub-api/data/catalogue`.
 
-The privacy and terms pages are drafts and require review before publication. See the [README](../apps/wfhub-next/README.md) for configuration and dataset details.
+The privacy and terms pages are drafts and require review before publication. See the [API README](../apps/wfhub-api/README.md) for configuration and dataset details.
 
 ## Checks
 
 ```sh
-bun run test          # the website and API, the data tool and the shared core
-bun run lint:web      # type check and format check of the website and the API (Bun)
+bun run lint:web      # type check and format check of the website (Bun)
 bun run format:web    # the same, and writes the formatting
+npm run api:test
 npm run core:test
 npm run format:rust
 ```
 
-`core:test` runs the unit tests of the shared Rust core. The website tests cover the routes, HTTP methods, feedback validation, the static data files and the game-state parser; they do not replace UI and device testing. Bun 1.4 has `bun check` (type check) and `bun fmt` (format) but no `bun lint`, so `lint:web` is the type check plus `bun fmt --check`. When changing UI behavior, exercise the affected screens and navigation in the relevant client.
+`core:test` runs the unit tests of the shared Rust core. `api:test` covers the API routes, HTTP methods, feedback validation, the static data files and the game-state parser; it does not replace UI and device testing. Bun 1.4 has `bun check` (type check) and `bun fmt` (format) but no `bun lint`, so `lint:web` is the type check plus `bun fmt --check`. When changing UI behavior, exercise the affected screens and navigation in the relevant client.
 
 ## Generated files and release
 
@@ -55,4 +55,4 @@ The iOS `build/` directory and generated `.xcodeproj` files are ignored by Git. 
 
 If the simulator script cannot find iPhone 15, select an available simulator with `WFHUB_SIMULATOR`. Network-backed screens require access to the services listed in [Data and integrations](data-and-integrations.md).
 
-The website and API commands are scripts of the root `package.json` that call `apps/wfhub-next`; run them with `bun run`.
+The website commands are scripts of the root `package.json` that call `apps/wfhub-web`; run them with `bun run`.

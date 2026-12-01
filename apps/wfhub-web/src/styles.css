@@ -1,0 +1,51 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@source "../index.html";
+
+@theme {
+  --color-bg: #06121a;
+  --color-panel: #0f2a37;
+  --color-line: #1d3f50;
+  --color-steel: #9fb4c0;
+  --color-fg: #eaf1f4;
+  --color-soft: #d3dee5;
+  --color-accent: #f0aa42;
+  --color-accent-hi: #ffd08a;
+  --color-ink: #1a1204;
+
+  --font-sans: Inter, system-ui, -apple-system, sans-serif;
+}
+
+/* The widths the design changes at (largest first: a later variant wins over an earlier one). They are `max-width`, as the design was drawn. */
+@custom-variant tablet (@media (max-width: 900px));
+@custom-variant mobile (@media (max-width: 600px));
+@custom-variant narrow (@media (max-width: 560px));
+@custom-variant tiny (@media (max-width: 520px));
+@custom-variant micro (@media (max-width: 360px));
+
+/* `hover:` as it always was in this design: a plain `:hover` (Tailwind would only use it on devices that have a hover). */
+@custom-variant hover (&:hover);
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  /* Every heading of the site; each page sets its own size and margins where it differs. */
+  h1 {
+    margin: 18px 0 20px;
+    font-size: clamp(40px, 6vw, 68px);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    font-weight: 800;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

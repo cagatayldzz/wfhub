@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="apps/wfhub-next/public/assets/icon.png" width="96" alt="">
+  <img src="apps/wfhub-web/public/assets/icon.png" width="96" alt="">
   <h1>WFHub</h1>
   <p><strong>A Warframe companion: live activities, the Codex catalogue and market orders in one place.</strong></p>
   <p>
@@ -50,7 +50,7 @@ fissures, cycles, Baro Ki'Teer and Nightwave are already there, with the time le
       <h3>Codex</h3>
       Browse the 24 categories of the catalogue (Warframes, weapons, mods, relics, resources and more) and open any item for its
       details.<br><br>
-      <a href="apps/wfhub-next/README.md#codex-catalogue">How the catalogue is made →</a>
+      <a href="apps/wfhub-api/README.md#codex-catalogue">How the catalogue is made →</a>
     </td>
     <td width="33%" valign="top">
       <h3>Market</h3>
@@ -63,7 +63,7 @@ fissures, cycles, Baro Ki'Teer and Nightwave are already there, with the time le
       <h3>Mastery</h3>
       Checklists for every weapon, companion and Warframe category, kept on your device so you can tick them off as you rank
       up.<br><br>
-      <a href="apps/wfhub-next/README.md#mastery-and-events">Mastery data →</a>
+      <a href="apps/wfhub-api/README.md#mastery-and-events">Mastery data →</a>
     </td>
     <td width="33%" valign="top">
       <h3>14 languages</h3>
@@ -86,32 +86,33 @@ fissures, cycles, Baro Ki'Teer and Nightwave are already there, with the time le
 | iOS app | SwiftUI, iOS 17 or later | [`apps/wfhub-ios`](apps/wfhub-ios) |
 | Android app | Jetpack Compose | [`apps/wfhub-android`](apps/wfhub-android) |
 | Shared core | Rust, used from Swift and Kotlin through UniFFI: the addresses, the view models, the translations | [`crates`](crates/README.md) |
-| Website and API | [vinext](https://github.com/cloudflare/vinext) (Next.js on Vite) with Tailwind CSS, one Cloudflare Worker: static pages and the `/api` | [`apps/wfhub-next`](apps/wfhub-next/README.md) |
-| Data tool | Rust: makes the catalogue and the name tables from the [WFCD](https://github.com/WFCD) sources | [`tools/data-export`](tools/data-export) |
+| Website | [Vite](https://vite.dev) and [Tailwind CSS](https://tailwindcss.com): static pages that Cloudflare serves itself | [`apps/wfhub-web`](apps/wfhub-web/README.md) |
+| API | Rust on a Cloudflare Worker (`/api`), with its data and the tool that makes it from the [WFCD](https://github.com/WFCD) sources | [`apps/wfhub-api`](apps/wfhub-api/README.md) |
 
 ## Run from source
 
-The website and the API need [Bun](https://bun.sh). Nothing else is installed for them.
+The website needs [Bun](https://bun.sh); the API Worker is committed already built, so running everything locally only needs Bun and Node.js (for Wrangler).
 
 ```sh
 git clone https://github.com/cagatayldzz/wfhub.git
 cd wfhub
-bun install --cwd apps/wfhub-next
+bun install --cwd apps/wfhub-web
 bun run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). `bun run dev` is the development server with hot reload. `bun run web` builds the site and runs
-it the way Cloudflare does, with a local database and the cron handler.
+Open [localhost:3000](http://localhost:3000). `bun run dev` is the website's development server with hot reload. `bun run web` builds the site and runs
+it with the API Worker, the way Cloudflare does, with a local database.
 
 The apps need Xcode (iOS) or the Android SDK, and Rust for the shared core. [Development setup](docs/development.md)
 
 | Command | What it does |
 | --- | --- |
-| `bun run dev` | The website and the API with hot reload |
-| `bun run web` | Build, then run the website and the API as in production |
-| `bun run format:web` | Type check and format the website and the API with Bun |
+| `bun run dev` | The website with hot reload |
+| `bun run web` | Build the site, then run it with the API Worker as in production |
+| `bun run format:web` | Type check and format the website with Bun |
 | `bun run lint:web` | The same, only checking: fails when something is not formatted or has a type error |
-| `bun run test` | The tests of the website, the data tool and the core |
+| `bun run test` | The tests of the API and of the shared core |
+| `bun run api:build` | Compile the API Worker (needed when the Rust code of the API changes) |
 | `bun run update` | Upgrade Bun and choose the dependency updates |
 | `bash scripts/ios.sh simulator` | Build the iOS app and run it in the simulator |
 | `bash scripts/android.sh install` | Build the Android app and install it on a device |
@@ -120,6 +121,6 @@ A push to `main` is built and deployed by Cloudflare (`cf:build` and `cf:deploy`
 
 <div align="center">
   <br>
-  <a href="docs/development.md">Development</a> · <a href="docs/architecture.md">Architecture</a> · <a href="docs/data-and-integrations.md">Data and integrations</a> · <a href="apps/wfhub-next/README.md">Website and API</a> · <a href="apps/wfhub-ios/changelog">Changelog</a> · <a href="docs/assets.md">Asset notices</a>
+  <a href="docs/development.md">Development</a> · <a href="docs/architecture.md">Architecture</a> · <a href="docs/data-and-integrations.md">Data and integrations</a> · <a href="apps/wfhub-web/README.md">Website</a> · <a href="apps/wfhub-api/README.md">API</a> · <a href="apps/wfhub-ios/changelog">Changelog</a> · <a href="docs/assets.md">Asset notices</a>
   <p><sub>WFHub is licensed under the <a href="LICENSE">MIT License</a>. Warframe and its artwork belong to Digital Extremes; WFHub is an independent community project and is not affiliated with or endorsed by Digital Extremes. Third-party assets have separate rights, see the asset notices.</sub></p>
 </div>
