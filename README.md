@@ -1,37 +1,125 @@
-# <img src="apps/wfhub-next/public/assets/icon.png" alt="" width="48" align="absmiddle"> WFHub
+<div align="center">
+  <img src="apps/wfhub-next/public/assets/icon.png" width="96" alt="">
+  <h1>WFHub</h1>
+  <p><strong>A Warframe companion: live activities, the Codex catalogue and market orders in one place.</strong></p>
+  <p>
+    <img alt="iOS 17+" src="https://img.shields.io/badge/iOS-17%2B-000000?logo=apple&logoColor=white">
+    <img alt="SwiftUI" src="https://img.shields.io/badge/UI-SwiftUI-f05138?logo=swift&logoColor=white">
+    <img alt="Rust" src="https://img.shields.io/badge/core-Rust-b7410e?logo=rust&logoColor=white">
+    <img alt="Cloudflare Workers" src="https://img.shields.io/badge/web-Cloudflare%20Workers-f38020?logo=cloudflare&logoColor=white">
+    <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-555555">
+  </p>
+  <p>
+    <a href="https://apps.apple.com/app/id6738619973"><strong>Get the iOS app</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://wfhub.cagatayldzz.com">Website</a>
+    &nbsp;·&nbsp;
+    <a href="https://wfhub.cagatayldzz.com/swagger">API docs</a>
+    &nbsp;·&nbsp;
+    <a href="#run-from-source">Run from source</a>
+  </p>
+</div>
 
-A Warframe companion for iOS and Android: SwiftUI and Jetpack Compose apps on a shared Rust core, with a Rust API.
+<br>
 
-WFHub brings live activities, world states, the Codex catalogue, and recent market
-orders together in one place. Follow events and cycles, explore items, and check buy
-and sell orders from your phone.
+<table>
+  <tr>
+    <td width="68%"><img src="docs/images/website-desktop.png" alt="The WFHub website: the headline, the download button and the key numbers"></td>
+    <td width="32%"><img src="docs/images/website-phone.png" alt="The same page on a phone"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Desktop</sub></td>
+    <td align="center"><sub>Phone</sub></td>
+  </tr>
+</table>
 
-## Get started
+WFHub follows what is happening in Warframe, lets you look up any item and checks what it sells for. Open the app and the
+fissures, cycles, Baro Ki'Teer and Nightwave are already there, with the time left counting down. No account is needed.
 
-Download WFHub from the [App Store](https://apps.apple.com/app/id6738619973),
-or follow the [development guide](docs/development.md) to run it locally. iOS
-development requires Xcode, XcodeGen, and an iOS 17 or later simulator or device; Android
-development requires the Android SDK, NDK and `cargo-ndk`.
+## What you get
 
-The website and API can also be run locally with [Bun](https://bun.sh):
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>Live activities</h3>
+      Fissures, sorties, archon hunts, invasions, alerts, Baro Ki'Teer, the world cycles, Nightwave and events, for every
+      platform.<br><br>
+      <a href="docs/data-and-integrations.md">Where the data comes from →</a>
+    </td>
+    <td width="33%" valign="top">
+      <h3>Codex</h3>
+      Browse the 24 categories of the catalogue (Warframes, weapons, mods, relics, resources and more) and open any item for its
+      details.<br><br>
+      <a href="apps/wfhub-next/README.md#codex-catalogue">How the catalogue is made →</a>
+    </td>
+    <td width="33%" valign="top">
+      <h3>Market</h3>
+      The latest buy and sell orders for an item, with a link to its page on warframe.market.<br><br>
+      <a href="docs/data-and-integrations.md">Integrations →</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>Mastery</h3>
+      Checklists for every weapon, companion and Warframe category, kept on your device so you can tick them off as you rank
+      up.<br><br>
+      <a href="apps/wfhub-next/README.md#mastery-and-events">Mastery data →</a>
+    </td>
+    <td width="33%" valign="top">
+      <h3>14 languages</h3>
+      The apps are translated, and the shared core owns the translations, so the iOS and the Android app say the same
+      things.<br><br>
+      <a href="crates/README.md">The shared core →</a>
+    </td>
+    <td width="33%" valign="top">
+      <h3>Open source</h3>
+      The apps, the core, the API and the website live in this repository under the MIT License.<br><br>
+      <a href="docs/architecture.md">Architecture →</a>
+    </td>
+  </tr>
+</table>
+
+## One repository
+
+| Part | What it is | Where |
+| --- | --- | --- |
+| iOS app | SwiftUI, iOS 17 or later | [`apps/wfhub-ios`](apps/wfhub-ios) |
+| Android app | Jetpack Compose | [`apps/wfhub-android`](apps/wfhub-android) |
+| Shared core | Rust, used from Swift and Kotlin through UniFFI: the addresses, the view models, the translations | [`crates`](crates/README.md) |
+| Website and API | [vinext](https://github.com/cloudflare/vinext) (Next.js on Vite) with Tailwind CSS, one Cloudflare Worker: static pages and the `/api` | [`apps/wfhub-next`](apps/wfhub-next/README.md) |
+| Data tool | Rust: makes the catalogue and the name tables from the [WFCD](https://github.com/WFCD) sources | [`tools/data-export`](tools/data-export) |
+
+## Run from source
+
+The website and the API need [Bun](https://bun.sh). Nothing else is installed for them.
 
 ```sh
-bun run web
+git clone https://github.com/cagatayldzz/wfhub.git
+cd wfhub
+bun install --cwd apps/wfhub-next
+bun run dev
 ```
 
-Open [localhost:3000](http://localhost:3000) to view the site and API.
+Open [localhost:3000](http://localhost:3000). `bun run dev` is the development server with hot reload. `bun run web` builds the site and runs
+it the way Cloudflare does, with a local database and the cron handler.
 
-## Documentation
+The apps need Xcode (iOS) or the Android SDK, and Rust for the shared core. [Development setup](docs/development.md)
 
-- [Development](docs/development.md) — prerequisites, setup, checks, and troubleshooting
-- [Architecture](docs/architecture.md) — website, API, shared core, iOS and Android apps
-- [Core](crates/README.md) — the shared Rust logic used by both apps
-- [Data and integrations](docs/data-and-integrations.md) — APIs, images, storage, and refresh behavior
-- [Website and API](apps/wfhub-next/README.md) — routes, data, feedback, and deployment
-- [Asset notices](docs/assets.md) — third-party artwork and usage considerations
-- [Changelog](apps/wfhub-ios/changelog) — iOS release notes
+| Command | What it does |
+| --- | --- |
+| `bun run dev` | The website and the API with hot reload |
+| `bun run web` | Build, then run the website and the API as in production |
+| `bun run format:web` | Type check and format the website and the API with Bun |
+| `bun run lint:web` | The same, only checking: fails when something is not formatted or has a type error |
+| `bun run test` | The tests of the website, the data tool and the core |
+| `bun run update` | Upgrade Bun and choose the dependency updates |
+| `bash scripts/ios.sh simulator` | Build the iOS app and run it in the simulator |
+| `bash scripts/android.sh install` | Build the Android app and install it on a device |
 
-## License
+A push to `main` is built and deployed by Cloudflare (`cf:build` and `cf:deploy`).
 
-WFHub is licensed under the [MIT License](LICENSE). Third-party assets and trademarks
-have separate rights; see the [asset notices](docs/assets.md).
+<div align="center">
+  <br>
+  <a href="docs/development.md">Development</a> · <a href="docs/architecture.md">Architecture</a> · <a href="docs/data-and-integrations.md">Data and integrations</a> · <a href="apps/wfhub-next/README.md">Website and API</a> · <a href="apps/wfhub-ios/changelog">Changelog</a> · <a href="docs/assets.md">Asset notices</a>
+  <p><sub>WFHub is licensed under the <a href="LICENSE">MIT License</a>. Warframe and its artwork belong to Digital Extremes; WFHub is an independent community project and is not affiliated with or endorsed by Digital Extremes. Third-party assets have separate rights, see the asset notices.</sub></p>
+</div>

@@ -1,10 +1,15 @@
 import type { ComponentProps, ReactNode } from "react";
+
 import { cx, Eyebrow, WRAP } from "./ui";
 
 // The contact, privacy and terms pages.
 
 export function LegalMain({ children }: { children: ReactNode }) {
-  return <main className={cx(WRAP, "max-w-[780px] flex-1 pt-14 pb-24")}>{children}</main>;
+  return (
+    <main className={cx(WRAP, "max-w-[780px] flex-1 pt-14 pb-24")}>
+      {children}
+    </main>
+  );
 }
 
 export function LegalEyebrow(props: ComponentProps<"p">) {
@@ -16,26 +21,39 @@ export function LegalTitle(props: ComponentProps<"h1">) {
 }
 
 export function Intro(props: ComponentProps<"p">) {
-  return <p className="m-0 mb-10 text-[19px] text-steel" {...props} />;
+  return <p className="text-steel m-0 mb-10 text-[19px]" {...props} />;
 }
 
 export function Note(props: ComponentProps<"p">) {
-  return <p className="-mt-6 mb-10 text-[14px] text-steel italic" {...props} />;
+  return <p className="text-steel -mt-6 mb-10 text-[14px] italic" {...props} />;
 }
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
   return (
-    <section className="border-t border-line py-7">
-      <h2 className="m-0 mb-2.5 text-[22px] font-bold tracking-[-.01em]">{title}</h2>
+    <section className="border-line border-t py-7">
+      <h2 className="m-0 mb-2.5 text-[22px] font-bold tracking-[-.01em]">
+        {title}
+      </h2>
       {children}
     </section>
   );
 }
 
 export function P(props: ComponentProps<"p">) {
-  return <p className="m-0 text-[16px] text-steel [&+p]:mt-4" {...props} />;
+  return <p className="text-steel m-0 text-[16px] [&+p]:mt-4" {...props} />;
 }
 
 export function A(props: ComponentProps<"a">) {
-  return <a className="text-accent underline underline-offset-3 hover:text-accent-hi" {...props} />;
+  return (
+    <a
+      className="text-accent hover:text-accent-hi underline underline-offset-3"
+      {...props}
+    />
+  );
 }

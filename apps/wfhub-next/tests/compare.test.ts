@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+
 import { differences, parseIso } from "../server/compare";
 
 const NOW = 1_794_730_453;
@@ -24,12 +25,26 @@ test("parses ISO times", () => {
 
 test("equal states agree; finished invasions and items at the edge are left out", () => {
   expect(differences(state(), state(), NOW)).toEqual([]);
-  expect(differences(state(), state({ invasions: [{ id: "i1" }] }), NOW)).toEqual([]);
-  expect(differences(state(), state({ fissures: [{ id: "f1" }, { id: "edge", expiry: iso(100) }] }), NOW)).toEqual([]);
+  expect(
+    differences(state(), state({ invasions: [{ id: "i1" }] }), NOW)
+  ).toEqual([]);
+  expect(
+    differences(
+      state(),
+      state({ fissures: [{ id: "f1" }, { id: "edge", expiry: iso(100) }] }),
+      NOW
+    )
+  ).toEqual([]);
 });
 
 test("says what differs", () => {
-  expect(differences(state(), state({ fissures: [{ id: "f1" }, { id: "f2" }] }), NOW)).toEqual(["fissures: 0 only in WFHub, 1 only in Warframe Status"]);
-  expect(differences(state({ sortie: null }), state(), NOW)).toEqual(["sortie: missing in WFHub"]);
-  expect(differences(state({ timestamp: iso(-3600) }), state(), NOW)).toEqual(["timestamp: 60 min apart, WFHub is behind"]);
+  expect(
+    differences(state(), state({ fissures: [{ id: "f1" }, { id: "f2" }] }), NOW)
+  ).toEqual(["fissures: 0 only in WFHub, 1 only in Warframe Status"]);
+  expect(differences(state({ sortie: null }), state(), NOW)).toEqual([
+    "sortie: missing in WFHub",
+  ]);
+  expect(differences(state({ timestamp: iso(-3600) }), state(), NOW)).toEqual([
+    "timestamp: 60 min apart, WFHub is behind",
+  ]);
 });

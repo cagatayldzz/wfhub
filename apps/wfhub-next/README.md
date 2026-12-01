@@ -77,7 +77,9 @@ bun run start        # build, then run it as in production on http://localhost:3
 bun run build        # dist/site (static site + data) and dist-api (the Worker)
 bun run preview      # run an existing build (pages are served with no-store; PREVIEW_PRODUCTION_HEADERS=1 keeps the production cache headers)
 bun test             # routes, feedback, status comparison, data files, the parser against the Rust answers
-bun run typecheck
+bun run typecheck     # Bun's type check
+bun run format        # type check, then format every file (bunfig.toml has the style)
+bun run lint          # type check and `bun fmt --check`: fails when something is not formatted (Bun 1.4 has no `bun lint`)
 ```
 
 From the repository root: `npm run catalogue:fetch` / `catalogue:export` and `worldstate:fetch` / `worldstate:export` (the data tool), `npm run test` (everything).
@@ -89,19 +91,19 @@ Locally the cron does not run by itself: `curl "localhost:3000/cdn-cgi/handler/s
 
 All under `/api`. Public answers carry `Access-Control-Allow-Origin: *`; anything else is `404`, a wrong method `405`.
 
-| Route | Answer |
-| --- | --- |
-| `GET /api` | redirects to `/swagger` (`/api/swagger/openapi.json` is the description) |
-| `GET /api/health` | `"ok"` |
-| `GET /api/status` | the uptime of the API and of api.warframestat.us (D1, written by the cron) |
-| `GET /api/{category}.json` | the items of a Codex category, e.g. `/api/warframes.json` |
-| `GET /api/{category}/{slug}.json` | one item, e.g. `/api/warframes/excalibur.json` |
-| `GET /api/events.json` | the banners (`data/events.json`) |
-| `GET /api/mastery/{category}.json` | a mastery checklist; `/api/mastery/updated.json` says when each was made |
-| `GET /api/worldstate/{platform}.json` | every section of the live game state. Platforms: `pc`, `xb1`, `ps4`, `swi` (`ps5` and `mob` are aliases) |
+| Route                                           | Answer                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api`                                      | redirects to `/swagger` (`/api/swagger/openapi.json` is the description)                                                                                                                                                                                                         |
+| `GET /api/health`                               | `"ok"`                                                                                                                                                                                                                                                                           |
+| `GET /api/status`                               | the uptime of the API and of api.warframestat.us (D1, written by the cron)                                                                                                                                                                                                       |
+| `GET /api/{category}.json`                      | the items of a Codex category, e.g. `/api/warframes.json`                                                                                                                                                                                                                        |
+| `GET /api/{category}/{slug}.json`               | one item, e.g. `/api/warframes/excalibur.json`                                                                                                                                                                                                                                   |
+| `GET /api/events.json`                          | the banners (`data/events.json`)                                                                                                                                                                                                                                                 |
+| `GET /api/mastery/{category}.json`              | a mastery checklist; `/api/mastery/updated.json` says when each was made                                                                                                                                                                                                         |
+| `GET /api/worldstate/{platform}.json`           | every section of the live game state. Platforms: `pc`, `xb1`, `ps4`, `swi` (`ps5` and `mob` are aliases)                                                                                                                                                                         |
 | `GET /api/worldstate/{platform}/{section}.json` | one section: alerts, arbitration, archonHunt, cambionCycle, cetusCycle, constructionProgress, dailyDeals, duviriCycle, earthCycle, events, fissures, flashSales, invasions, news, nightwave, sentientOutposts, simaris, sortie, steelPath, vallisCycle, voidTrader, zarimanCycle |
-| `POST /api/feedback` | stores anonymous feedback |
-| `GET /api/admin/feedback` | lists feedback (behind Cloudflare Access, not public, no CORS header) |
+| `POST /api/feedback`                            | stores anonymous feedback                                                                                                                                                                                                                                                        |
+| `GET /api/admin/feedback`                       | lists feedback (behind Cloudflare Access, not public, no CORS header)                                                                                                                                                                                                            |
 
 ## World state
 
@@ -143,7 +145,7 @@ Outside a Worker (`bun run dev`) it is a plain `fetch`.
 
 Setup, once:
 
-1. Sign in at <https://dashboard.webshare.io/dashboard>. **Proxy > Settings** shows the *Proxy Username* and *Proxy Password*. If they ever leak, change them
+1. Sign in at <https://dashboard.webshare.io/dashboard>. **Proxy > Settings** shows the _Proxy Username_ and _Proxy Password_. If they ever leak, change them
    there and update the secret.
 2. The secret is the **rotating** address, so one value works whichever of the proxies the game accepts:
    `http://{username}-rotate:{password}@p.webshare.io:80/` (the username with `-rotate`, host `p.webshare.io`, port `80`).

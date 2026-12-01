@@ -1,6 +1,18 @@
 // Trade: Baro Ki'Teer, daily deals, flash sales and the Steel Path honors. Port of store.rs.
 import type { Names } from "./names";
-import { array, bool, divEuclid, type J, iso, ms, number, oid, remEuclid, text, timed } from "./value";
+import {
+  array,
+  bool,
+  divEuclid,
+  iso,
+  type J,
+  ms,
+  number,
+  oid,
+  remEuclid,
+  text,
+  timed,
+} from "./value";
 
 export function voidTrader(raw: J, now: number, names: Names): J {
   const trader = array(raw, "VoidTraders")[0];
@@ -9,12 +21,16 @@ export function voidTrader(raw: J, now: number, names: Names): J {
   const expiry = ms(trader.Expiry);
   const map = timed(oid(trader), activation, expiry);
   const node = text(trader, "Node");
-  const character = text(trader, "Character").includes("Baro") ? "Baro Ki'Teer" : text(trader, "Character");
-  const inventory = (Array.isArray(trader.Manifest) ? trader.Manifest : []).map((entry: J) => ({
-    item: names.text(text(entry, "ItemType")),
-    ducats: number(entry, "PrimePrice"),
-    credits: number(entry, "RegularPrice"),
-  }));
+  const character = text(trader, "Character").includes("Baro")
+    ? "Baro Ki'Teer"
+    : text(trader, "Character");
+  const inventory = (Array.isArray(trader.Manifest) ? trader.Manifest : []).map(
+    (entry: J) => ({
+      item: names.text(text(entry, "ItemType")),
+      ducats: number(entry, "PrimePrice"),
+      credits: number(entry, "RegularPrice"),
+    })
+  );
   const started = activation !== undefined && activation <= now;
   map.character = character;
   map.location = names.node(node);
@@ -43,8 +59,16 @@ export function flashSales(raw: J, now: number, names: Names): J {
   for (const sale of array(raw, "FlashSales")) {
     const activation = ms(sale.StartDate);
     const expiry = ms(sale.EndDate);
-    if ((expiry !== undefined && expiry < now) || (activation !== undefined && activation > now)) continue;
-    const map = timed(`${text(sale, "TypeName")}${expiry ?? 0}`, activation, expiry);
+    if (
+      (expiry !== undefined && expiry < now) ||
+      (activation !== undefined && activation > now)
+    )
+      continue;
+    const map = timed(
+      `${text(sale, "TypeName")}${expiry ?? 0}`,
+      activation,
+      expiry
+    );
     map.item = names.text(text(sale, "TypeName"));
     map.discount = number(sale, "Discount");
     map.regularOverride = number(sale, "RegularOverride");
@@ -74,6 +98,10 @@ export function steelPath(now: number, names: Names): J {
     expiry: iso(expiry),
     rotation,
     evergreens,
-    incursions: { id: `spi:${day}`, activation: iso(day), expiry: iso(day + 86_399_000) },
+    incursions: {
+      id: `spi:${day}`,
+      activation: iso(day),
+      expiry: iso(day + 86_399_000),
+    },
   };
 }

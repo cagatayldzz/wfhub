@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
+
 import { FeedbackList } from "./FeedbackList";
 
-export const metadata: Metadata = { title: "WFHub Feedback", robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: "WFHub Feedback",
+  robots: { index: false, follow: false },
+};
 
 export default function Feedback() {
   return (

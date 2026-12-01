@@ -1,5 +1,5 @@
-import openapi from "../../../../server/openapi.json";
 import { json, respond } from "../../../../server/http";
+import openapi from "../../../../server/openapi.json";
 
 export const dynamic = "force-dynamic";
 

@@ -6,10 +6,10 @@ import * as cycles from "./cycles";
 import * as missions from "./missions";
 import { Names } from "./names";
 import * as store from "./store";
-import { type J, iso } from "./value";
+import { iso, type J } from "./value";
 
-export { collectPaths, descKey, humanize, Names, normalize, SHARDS, shardOf, shardsNeeded } from "./names";
-export { eta, iso, ms } from "./value";
+export { Names, normalize, SHARDS, shardOf, shardsNeeded } from "./names";
+export { iso } from "./value";
 
 export const PLATFORMS = ["pc", "xb1", "ps4", "swi"] as const;
 export type Platform = (typeof PLATFORMS)[number];
@@ -22,41 +22,90 @@ export function platform(key: string): Platform | undefined {
 
 /** Every endpoint under `/api/worldstate/{platform}/`. */
 export const SECTIONS = [
-  "alerts", "arbitration", "archonHunt", "cambionCycle", "cetusCycle", "constructionProgress", "dailyDeals", "duviriCycle",
-  "earthCycle", "events", "fissures", "flashSales", "invasions", "news", "nightwave", "sentientOutposts", "simaris", "sortie",
-  "steelPath", "vallisCycle", "voidTrader", "zarimanCycle",
+  "alerts",
+  "arbitration",
+  "archonHunt",
+  "cambionCycle",
+  "cetusCycle",
+  "constructionProgress",
+  "dailyDeals",
+  "duviriCycle",
+  "earthCycle",
+  "events",
+  "fissures",
+  "flashSales",
+  "invasions",
+  "news",
+  "nightwave",
+  "sentientOutposts",
+  "simaris",
+  "sortie",
+  "steelPath",
+  "vallisCycle",
+  "voidTrader",
+  "zarimanCycle",
 ] as const;
-export type Section = (typeof SECTIONS)[number];
 
-export function parseSection(raw: J, section: string, now: number, names: Names): J | undefined {
+export function parseSection(
+  raw: J,
+  section: string,
+  now: number,
+  names: Names
+): J | undefined {
   switch (section) {
-    case "alerts": return missions.alerts(raw, now, names);
-    case "arbitration": return missions.arbitration();
-    case "archonHunt": return missions.archonHunt(raw, names);
-    case "cambionCycle": return cycles.cambion(raw, now);
-    case "cetusCycle": return cycles.cetus(raw, now);
-    case "constructionProgress": return community.construction(raw, now);
-    case "dailyDeals": return store.dailyDeals(raw, names);
-    case "duviriCycle": return cycles.duviri(raw, now);
-    case "earthCycle": return cycles.earth(now);
-    case "events": return community.events(raw, now, names);
-    case "fissures": return missions.fissures(raw, now, names);
-    case "flashSales": return store.flashSales(raw, now, names);
-    case "invasions": return missions.invasions(raw, names);
-    case "news": return community.news(raw, names);
-    case "nightwave": return community.nightwave(raw, now, names);
-    case "sentientOutposts": return missions.sentientOutposts(raw, now, names);
-    case "simaris": return community.simaris(raw, names);
-    case "sortie": return missions.sortie(raw, names);
-    case "steelPath": return store.steelPath(now, names);
-    case "vallisCycle": return cycles.vallis(now);
-    case "voidTrader": return store.voidTrader(raw, now, names);
-    case "zarimanCycle": return cycles.zariman(raw, now);
-    default: return undefined;
+    case "alerts":
+      return missions.alerts(raw, now, names);
+    case "arbitration":
+      return missions.arbitration();
+    case "archonHunt":
+      return missions.archonHunt(raw, names);
+    case "cambionCycle":
+      return cycles.cambion(raw, now);
+    case "cetusCycle":
+      return cycles.cetus(raw, now);
+    case "constructionProgress":
+      return community.construction(raw, now);
+    case "dailyDeals":
+      return store.dailyDeals(raw, names);
+    case "duviriCycle":
+      return cycles.duviri(raw, now);
+    case "earthCycle":
+      return cycles.earth(now);
+    case "events":
+      return community.events(raw, now, names);
+    case "fissures":
+      return missions.fissures(raw, now, names);
+    case "flashSales":
+      return store.flashSales(raw, now, names);
+    case "invasions":
+      return missions.invasions(raw, names);
+    case "news":
+      return community.news(raw, names);
+    case "nightwave":
+      return community.nightwave(raw, now, names);
+    case "sentientOutposts":
+      return missions.sentientOutposts(raw, now, names);
+    case "simaris":
+      return community.simaris(raw, names);
+    case "sortie":
+      return missions.sortie(raw, names);
+    case "steelPath":
+      return store.steelPath(now, names);
+    case "vallisCycle":
+      return cycles.vallis(now);
+    case "voidTrader":
+      return store.voidTrader(raw, now, names);
+    case "zarimanCycle":
+      return cycles.zariman(raw, now);
+    default:
+      return undefined;
   }
 }
 
-/** All endpoints in one object, after `timestamp` and `buildLabel`, as api.warframestat.us has them. */
+/**
+ * All endpoints in one object, after `timestamp` and `buildLabel`, as
+ * api.warframestat.us has them.
+ */
 export function parseAll(raw: J, now: number, names: Names): J {
   const all: J = {};
   if (Number.isInteger(raw?.Time)) all.timestamp = iso(raw.Time * 1000);

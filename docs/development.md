@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-Install Node.js (for Wrangler) and Rust with the `wasm32-unknown-unknown` target for web and API development. The shared core (`crates/`) needs the `aarch64-apple-ios` and `aarch64-apple-ios-sim` targets for iOS and `cargo-ndk` with the Android targets for Android. iOS development requires Xcode, XcodeGen, and an iOS 17 or later simulator or device (Apple silicon). Android development requires the Android SDK (API 36), NDK r28 or later, JDK 17 or later and Gradle (or Android Studio).
+The website and the API (`apps/wfhub-next`) need [Bun](https://bun.sh) and nothing else; run `bun install --cwd apps/wfhub-next` once. The data tool (`tools/data-export`) and the shared core (`crates/`) need stable Rust; the core also needs the `aarch64-apple-ios` and `aarch64-apple-ios-sim` targets for iOS and `cargo-ndk` with the Android targets for Android. iOS development requires Xcode, XcodeGen, and an iOS 17 or later simulator or device (Apple silicon). Android development requires the Android SDK (API 36), NDK r28 or later, JDK 17 or later and Gradle (or Android Studio).
 
 ## Run the clients
 
@@ -38,12 +38,14 @@ The privacy and terms pages are drafts and require review before publication. Se
 ## Checks
 
 ```sh
-bun run --cwd apps/wfhub-next test
+bun run test          # the website and API, the data tool and the shared core
+bun run lint:web      # type check and format check of the website and the API (Bun)
+bun run format:web    # the same, and writes the formatting
 npm run core:test
 npm run format:rust
 ```
 
-`core:test` runs the unit tests of the shared Rust core. API tests cover routes, HTTP methods, feedback validation, and the static data files; they do not replace UI and device testing. When changing UI behavior, exercise the affected screens and navigation in the relevant client.
+`core:test` runs the unit tests of the shared Rust core. The website tests cover the routes, HTTP methods, feedback validation, the static data files and the game-state parser; they do not replace UI and device testing. Bun 1.4 has `bun check` (type check) and `bun fmt` (format) but no `bun lint`, so `lint:web` is the type check plus `bun fmt --check`. When changing UI behavior, exercise the affected screens and navigation in the relevant client.
 
 ## Generated files and release
 
@@ -53,4 +55,4 @@ The iOS `build/` directory and generated `.xcodeproj` files are ignored by Git. 
 
 If the simulator script cannot find iPhone 15, select an available simulator with `WFHUB_SIMULATOR`. Network-backed screens require access to the services listed in [Data and integrations](data-and-integrations.md).
 
-The web and API scripts are npm scripts (`package.json`); they only need Node.js for `npx wrangler`.
+The website and API commands are scripts of the root `package.json` that call `apps/wfhub-next`; run them with `bun run`.

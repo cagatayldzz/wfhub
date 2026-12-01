@@ -2,6 +2,9 @@ import { worldstateResponse } from "../../../../server/worldstate-route";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ platform: string }> }) {
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ platform: string }> }
+) {
   return worldstateResponse((await params).platform);
 }

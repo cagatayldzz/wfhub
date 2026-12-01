@@ -8,7 +8,14 @@ const api = process.env.WFHUB_TARGET === "api";
 export default defineConfig({
   plugins: [
     vinext(),
-    ...(api ? [cloudflare({ configPath: "deploy/wrangler.jsonc", viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] } })] : []),
+    ...(api
+      ? [
+          cloudflare({
+            configPath: "deploy/wrangler.jsonc",
+            viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
+          }),
+        ]
+      : []),
   ],
   build: { outDir: api ? "dist-api" : "dist" },
 });

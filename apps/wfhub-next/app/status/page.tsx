@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+
 import { Page } from "../../components/Shell";
 import { cx, Eyebrow, WRAP } from "../../components/ui";
 import { StatusView } from "./StatusView";
 
 export const metadata: Metadata = {
   title: "WFHub Status",
-  description: "Current status and uptime of the WFHub API and the Warframe Status API.",
+  description:
+    "Current status and uptime of the WFHub API and the Warframe Status API.",
 };
 
 export default function Status() {

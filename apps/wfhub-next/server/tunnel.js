@@ -13,7 +13,8 @@ const decoder = new TextDecoder();
 function indexOfBytes(bytes, text, from = 0) {
   const needle = encoder.encode(text);
   outer: for (let i = from; i <= bytes.length - needle.length; i++) {
-    for (let j = 0; j < needle.length; j++) if (bytes[i + j] !== needle[j]) continue outer;
+    for (let j = 0; j < needle.length; j++)
+      if (bytes[i + j] !== needle[j]) continue outer;
     return i;
   }
   return -1;
@@ -29,7 +30,10 @@ function concat(parts) {
   return out;
 }
 
-/** Reads until `done(bytesSoFar)` says it is enough or the stream ends; returns everything read. */
+/**
+ * Reads until `done(bytesSoFar)` says it is enough or the stream ends; returns
+ * everything read.
+ */
 async function readWhile(reader, done) {
   const parts = [];
   let size = 0;
@@ -51,7 +55,10 @@ function unchunk(body) {
   for (;;) {
     const lineEnd = indexOfBytes(body, "\r\n", at);
     if (lineEnd < 0) throw new Error("bad chunked body");
-    const size = parseInt(decoder.decode(body.slice(at, lineEnd)).split(";")[0], 16);
+    const size = parseInt(
+      decoder.decode(body.slice(at, lineEnd)).split(";")[0],
+      16
+    );
     if (Number.isNaN(size)) throw new Error("bad chunk size");
     if (size === 0) return concat(parts);
     parts.push(body.slice(lineEnd + 2, lineEnd + 2 + size));
@@ -64,50 +71,88 @@ async function get(socket, tls, host, path) {
   const writer = tls.writable.getWriter();
   const reader = tls.readable.getReader();
   await writer.write(
-    encoder.encode(`GET ${path} HTTP/1.1\r\nHost: ${host}\r\nAccept-Encoding: gzip\r\nAccept: application/json\r\nConnection: close\r\n\r\n`),
+    encoder.encode(
+      `GET ${path} HTTP/1.1\r\nHost: ${host}\r\nAccept-Encoding: gzip\r\nAccept: application/json\r\nConnection: close\r\n\r\n`
+    )
   );
   const raw = await readWhile(reader, () => false);
   socket.close().catch(() => {});
 
   const split = indexOfBytes(raw, "\r\n\r\n");
-  if (split < 0) throw new Error(`game answer: no headers (${raw.length} bytes: ${JSON.stringify(decoder.decode(raw.slice(0, 120)))})`);
+  if (split < 0)
+    throw new Error(
+      `game answer: no headers (${raw.length} bytes: ${JSON.stringify(decoder.decode(raw.slice(0, 120)))})`
+    );
   const head = decoder.decode(raw.slice(0, split)).split("\r\n");
   const status = Number(head[0].split(" ")[1]);
-  const headers = Object.fromEntries(head.slice(1).map((line) => [line.slice(0, line.indexOf(":")).toLowerCase(), line.slice(line.indexOf(":") + 1).trim()]));
+  const headers = Object.fromEntries(
+    head
+      .slice(1)
+      .map((line) => [
+        line.slice(0, line.indexOf(":")).toLowerCase(),
+        line.slice(line.indexOf(":") + 1).trim(),
+      ])
+  );
   let body = raw.slice(split + 4);
   if (status !== 200) throw new Error(`game answered ${status}`);
-  if ((headers["transfer-encoding"] || "").includes("chunked")) body = unchunk(body);
+  if ((headers["transfer-encoding"] || "").includes("chunked"))
+    body = unchunk(body);
   if (headers["content-encoding"] === "gzip") {
-    body = new Uint8Array(await new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+    body = new Uint8Array(
+      await new Response(
+        new Blob([body]).stream().pipeThrough(new DecompressionStream("gzip"))
+      ).arrayBuffer()
+    );
   }
   return decoder.decode(body);
 }
 
-/** Straight to the game with a raw TLS socket: its server answers 403 to Workers' `fetch`, but not to a socket. */
+/**
+ * Straight to the game with a raw TLS socket: its server answers 403 to
+ * Workers' `fetch`, but not to a socket.
+ */
 async function runDirect(host, path) {
   const { connect } = await sockets();
-  const socket = connect({ hostname: host, port: 443 }, { secureTransport: "on", allowHalfOpen: false });
+  const socket = connect(
+    { hostname: host, port: 443 },
+    { secureTransport: "on", allowHalfOpen: false }
+  );
   return get(socket, socket, host, path);
 }
 
 async function runViaProxy(proxyUrl, host, path) {
   const proxy = new URL(proxyUrl);
   const { connect } = await sockets();
-  const socket = connect({ hostname: proxy.hostname, port: Number(proxy.port || 80) }, { secureTransport: "starttls", allowHalfOpen: false });
+  const socket = connect(
+    { hostname: proxy.hostname, port: Number(proxy.port || 80) },
+    { secureTransport: "starttls", allowHalfOpen: false }
+  );
   const writer = socket.writable.getWriter();
   const reader = socket.readable.getReader();
 
-  const credentials = btoa(`${decodeURIComponent(proxy.username)}:${decodeURIComponent(proxy.password)}`);
-  await writer.write(
-    encoder.encode(`CONNECT ${host}:443 HTTP/1.1\r\nHost: ${host}:443\r\nProxy-Authorization: Basic ${credentials}\r\nProxy-Connection: keep-alive\r\n\r\n`),
+  const credentials = btoa(
+    `${decodeURIComponent(proxy.username)}:${decodeURIComponent(proxy.password)}`
   );
-  const reply = decoder.decode(await readWhile(reader, (bytes) => indexOfBytes(bytes, "\r\n\r\n") >= 0));
+  await writer.write(
+    encoder.encode(
+      `CONNECT ${host}:443 HTTP/1.1\r\nHost: ${host}:443\r\nProxy-Authorization: Basic ${credentials}\r\nProxy-Connection: keep-alive\r\n\r\n`
+    )
+  );
+  const reply = decoder.decode(
+    await readWhile(reader, (bytes) => indexOfBytes(bytes, "\r\n\r\n") >= 0)
+  );
   const statusLine = reply.split("\r\n")[0];
-  if (!/^HTTP\/1\.[01] 200/.test(statusLine)) throw new Error(`proxy CONNECT: ${statusLine.slice(0, 80) || "no answer"}`);
+  if (!/^HTTP\/1\.[01] 200/.test(statusLine))
+    throw new Error(`proxy CONNECT: ${statusLine.slice(0, 80) || "no answer"}`);
 
   writer.releaseLock();
   reader.releaseLock();
-  return get(socket, socket.startTls({ expectedServerHostname: host }), host, path);
+  return get(
+    socket,
+    socket.startTls({ expectedServerHostname: host }),
+    host,
+    path
+  );
 }
 
 async function run(proxyUrl, host, path) {
@@ -123,7 +168,10 @@ async function run(proxyUrl, host, path) {
   }
 }
 
-/** The body of `https://{host}{path}`: with a raw socket, else through the proxy at `proxyUrl` (http://user:password@host:port; may be empty). */
+/**
+ * The body of `https://{host}{path}`: with a raw socket, else through the proxy
+ * at `proxyUrl` (http://user:password@host:port; may be empty).
+ */
 export async function fetch_via_proxy(proxyUrl, host, path) {
   let timer;
   const timeout = new Promise((_, reject) => {

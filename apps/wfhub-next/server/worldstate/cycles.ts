@@ -1,15 +1,28 @@
 // The cycles: Cetus, Cambion Drift, Earth, Orb Vallis, Zariman and Duviri. Port of cycles.rs.
-import { array, type J, ms, remEuclid, roundHalfAway, text, timed } from "./value";
+import {
+  array,
+  type J,
+  ms,
+  remEuclid,
+  roundHalfAway,
+  text,
+  timed,
+} from "./value";
 
-export function bountyEnd(raw: J, tag: string): number {
-  const mission = array(raw, "SyndicateMissions").find((m) => text(m, "Tag") === tag);
+function bountyEnd(raw: J, tag: string): number {
+  const mission = array(raw, "SyndicateMissions").find(
+    (m) => text(m, "Tag") === tag
+  );
   return (mission ? ms(mission.Expiry) : undefined) ?? 0;
 }
 
 const minute = (n: number) => Math.trunc(n / 60_000) * 60_000;
 const roundMinute = (n: number) => roundHalfAway(n / 60_000) * 60_000;
 
-/** Cetus: the bounties end with the night, a whole cycle is 150 minutes (100 of day, 50 of night). */
+/**
+ * Cetus: the bounties end with the night, a whole cycle is 150 minutes (100 of
+ * day, 50 of night).
+ */
 function cetusState(raw: J, now: number): [boolean, number, number] {
   const end = minute(bountyEnd(raw, "CetusSyndicate"));
   let seconds = remEuclid(roundHalfAway((end - now) / 1000), 9000);
@@ -89,12 +102,22 @@ export function duviri(raw: J, now: number): J {
   const index = Math.trunc(delta / STATE);
   const until = STATE - (delta % STATE);
   const expiry = minute(now + until * 1000);
-  const map = timed(`duviriCycle${STATES[index]}${expiry}`, expiry - STATE * 1000, expiry);
+  const map = timed(
+    `duviriCycle${STATES[index]}${expiry}`,
+    expiry - STATE * 1000,
+    expiry
+  );
   map.state = STATES[index];
   const schedule = array(raw, "EndlessXpSchedule")[0];
-  map.choices = (Array.isArray(schedule?.CategoryChoices) ? schedule.CategoryChoices : []).map((choice: J) => {
+  map.choices = (
+    Array.isArray(schedule?.CategoryChoices) ? schedule.CategoryChoices : []
+  ).map((choice: J) => {
     const category = text(choice, "Category");
-    return { title: category === "EXC_HARD" ? "Incarnon" : "Warframe", categoryKey: category, choices: choice.Choices ?? [] };
+    return {
+      title: category === "EXC_HARD" ? "Incarnon" : "Warframe",
+      categoryKey: category,
+      choices: choice.Choices ?? [],
+    };
   });
   return map;
 }

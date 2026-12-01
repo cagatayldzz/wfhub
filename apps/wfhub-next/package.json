@@ -9,7 +9,9 @@
     "preview": "bash scripts/preview.sh",
     "start": "bun run build && bun run preview",
     "test": "bun test",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "bun check --no-script",
+    "format": "bun check --no-script && bun fmt --no-script",
+    "lint": "bun check --no-script && bun fmt --check --no-script"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -26,7 +28,6 @@
     "@vitejs/plugin-react": "^6.3.0",
     "@vitejs/plugin-rsc": "^0.5.41",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "wrangler": "^4.170.0"
   }

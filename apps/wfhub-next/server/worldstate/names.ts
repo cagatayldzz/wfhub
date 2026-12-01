@@ -11,7 +11,9 @@ const upperAscii = (s: string) => s.replace(/[a-z]/g, (c) => c.toUpperCase());
 /** The key under which a path is stored: lowercase, and without `/StoreItems`. */
 export function normalize(path: string): string {
   const lower = lowerAscii(path);
-  return lower.startsWith("/lotus/storeitems/") ? `/lotus/${lower.slice("/lotus/storeitems/".length)}` : lower;
+  return lower.startsWith("/lotus/storeitems/")
+    ? `/lotus/${lower.slice("/lotus/storeitems/".length)}`
+    : lower;
 }
 
 /** The shard (FNV-1a) of a normalised path. */
@@ -24,17 +26,18 @@ export function shardOf(normalized: string): number {
   return hash % SHARDS;
 }
 
-export const descKey = (normalized: string) => `${normalized}|desc`;
+const descKey = (normalized: string) => `${normalized}|desc`;
 
 function walk(value: J, found: Set<string>) {
   if (typeof value === "string") {
     if (value.startsWith("/Lotus/")) found.add(normalize(value));
   } else if (Array.isArray(value)) value.forEach((v) => walk(v, found));
-  else if (value && typeof value === "object") Object.values(value).forEach((v) => walk(v, found));
+  else if (value && typeof value === "object")
+    Object.values(value).forEach((v) => walk(v, found));
 }
 
 /** All the `/Lotus/...` paths of a raw state, normalised. */
-export function collectPaths(raw: J): Set<string> {
+function collectPaths(raw: J): Set<string> {
   const found = new Set<string>();
   walk(raw, found);
   return found;
@@ -42,10 +45,15 @@ export function collectPaths(raw: J): Set<string> {
 
 /** The shards a raw state needs. */
 export function shardsNeeded(raw: J): number[] {
-  return [...new Set([...collectPaths(raw)].map(shardOf))].sort((a, b) => a - b);
+  return [...new Set([...collectPaths(raw)].map(shardOf))].sort(
+    (a, b) => a - b
+  );
 }
 
-/** `SORTIE_BOSS_KELA` -> `Sortie Boss Kela`, `Research7Target` -> `Research 7 Target`. */
+/**
+ * `SORTIE_BOSS_KELA` -> `Sortie Boss Kela`, `Research7Target` -> `Research 7
+ * Target`.
+ */
 export function title(value: string): string {
   return value
     .split(/[_ ]/)
@@ -58,7 +66,10 @@ export function title(value: string): string {
     .join(" ");
 }
 
-/** The last part of a path as words: `WeaponRecoilModExpert` -> `Weapon Recoil Mod Expert`. */
+/**
+ * The last part of a path as words: `WeaponRecoilModExpert` -> `Weapon Recoil
+ * Mod Expert`.
+ */
 export function humanize(path: string): string {
   const last = path.slice(path.lastIndexOf("/") + 1);
   let out = "";
@@ -67,7 +78,11 @@ export function humanize(path: string): string {
     if (previous !== undefined) {
       const upper = /[A-Z]/.test(c);
       const digit = /[0-9]/.test(c);
-      if ((upper && (/[a-z]/.test(previous) || /[0-9]/.test(previous))) || (digit && /[A-Za-z]/.test(previous))) out += " ";
+      if (
+        (upper && (/[a-z]/.test(previous) || /[0-9]/.test(previous))) ||
+        (digit && /[A-Za-z]/.test(previous))
+      )
+        out += " ";
     }
     out += c === "_" ? " " : c;
     previous = c;
@@ -79,11 +94,13 @@ export class Names {
   readonly names = new Map<string, string>();
   constructor(
     readonly tables: J,
-    shards: J[],
+    shards: J[]
   ) {
     for (const shard of shards) {
-      if (!shard || typeof shard !== "object" || Array.isArray(shard)) throw new Error("names: not an object");
-      for (const [key, value] of Object.entries(shard)) if (typeof value === "string") this.names.set(key, value);
+      if (!shard || typeof shard !== "object" || Array.isArray(shard))
+        throw new Error("names: not an object");
+      for (const [key, value] of Object.entries(shard))
+        if (typeof value === "string") this.names.set(key, value);
     }
   }
 
@@ -108,13 +125,22 @@ export class Names {
   }
   /** `MT_EXCAVATE` -> `Excavation`. */
   missionType(key: string): string {
-    return this.value("missionTypes", key) ?? title(key.startsWith("MT_") ? key.slice(3) : key);
+    return (
+      this.value("missionTypes", key) ??
+      title(key.startsWith("MT_") ? key.slice(3) : key)
+    );
   }
   /** `FC_GRINEER` -> `Grineer`. */
   faction(key: string): string {
-    return this.value("factionsData", key) ?? title(key.startsWith("FC_") ? key.slice(3) : key);
+    return (
+      this.value("factionsData", key) ??
+      title(key.startsWith("FC_") ? key.slice(3) : key)
+    );
   }
-  /** The name of a path (an item, a language key, a challenge), or its last part made readable. */
+  /**
+   * The name of a path (an item, a language key, a challenge), or its last part
+   * made readable.
+   */
   text(path: string): string {
     return this.names.get(normalize(path)) ?? humanize(path);
   }

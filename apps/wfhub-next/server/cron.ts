@@ -3,7 +3,10 @@
 import { keepFresh } from "./game";
 import { runChecks } from "./status";
 
-/** `scheduledTime` is the trigger's time in milliseconds (`event.scheduledTime`). */
+/**
+ * `scheduledTime` is the trigger's time in milliseconds
+ * (`event.scheduledTime`).
+ */
 export async function runScheduled(scheduledTime: number): Promise<void> {
   await keepFresh(120);
   if (Math.floor(scheduledTime / 60_000) % 5 === 0) {

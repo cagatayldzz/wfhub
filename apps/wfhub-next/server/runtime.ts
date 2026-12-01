@@ -20,7 +20,10 @@ export function getEnv(): Promise<Env> {
   return cachedEnv;
 }
 
-/** Runs `work` after the response was sent (Worker), or just lets it run (elsewhere). */
+/**
+ * Runs `work` after the response was sent (Worker), or just lets it run
+ * (elsewhere).
+ */
 export async function runInBackground(work: Promise<unknown>): Promise<void> {
   try {
     const specifier = "cloudflare:workers";
@@ -42,7 +45,10 @@ export async function asset(path: string): Promise<string | null> {
   // Local: `/data/x` is a file of `apps/wfhub-next/data` (override with WFHUB_DATA_DIR).
   const fsSpecifier = "node:fs/promises";
   const pathSpecifier = "node:path";
-  const [{ readFile }, { join, normalize }] = await Promise.all([import(/* @vite-ignore */ fsSpecifier), import(/* @vite-ignore */ pathSpecifier)]);
+  const [{ readFile }, { join, normalize }] = await Promise.all([
+    import(/* @vite-ignore */ fsSpecifier),
+    import(/* @vite-ignore */ pathSpecifier),
+  ]);
   const dir = process.env.WFHUB_DATA_DIR ?? join(process.cwd(), "data");
   const file = join(dir, normalize(path.replace(/^\/data\//, "")));
   if (!file.startsWith(dir)) return null;
@@ -55,10 +61,14 @@ export async function asset(path: string): Promise<string | null> {
 
 const memory = new Map<string, { text: string; until: number }>();
 
-/** A small text cache with a time to live: the Workers Cache API in a Worker, memory elsewhere. */
+/**
+ * A small text cache with a time to live: the Workers Cache API in a Worker,
+ * memory elsewhere.
+ */
 export const cache = {
   async get(key: string): Promise<string | null> {
-    const store = (globalThis as { caches?: { default?: Cache } }).caches?.default;
+    const store = (globalThis as { caches?: { default?: Cache } }).caches
+      ?.default;
     if (store) {
       const hit = await store.match(new Request(key)).catch(() => undefined);
       return hit ? await hit.text() : null;
@@ -69,9 +79,17 @@ export const cache = {
   },
   async put(key: string, text: string, ttlSeconds: number): Promise<void> {
     if (ttlSeconds <= 0) return;
-    const store = (globalThis as { caches?: { default?: Cache } }).caches?.default;
+    const store = (globalThis as { caches?: { default?: Cache } }).caches
+      ?.default;
     if (store) {
-      await store.put(new Request(key), new Response(text, { headers: { "cache-control": `public, max-age=${ttlSeconds}` } })).catch(() => {});
+      await store
+        .put(
+          new Request(key),
+          new Response(text, {
+            headers: { "cache-control": `public, max-age=${ttlSeconds}` },
+          })
+        )
+        .catch(() => {});
       return;
     }
     memory.set(key, { text, until: Date.now() + ttlSeconds * 1000 });

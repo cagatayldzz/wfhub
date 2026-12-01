@@ -38,9 +38,7 @@
             "description": "Category not found"
           }
         },
-        "tags": [
-          "Codex"
-        ],
+        "tags": ["Codex"],
         "description": "Returns the items available in a Codex category. Use the returned slug to request an item’s details."
       }
     },
@@ -78,9 +76,7 @@
             "description": "Item not found"
           }
         },
-        "tags": [
-          "Codex"
-        ],
+        "tags": ["Codex"],
         "description": "Returns the details of one item using its category and slug."
       }
     },
@@ -143,9 +139,7 @@
             "description": "Checklist category, such as warframes, primary, starchart, or railjack-intrinsic."
           }
         ],
-        "tags": [
-          "Mastery Checklist"
-        ],
+        "tags": ["Mastery Checklist"],
         "description": "Returns the entries, maximum levels, and mastery points for one checklist category. The image can be null when the wiki table has no image."
       }
     },
@@ -159,10 +153,7 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": [
-                    "updatedAt",
-                    "wikiUpdatedAt"
-                  ],
+                  "required": ["updatedAt", "wikiUpdatedAt"],
                   "properties": {
                     "updatedAt": {
                       "type": "string",
@@ -180,18 +171,14 @@
             }
           }
         },
-        "tags": [
-          "Mastery Checklist"
-        ],
+        "tags": ["Mastery Checklist"],
         "operationId": "getMasteryUpdateDates",
         "description": "Returns the date WFHub last updated the snapshot and the source wiki page’s update timestamp."
       }
     },
     "/api/events.json": {
       "get": {
-        "tags": [
-          "Events"
-        ],
+        "tags": ["Events"],
         "summary": "List event banners",
         "operationId": "listEvents",
         "description": "Returns the event banners and links shown on the home screen.",
@@ -204,11 +191,7 @@
                   "type": "array",
                   "items": {
                     "type": "object",
-                    "required": [
-                      "title",
-                      "imageLink",
-                      "link"
-                    ],
+                    "required": ["title", "imageLink", "link"],
                     "properties": {
                       "title": {
                         "type": "string",
@@ -233,9 +216,7 @@
     },
     "/api/worldstate/{platform}.json": {
       "get": {
-        "tags": [
-          "World state"
-        ],
+        "tags": ["World state"],
         "summary": "Every section of the live game state",
         "operationId": "getWorldState",
         "parameters": [
@@ -246,12 +227,7 @@
             "description": "`ps5` is answered as `ps4` and `mob` as `pc`.",
             "schema": {
               "type": "string",
-              "enum": [
-                "pc",
-                "xb1",
-                "ps4",
-                "swi"
-              ]
+              "enum": ["pc", "xb1", "ps4", "swi"]
             }
           }
         ],
@@ -277,9 +253,7 @@
     },
     "/api/worldstate/{platform}/{section}.json": {
       "get": {
-        "tags": [
-          "World state"
-        ],
+        "tags": ["World state"],
         "summary": "One section of the live game state (fissures, cycles, Baro, sortie...)",
         "operationId": "getWorldStateSection",
         "parameters": [
@@ -290,12 +264,7 @@
             "description": "`ps5` is answered as `ps4` and `mob` as `pc`.",
             "schema": {
               "type": "string",
-              "enum": [
-                "pc",
-                "xb1",
-                "ps4",
-                "swi"
-              ]
+              "enum": ["pc", "xb1", "ps4", "swi"]
             }
           },
           {
@@ -393,11 +362,7 @@
     "schemas": {
       "ApiItem": {
         "type": "object",
-        "required": [
-          "name",
-          "imageName",
-          "slug"
-        ],
+        "required": ["name", "imageName", "slug"],
         "properties": {
           "name": {
             "type": "string",
@@ -437,85 +402,49 @@
         ],
         "properties": {
           "uniqueName": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "name": {
             "type": "string",
             "example": "Ash"
           },
           "description": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": ["string", "null"]
           },
           "health": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": ["number", "null"]
           },
           "shield": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": ["number", "null"]
           },
           "armor": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": ["number", "null"]
           },
           "stamina": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": ["number", "null"]
           },
           "power": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": ["number", "null"]
           },
           "masteryReq": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": ["number", "null"]
           },
           "sprintSpeed": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": ["number", "null"]
           },
           "abilities": {
             "type": "array",
             "items": {}
           },
           "sprint": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": ["number", "null"]
           },
           "wikiaUrl": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "uri"
           },
           "releaseDate": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": ["string", "null"],
             "format": "date"
           },
           "imageName": {
@@ -532,12 +461,7 @@
       },
       "MasteryWarframe": {
         "type": "object",
-        "required": [
-          "name",
-          "image",
-          "level",
-          "mastery"
-        ],
+        "required": ["name", "image", "level", "mastery"],
         "properties": {
           "name": {
             "type": "string",

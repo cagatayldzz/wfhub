@@ -2,11 +2,17 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+
 import openapi from "../server/openapi.json";
-import { bucketName, CATALOGUE_CATEGORIES, MASTERY_CATEGORIES } from "../server/routes";
+import {
+  bucketName,
+  CATALOGUE_CATEGORIES,
+  MASTERY_CATEGORIES,
+} from "../server/routes";
 
 const data = join(import.meta.dir, "..", "data");
-const json = (path: string) => JSON.parse(readFileSync(join(data, path), "utf8"));
+const json = (path: string) =>
+  JSON.parse(readFileSync(join(data, path), "utf8"));
 
 test("events and the OpenAPI description are JSON", () => {
   expect(Array.isArray(json("events.json"))).toBe(true);
@@ -14,7 +20,8 @@ test("events and the OpenAPI description are JSON", () => {
 });
 
 test("every mastery file exists", () => {
-  for (const name of MASTERY_CATEGORIES) expect(() => json(`mastery/${name}.json`), name).not.toThrow();
+  for (const name of MASTERY_CATEGORIES)
+    expect(() => json(`mastery/${name}.json`), name).not.toThrow();
 });
 
 test("the catalogue lists match their buckets", () => {
@@ -29,11 +36,19 @@ test("the catalogue lists match their buckets", () => {
     const list = json(`catalogue/${category}.json`);
     expect(Array.isArray(list), `${category} is a list`).toBe(true);
     expect(list.length, `${category} is not empty`).toBeGreaterThan(0);
-    for (const entry of list) expect(bucketOf(category, entry.slug)[entry.slug]?.slug, `${category}/${entry.slug}`).toBe(entry.slug);
+    for (const entry of list)
+      expect(
+        bucketOf(category, entry.slug)[entry.slug]?.slug,
+        `${category}/${entry.slug}`
+      ).toBe(entry.slug);
   }
 }, 30_000);
 
 test("the name tables are all there", () => {
   expect(json("worldstate/tables.json")).toBeDefined();
-  for (let shard = 0; shard < 32; shard++) expect(() => json(`worldstate/names/${shard}.json`), `shard ${shard}`).not.toThrow();
+  for (let shard = 0; shard < 32; shard++)
+    expect(
+      () => json(`worldstate/names/${shard}.json`),
+      `shard ${shard}`
+    ).not.toThrow();
 });

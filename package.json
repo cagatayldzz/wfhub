@@ -10,6 +10,8 @@
     "commit": "bash scripts/commit.sh",
     "format:rust": "cargo fmt --manifest-path tools/data-export/Cargo.toml && cargo fmt --manifest-path crates/Cargo.toml",
     "format:swift": "swift format --in-place --recursive apps/wfhub-ios/WFHub",
+    "format:web": "bun run --cwd apps/wfhub-next format",
+    "lint:web": "bun run --cwd apps/wfhub-next lint",
     "dev": "bun run --cwd apps/wfhub-next dev",
     "web": "bun run --cwd apps/wfhub-next start",
     "update": "bash scripts/update.sh",

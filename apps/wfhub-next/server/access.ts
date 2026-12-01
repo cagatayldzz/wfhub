@@ -34,7 +34,12 @@ export async function isAuthorized(req: Request, env: Env): Promise<boolean> {
 async function check(req: Request, env: Env): Promise<boolean> {
   const team = String(env.ACCESS_TEAM_DOMAIN ?? "");
   const audience = String(env.ACCESS_AUD ?? "");
-  if (!team.endsWith(".cloudflareaccess.com") || /[/:@ ]/.test(team) || audience === "") return false;
+  if (
+    !team.endsWith(".cloudflareaccess.com") ||
+    /[/:@ ]/.test(team) ||
+    audience === ""
+  )
+    return false;
   const token = req.headers.get("cf-access-jwt-assertion");
   if (!token) return false;
   const parts = token.split(".");
@@ -45,16 +50,38 @@ async function check(req: Request, env: Env): Promise<boolean> {
   const claims = decodeJson(payloadPart);
   if (!claims) return false;
   const now = Math.floor(Date.now() / 1000);
-  const audienceOk = typeof claims.aud === "string" ? claims.aud === audience : Array.isArray(claims.aud) && claims.aud.includes(audience);
-  if (claims.iss !== `https://${team}` || !audienceOk || !Number.isInteger(claims.exp) || claims.exp <= now) return false;
+  const audienceOk =
+    typeof claims.aud === "string"
+      ? claims.aud === audience
+      : Array.isArray(claims.aud) && claims.aud.includes(audience);
+  if (
+    claims.iss !== `https://${team}` ||
+    !audienceOk ||
+    !Number.isInteger(claims.exp) ||
+    claims.exp <= now
+  )
+    return false;
   if (Number.isInteger(claims.nbf) && claims.nbf > now + 60) return false;
 
   const certs = await fetch(`https://${team}/cdn-cgi/access/certs`);
   if (certs.status !== 200) return false;
-  const jwk = ((await certs.json()) as { keys?: { kid?: string; kty?: string }[] }).keys?.find((key) => key.kid === header.kid && key.kty === "RSA");
+  const jwk = (
+    (await certs.json()) as { keys?: { kid?: string; kty?: string }[] }
+  ).keys?.find((key) => key.kid === header.kid && key.kty === "RSA");
   if (!jwk) return false;
-  const key = await crypto.subtle.importKey("jwk", jwk as JsonWebKey, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const key = await crypto.subtle.importKey(
+    "jwk",
+    jwk as JsonWebKey,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
   const signature = decode(signaturePart);
   if (!signature) return false;
-  return crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, signature, new TextEncoder().encode(`${headerPart}.${payloadPart}`));
+  return crypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5",
+    key,
+    signature,
+    new TextEncoder().encode(`${headerPart}.${payloadPart}`)
+  );
 }
