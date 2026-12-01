@@ -18,16 +18,20 @@ test("every mastery file exists", () => {
 });
 
 test("the catalogue lists match their buckets", () => {
+  // Each bucket file is read once (it holds many items); reading it per item made this test slow on a slow disk.
+  const buckets = new Map<string, Record<string, { slug?: string }>>();
+  const bucketOf = (category: string, slug: string) => {
+    const path = `catalogue/${category}/${bucketName(slug)}.json`;
+    if (!buckets.has(path)) buckets.set(path, json(path));
+    return buckets.get(path) as Record<string, { slug?: string }>;
+  };
   for (const category of CATALOGUE_CATEGORIES) {
     const list = json(`catalogue/${category}.json`);
     expect(Array.isArray(list), `${category} is a list`).toBe(true);
     expect(list.length, `${category} is not empty`).toBeGreaterThan(0);
-    for (const entry of list) {
-      const bucket = json(`catalogue/${category}/${bucketName(entry.slug)}.json`);
-      expect(bucket[entry.slug]?.slug, `${category}/${entry.slug}`).toBe(entry.slug);
-    }
+    for (const entry of list) expect(bucketOf(category, entry.slug)[entry.slug]?.slug, `${category}/${entry.slug}`).toBe(entry.slug);
   }
-});
+}, 30_000);
 
 test("the name tables are all there", () => {
   expect(json("worldstate/tables.json")).toBeDefined();

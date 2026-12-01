@@ -12,6 +12,7 @@
     "format:swift": "swift format --in-place --recursive apps/wfhub-ios/WFHub",
     "dev": "bun run --cwd apps/wfhub-next dev",
     "web": "bun run --cwd apps/wfhub-next start",
+    "update": "bash scripts/update.sh",
     "catalogue:fetch": "bash scripts/fetch-catalogue.sh",
     "catalogue:export": "cargo run --release --manifest-path tools/data-export/Cargo.toml --bin export-catalogue -- tools/data-export/.sources/catalogue apps/wfhub-next/data/catalogue",
     "worldstate:fetch": "bash scripts/fetch-worldstate.sh",
