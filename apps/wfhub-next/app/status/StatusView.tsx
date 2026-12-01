@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { cx } from "../../components/ui";
 
 const DAYS = 90;
 
@@ -18,6 +19,23 @@ type Service = {
 type Tip = { kind: "up" | "down" | "none"; date: string; minutes: number; left: number; top: number };
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "2-digit", year: "numeric", timeZone: "UTC" });
+
+const BAR = { up: "bg-[#34c784]", down: "bg-[#f05454]", none: "bg-[#1b2c37]" };
+
+/** The coloured dot: green when up, red when down; `none` is the dot of a day that was not monitored. */
+function Dot({ kind }: { kind?: string }) {
+  const color =
+    kind === "up"
+      ? "bg-[#34c784]"
+      : kind === "down"
+        ? "bg-[#f05454]"
+        : kind === "none"
+          ? "bg-[#1b2c37] shadow-[inset_0_0_0_2px_#53707f]"
+          : "bg-steel";
+  return <span className={cx("size-3 flex-none rounded-[50%]", color)} />;
+}
+
+const CARD = "rounded-xl bg-panel shadow-[inset_0_0_0_1px_var(--color-line)]";
 
 function ago(seconds: number) {
   const minutes = Math.max(0, Math.round((Date.now() / 1000 - seconds) / 60));
@@ -41,7 +59,7 @@ function Bars({ days, onTip }: { days: Day[]; onTip: (tip: Tip | null) => void }
     bars.push(
       <div
         key={date}
-        className={"bar " + kind}
+        className={cx("min-w-0.5 flex-1 rounded-[2px] hover:[filter:brightness(1.25)] focus-visible:[filter:brightness(1.25)]", BAR[kind])}
         tabIndex={0}
         onMouseEnter={(e) => show(e.currentTarget)}
         onFocus={(e) => show(e.currentTarget)}
@@ -51,7 +69,7 @@ function Bars({ days, onTip }: { days: Day[]; onTip: (tip: Tip | null) => void }
       />,
     );
   }
-  return <div className="bars">{bars}</div>;
+  return <div className="mt-4 mb-2 flex h-[34px] gap-0.5">{bars}</div>;
 }
 
 export function StatusView() {
@@ -74,13 +92,13 @@ export function StatusView() {
 
   const known = (services ?? []).filter((s) => s.status);
   const down = known.filter((s) => s.status === "down");
-  let bannerClass = "banner";
+  let bannerKind = "";
   let summary = "Loading…";
   if (error) {
-    bannerClass += " down";
+    bannerKind = "down";
     summary = "Could not load the status (" + error + ")";
   } else if (services) {
-    bannerClass += !known.length ? " none" : down.length ? " down" : " up";
+    bannerKind = !known.length ? "none" : down.length ? "down" : "up";
     summary = !known.length
       ? "No checks yet"
       : down.length
@@ -90,8 +108,17 @@ export function StatusView() {
 
   return (
     <>
-      <div className={bannerClass}>
-        <span className="dot" />
+      <div
+        className={cx(
+          "flex items-center gap-3 rounded-xl px-[22px] py-[18px] text-[18px] font-bold",
+          bannerKind === "up"
+            ? "bg-[rgba(52,199,132,.12)] shadow-[inset_0_0_0_1px_rgba(52,199,132,.45)]"
+            : bannerKind === "down"
+              ? "bg-[rgba(240,84,84,.12)] shadow-[inset_0_0_0_1px_rgba(240,84,84,.5)]"
+              : "bg-panel shadow-[inset_0_0_0_1px_var(--color-line)]",
+        )}
+      >
+        <Dot kind={bannerKind} />
         <span>{summary}</span>
       </div>
       <div>
@@ -101,35 +128,37 @@ export function StatusView() {
           if (service.status && !compare) parts.push(service.latencyMs + " ms");
           if (service.status === "down" && service.detail) parts.push(service.detail);
           return (
-            <section className="service" key={service.id}>
-              <div className="row">
-                <h2>{service.name}</h2>
-                <span className={"state " + (service.status || "")}>
-                  <span className="dot" />
+            <section className={cx(CARD, "mt-5 px-[22px] py-5")} key={service.id}>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="m-0 text-[18px] font-bold">{service.name}</h2>
+                <span className="ml-auto flex items-center gap-2 text-[15px] font-semibold text-soft">
+                  <Dot kind={service.status || ""} />
                   {service.status === "up" ? (compare ? "Matching" : "Operational") : service.status === "down" ? (compare ? "Differs" : "Down") : "No data yet"}
                 </span>
               </div>
               <Bars days={service.days} onTip={setTip} />
-              <div className="scale">
+              <div className="flex justify-between text-[13px] text-steel">
                 <span>{DAYS} days ago</span>
                 <span>{service.uptime === null ? "" : service.uptime + "% uptime"}</span>
                 <span>Today</span>
               </div>
-              {parts.length > 0 && <p className="detail">{parts.join(" · ")}</p>}
+              {parts.length > 0 && <p className="m-0 mt-2.5 text-[14px] text-steel">{parts.join(" · ")}</p>}
             </section>
           );
         })}
       </div>
-      <p className="note">Checked every 5 minutes. Uptime is for the last 90 days.</p>
+      <p className="mt-7 mb-3.5 text-[14px] text-steel">Checked every 5 minutes. Uptime is for the last 90 days.</p>
       {tip && (
-        <div className="tip" style={{ left: Math.max(8, tip.left - 95), top: tip.top }}>
-          <div className="tip-head">
-            <span className={"dot " + tip.kind} />
+        <div
+          className="pointer-events-none absolute z-10 min-w-[190px] rounded-[10px] bg-[#15242d] px-4 py-3 text-[14px] shadow-[0_0_0_1px_var(--color-line),0_12px_32px_rgba(0,0,0,.5)]"
+          style={{ left: Math.max(8, tip.left - 95), top: tip.top }}>
+          <div className="flex items-center gap-2.5 font-semibold">
+            <Dot kind={tip.kind} />
             {{ up: "Operational", down: "Downtime", none: "Not monitored" }[tip.kind]}
           </div>
-          {tip.kind === "down" && <div className="tip-sub">Down for {tip.minutes} minute{tip.minutes === 5 ? "" : "s"}</div>}
-          {tip.kind === "none" && <div className="tip-sub">Not monitored</div>}
-          <div className="tip-date">{dateFormat.format(new Date(tip.date + "T00:00:00Z"))}</div>
+          {tip.kind === "down" && <div className="mt-2 text-[13px] text-steel">Down for {tip.minutes} minute{tip.minutes === 5 ? "" : "s"}</div>}
+          {tip.kind === "none" && <div className="mt-2 text-[13px] text-steel">Not monitored</div>}
+          <div className="mt-2.5 border-t border-line pt-2.5 text-center text-[13px] text-steel">{dateFormat.format(new Date(tip.date + "T00:00:00Z"))}</div>
         </div>
       )}
     </>

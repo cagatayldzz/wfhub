@@ -34,7 +34,8 @@ Two builds from one source (`scripts/build.sh`):
 ```text
 app/                      the pages (App Router); app/api/ the API routes
   api/                    one route.ts per endpoint, each a thin call into server/
-components/               the header and footer shared by the pages
+  globals.css             Tailwind CSS 4: the colours and fonts (@theme), the widths the design changes at (tablet, mobile, ...), a few base rules
+components/               the header and footer shared by the pages, and the pieces they are made of (ui.tsx, legal.tsx)
 server/                   everything the API does, without the framework
   routes.ts               the categories, the static-file routes
   http.ts                 what a route answers, and how it becomes a Response
@@ -61,6 +62,10 @@ tests/                    the routes, feedback, the status comparison, the data,
 ```
 
 `server/openapi.json` (the OpenAPI description) is edited by hand.
+
+The pages are styled with Tailwind utility classes in the markup (no other CSS files). The widths the design changes at are the variants `tablet` (up to 900px),
+`mobile` (600), `narrow` (560), `tiny` (520) and `micro` (360), defined in `app/globals.css` as `max-width`, largest first, because Tailwind's own `max-[...]`
+variants are not ordered by their value. Swagger UI (`/swagger`) is a third-party page: `globals.css` gives it the browser defaults Tailwind's reset removes.
 
 ## Commands
 

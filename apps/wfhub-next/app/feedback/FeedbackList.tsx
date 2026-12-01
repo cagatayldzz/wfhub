@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { cx } from "../../components/ui";
 
 type Item = { id?: number | string; title: string; category: string; message: string; created_at: string };
+
+const TAG: Record<string, string> = { bug: "bg-[#5b1f27]", suggestion: "bg-[#1f3b5b]" };
 
 export function FeedbackList() {
   const [items, setItems] = useState<Item[] | null>(null);
@@ -22,15 +25,15 @@ export function FeedbackList() {
 
   return (
     <>
-      <div className="meta">{meta}</div>
+      <div className="mb-4 text-[#8a8a99]">{meta}</div>
       {items?.map((item, i) => (
-        <div className="item" key={item.id ?? i}>
-          <div className="row">
-            <span className="title">{item.title}</span>
-            <span className={"tag " + String(item.category).replace(/[^a-z]/g, "")}>{item.category}</span>
-            <span className="date">{new Date(item.created_at).toLocaleString()}</span>
+        <div className="mb-3 rounded-[10px] border border-[#26262f] bg-[#13131a] px-4 py-3.5" key={item.id ?? i}>
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <span className="font-semibold">{item.title}</span>
+            <span className={cx("rounded-[99px] px-2 py-px text-[12px]", TAG[String(item.category).replace(/[^a-z]/g, "")] ?? "bg-[#26262f]")}>{item.category}</span>
+            <span className="ml-auto text-[12px] text-[#8a8a99]">{new Date(item.created_at).toLocaleString()}</span>
           </div>
-          <div className="msg">{item.message}</div>
+          <div className="mt-2 whitespace-pre-wrap [word-break:break-word]">{item.message}</div>
         </div>
       ))}
     </>

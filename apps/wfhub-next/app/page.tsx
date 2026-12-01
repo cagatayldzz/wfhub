@@ -1,5 +1,5 @@
 import { Page } from "../components/Shell";
-import "./home.css";
+import { Button, cx, Eyebrow, WRAP } from "../components/ui";
 
 const IOS = "https://apps.apple.com/app/id6738619973";
 
@@ -34,39 +34,91 @@ const faqs = [
   ["Where does the data come from?", "Live world state and the community-maintained WFCD catalogue, served through the WFHub API."],
 ];
 
+const stats = [
+  ["17+", "live activities"],
+  ["14", "languages"],
+  ["Free", "no ads, no paywall"],
+  ["0", "accounts needed"],
+];
+
+const principles = [
+  ["No ads, no paywall", "Everything in the app is available to everyone."],
+  ["Open code", "A Rust core and a native SwiftUI app. Read it on GitHub."],
+  ["Private by default", "No account, no tracking of your gameplay."],
+  ["Fast everywhere", "A native app on a Rust core keeps everything snappy."],
+];
+
+// What the sections of the page share.
+const SECTION = "py-24 tablet:py-[72px] mobile:py-14";
+const HEAD = "mb-10 max-w-[720px] mobile:mb-7";
+const H2 = "m-0 text-[clamp(32px,5.2vw,56px)] leading-[1.08] font-bold tracking-[-.03em]";
+const LEAD = "m-0 mt-4 text-[18px] text-soft mobile:text-[16px]";
+const LINK = "mt-4 inline-flex gap-1.5 font-bold text-accent-hi hover:underline hover:underline-offset-4";
+
 export default function Home() {
   return (
-    <Page sticky banner={<a className="announce" href={IOS}>WFHub is now live on iOS<span>Download →</span></a>}>
-      <main className="wrap">
-        <section className="hero">
-          <span className="badge">Now on iOS</span>
-          <h1>
-            Every Warframe activity, <em>one tap away.</em>
+    <Page
+      home
+      banner={
+        <a
+          className="group block bg-[linear-gradient(90deg,var(--color-accent),var(--color-accent-hi),var(--color-accent))] px-4 py-[9px] text-center text-[14px] font-semibold text-ink mobile:px-3 mobile:py-2 mobile:text-[13px]"
+          href={IOS}
+        >
+          WFHub is now live on iOS
+          <span className="ml-1.5 opacity-75 group-hover:opacity-100">Download →</span>
+        </a>
+      }
+    >
+      <main className={WRAP}>
+        <section className="flex flex-col items-center pt-[72px] pb-14 text-center tablet:pt-14 tablet:pb-10 mobile:pt-9 mobile:pb-8">
+          <span className="inline-flex items-center gap-2 rounded-[99px] bg-[rgba(240,170,66,.1)] px-3.5 py-1.5 text-[12px] font-bold tracking-[.12em] text-accent-hi uppercase shadow-[inset_0_0_0_1px_rgba(240,170,66,.35)] before:size-1.5 before:rounded-[50%] before:bg-accent before:content-['']">
+            Now on iOS
+          </span>
+          <h1 className="mt-6 mb-0 max-w-[15ch] text-[clamp(44px,8vw,88px)] leading-[1.02] font-extrabold tracking-[-.035em] mobile:mt-5 mobile:text-[clamp(36px,11.5vw,48px)] mobile:tracking-[-.03em] micro:text-[34px]">
+            Every Warframe activity,{" "}
+            <em className="bg-[linear-gradient(135deg,var(--color-accent-hi),var(--color-accent))] bg-clip-text text-transparent not-italic">one tap away.</em>
           </h1>
-          <p className="sub">
+          <p className="mt-6 max-w-[56ch] text-[clamp(17px,2vw,20px)] text-soft mobile:mt-[18px] mobile:text-[16px]">
             Live activities, the full Codex catalogue and the latest market orders. The companion app built for Tenno who don’t want to
             alt-tab.
           </p>
-          <div className="actions">
-            <a className="btn" href={IOS}>Get the iOS app</a>
-            <a className="btn ghost" href="#features">See what’s inside ↓</a>
+          <div className="mt-8 flex flex-wrap justify-center gap-3 mobile:mt-[26px] mobile:w-full mobile:flex-col mobile:gap-2.5">
+            <Button size="hero" className="mobile:w-full tiny:w-full" href={IOS}>
+              Get the iOS app
+            </Button>
+            <Button variant="ghost" size="hero" className="mobile:w-full tiny:w-full" href="#features">
+              See what’s inside ↓
+            </Button>
           </div>
-          <p className="note">Free · For iPhone and iPad</p>
-          <div className="stats">
-            <div><b>17+</b><span>live activities</span></div>
-            <div><b>14</b><span>languages</span></div>
-            <div><b>Free</b><span>no ads, no paywall</span></div>
-            <div><b>0</b><span>accounts needed</span></div>
+          <p className="mt-4 mb-3.5 text-[14px] text-steel before:text-[#34c784] before:content-['✓_']">Free · For iPhone and iPad</p>
+          <div className="mt-14 grid w-full max-w-[880px] grid-cols-4 gap-px overflow-hidden rounded-[20px] bg-line shadow-[0_0_0_1px_var(--color-line)] mobile:mt-10 mobile:grid-cols-2 mobile:rounded-2xl">
+            {stats.map(([value, label]) => (
+              <div className="bg-[rgba(15,42,55,.85)] px-3 py-[22px] mobile:px-2 mobile:py-[18px]" key={label}>
+                <b className="block text-[clamp(26px,4vw,38px)] leading-[1.1] tracking-[-.02em] micro:text-[24px]">{value}</b>
+                <span className="text-[14px] text-steel mobile:text-[13px]">{label}</span>
+              </div>
+            ))}
           </div>
-          <div className="showcase" aria-hidden="true">
-            <div className="window">
-              <div className="window-bar"><i /><i /><i /><b>WFHub · Live</b></div>
-              <div className="rows">
+          <div
+            className="relative mx-auto mt-16 w-full max-w-[960px] before:absolute before:inset-[-40px_-60px] before:z-[-1] before:bg-[radial-gradient(60%_60%_at_50%_40%,rgba(240,170,66,.22),transparent_70%)] before:blur-[20px] before:content-[''] tablet:mt-12 tablet:before:inset-[-24px_-16px] mobile:mt-9"
+            aria-hidden="true"
+          >
+            <div className="overflow-hidden rounded-[20px] bg-[linear-gradient(#0f2a37,#0a1d27)] text-left shadow-[0_0_0_1px_var(--color-line),0_40px_100px_rgba(0,0,0,.55)] mobile:rounded-2xl">
+              <div className="flex items-center gap-2 border-b border-line px-[18px] py-3.5">
+                <i className="size-[11px] rounded-[50%] bg-[#2a4a5a]" />
+                <i className="size-[11px] rounded-[50%] bg-[#2a4a5a]" />
+                <i className="size-[11px] rounded-[50%] bg-[#2a4a5a]" />
+                <b className="ml-3 text-[13px] font-semibold text-steel">WFHub · Live</b>
+              </div>
+              <div className="grid grid-cols-2 gap-px bg-line tablet:grid-cols-1">
                 {showcase.map((r) => (
-                  <div className="row-item" key={r.t}>
-                    <img src={"/public/" + r.img} alt="" />
-                    <div><h4>{r.t}</h4><p>{r.s}</p></div>
-                    <time>{r.time}</time>
+                  <div className="flex items-center gap-3.5 bg-[#0c2330] px-[22px] py-[18px] mobile:gap-3 mobile:px-4 mobile:py-3.5" key={r.t}>
+                    <img className="size-11 flex-none rounded-[50%] mobile:size-10" src={"/public/" + r.img} alt="" />
+                    <div>
+                      <h4 className="m-0 text-[16px] font-bold">{r.t}</h4>
+                      <p className="m-0 mt-0.5 text-[13px] text-steel">{r.s}</p>
+                    </div>
+                    <time className="ml-auto text-[15px] font-bold text-accent-hi tabular-nums">{r.time}</time>
                   </div>
                 ))}
               </div>
@@ -74,81 +126,103 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="built">
-          <p>Built with</p>
-          <ul>{["Rust", "SwiftUI", "Cloudflare", "WFCD"].map((n) => <li key={n}>{n}</li>)}</ul>
+        <section className="pt-10 pb-2 text-center mobile:pt-6">
+          <p className="m-0 mb-5 text-[14px] font-semibold tracking-[.08em] text-steel uppercase">Built with</p>
+          <ul className="m-0 flex list-none flex-wrap justify-center gap-x-11 gap-y-3 p-0 mobile:gap-x-7 mobile:gap-y-2">
+            {["Rust", "SwiftUI", "Cloudflare", "WFCD"].map((n) => (
+              <li className="text-[20px] font-bold tracking-[-.02em] text-[#5f7b89] [transition:color_.2s] hover:text-soft mobile:text-[17px]" key={n}>
+                {n}
+              </li>
+            ))}
+          </ul>
         </section>
 
-        <section className="section" id="features">
-          <div className="section-head">
-            <p className="eyebrow">Live</p>
-            <h2>Everything that’s happening, right now.</h2>
-            <p>Real-time world state, organised the way you actually play.</p>
-            <a className="link" href={IOS}>Explore the app →</a>
+        <section className={SECTION} id="features">
+          <div className={HEAD}>
+            <Eyebrow tone="section" className="mb-3">Live</Eyebrow>
+            <h2 className={H2}>Everything that’s happening, right now.</h2>
+            <p className={LEAD}>Real-time world state, organised the way you actually play.</p>
+            <a className={LINK} href={IOS}>Explore the app →</a>
           </div>
-          <div className="cards">
+          <div className="grid grid-cols-3 gap-5 tablet:grid-cols-2 mobile:grid-cols-1 mobile:gap-3.5">
             {features.map((f) => (
-              <article className="card" key={f.title}>
-                <img src={"/public/" + f.img} alt="" loading="lazy" />
-                <div>
-                  <h3>{f.title}</h3>
-                  <p>{f.text}</p>
+              <article
+                className="overflow-hidden rounded-[20px] bg-panel shadow-[inset_0_0_0_1px_var(--color-line),0_12px_40px_rgba(0,0,0,.25)] [transition:transform_.2s,box-shadow_.2s] hover:[transform:translateY(-4px)] hover:shadow-[inset_0_0_0_1px_rgba(240,170,66,.5),0_18px_50px_rgba(0,0,0,.4)]"
+                key={f.title}
+              >
+                <img
+                  className="aspect-[584/420] w-full bg-[radial-gradient(circle_at_50%_40%,#16384a,#0a1d27)] object-contain p-7 tablet:aspect-[16/10] tablet:p-[22px] mobile:aspect-[21/9] mobile:p-4"
+                  src={"/public/" + f.img}
+                  alt=""
+                  loading="lazy"
+                />
+                <div className="px-6 pt-[22px] pb-[26px] mobile:px-5 mobile:pt-4 mobile:pb-5">
+                  <h3 className="m-0 mb-1.5 text-[20px] font-bold tracking-[-.01em]">{f.title}</h3>
+                  <p className="m-0 text-[15px] text-steel">{f.text}</p>
                 </div>
               </article>
             ))}
           </div>
         </section>
 
-        <section className="section" id="how">
-          <div className="section-head">
-            <p className="eyebrow">How it works</p>
-            <h2>From launch to plan in seconds.</h2>
+        <section className={SECTION} id="how">
+          <div className={HEAD}>
+            <Eyebrow tone="section" className="mb-3">How it works</Eyebrow>
+            <h2 className={H2}>From launch to plan in seconds.</h2>
           </div>
-          <ol className="steps">
+          <ol className="m-0 grid list-none grid-cols-4 gap-5 p-0 tablet:grid-cols-2 mobile:grid-cols-1">
             {steps.map((s, i) => (
-              <li key={s.t}>
-                <span className="n">0{i + 1}</span>
-                <h3>{s.t}</h3>
-                <p>{s.p}</p>
+              <li className="rounded-[20px] bg-panel px-6 py-7 shadow-[inset_0_0_0_1px_var(--color-line)] mobile:px-5 mobile:py-[22px]" key={s.t}>
+                <span className="block text-[56px] leading-none font-extrabold tracking-[-.04em] text-accent opacity-90 mobile:text-[44px]">0{i + 1}</span>
+                <h3 className="m-0 mt-4 mb-1.5 text-[20px] font-bold">{s.t}</h3>
+                <p className="m-0 text-[15px] text-steel">{s.p}</p>
               </li>
             ))}
           </ol>
         </section>
 
-        <section className="section" id="open">
-          <div className="section-head">
-            <p className="eyebrow">Open source</p>
-            <h2>Free, independent, community-built.</h2>
-            <a className="link" href="https://github.com/cagatayldzz/wfhub">Explore the code →</a>
+        <section className={SECTION} id="open">
+          <div className={HEAD}>
+            <Eyebrow tone="section" className="mb-3">Open source</Eyebrow>
+            <h2 className={H2}>Free, independent, community-built.</h2>
+            <a className={LINK} href="https://github.com/cagatayldzz/wfhub">Explore the code →</a>
           </div>
-          <div className="fair">
-            <div><h3>No ads, no paywall</h3><p>Everything in the app is available to everyone.</p></div>
-            <div><h3>Open code</h3><p>A Rust core and a native SwiftUI app. Read it on GitHub.</p></div>
-            <div><h3>Private by default</h3><p>No account, no tracking of your gameplay.</p></div>
-            <div><h3>Fast everywhere</h3><p>A native app on a Rust core keeps everything snappy.</p></div>
+          <div className="grid grid-cols-2 gap-5 mobile:grid-cols-1">
+            {principles.map(([title, text]) => (
+              <div className="rounded-[20px] bg-[rgba(15,42,55,.6)] px-[26px] py-6 shadow-[inset_0_0_0_1px_var(--color-line)] mobile:p-5" key={title}>
+                <h3 className="m-0 mb-1.5 text-[19px] font-bold">{title}</h3>
+                <p className="m-0 text-steel">{text}</p>
+              </div>
+            ))}
           </div>
         </section>
 
-        <section className="section" id="faq">
-          <div className="section-head center">
-            <p className="eyebrow">FAQ</p>
-            <h2>Good to know.</h2>
+        <section className={SECTION} id="faq">
+          <div className={cx(HEAD, "mx-auto text-center")}>
+            <Eyebrow tone="section" className="mb-3">FAQ</Eyebrow>
+            <h2 className={H2}>Good to know.</h2>
           </div>
-          <div className="faq">
+          <div className="mx-auto max-w-[800px]">
             {faqs.map(([q, a]) => (
-              <details key={q}>
-                <summary>{q}</summary>
-                <p>{a}</p>
+              <details className="group border-b border-line py-5" key={q}>
+                <summary className="flex cursor-pointer list-none justify-between gap-4 text-[18px] font-bold after:text-[24px] after:leading-none after:text-accent after:content-['+'] group-open:after:content-['−'] mobile:text-[16px] [&::-webkit-details-marker]:hidden">
+                  {q}
+                </summary>
+                <p className="m-0 mt-3 text-steel">{a}</p>
               </details>
             ))}
           </div>
         </section>
 
-        <section className="cta">
-          <h2>Your Tenno toolkit is waiting.</h2>
-          <div className="actions">
-            <a className="btn" href={IOS}>Get the iOS app</a>
-            <a className="btn ghost" href="https://github.com/cagatayldzz/wfhub">View on GitHub</a>
+        <section className="mx-auto mt-12 mb-6 rounded-3xl px-6 py-16 text-center shadow-[inset_0_0_0_1px_var(--color-line)] [background:radial-gradient(600px_300px_at_50%_0%,rgba(240,170,66,.18),transparent_70%),var(--color-panel)] tablet:px-5 tablet:py-12 mobile:mt-6 mobile:mb-4 mobile:rounded-[20px]">
+          <h2 className="mx-auto my-0 max-w-[18ch] text-[clamp(30px,5vw,48px)] leading-[1.08] font-bold tracking-[-.03em]">Your Tenno toolkit is waiting.</h2>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Button className="tiny:w-full" href={IOS}>
+              Get the iOS app
+            </Button>
+            <Button variant="ghost" className="tiny:w-full" href="https://github.com/cagatayldzz/wfhub">
+              View on GitHub
+            </Button>
           </div>
         </section>
       </main>

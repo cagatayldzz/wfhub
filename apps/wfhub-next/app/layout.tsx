@@ -11,13 +11,13 @@ export const viewport: Viewport = { themeColor: "#06121a" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className="scroll-smooth overflow-x-clip bg-bg [color-scheme:dark]">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
       </head>
-      <body>{children}</body>
+      <body className="m-0 flex min-h-screen flex-col overflow-x-clip bg-bg font-sans text-[16px] leading-[1.6] text-fg antialiased">{children}</body>
     </html>
   );
 }
