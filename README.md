@@ -24,8 +24,8 @@
 
 <table>
   <tr>
-    <td width="68%"><img src="docs/images/website-desktop.png" alt="The WFHub website: the headline, the download button and the key numbers"></td>
-    <td width="32%"><img src="docs/images/website-phone.png" alt="The same page on a phone"></td>
+    <td width="68%"><img src="docs/images/website-desktop.svg" alt="The WFHub website: the headline, the download button and the key numbers"></td>
+    <td width="32%"><img src="docs/images/website-phone.svg" alt="The same page on a phone"></td>
   </tr>
   <tr>
     <td align="center"><sub>Desktop</sub></td>
