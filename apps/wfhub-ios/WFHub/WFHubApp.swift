@@ -21,6 +21,11 @@ struct RootView: View {
     } ?? 0
   @AppStorage("appLanguage") private var language = "system"
   @AppStorage("appTheme") private var theme = "system"
+  @AppStorage(AppTheme.storageKey) private var colorTheme = AppTheme.standard.rawValue
+  // Everyone sees the welcome screens once, whoever has not been through them yet (a player who updates included).
+  // Development shortcut: `--onboarding` shows them again.
+  @State private var showOnboarding =
+    !UserDefaults.standard.bool(forKey: "onboarded") || ProcessInfo.processInfo.arguments.contains("--onboarding")
   private var colorScheme: ColorScheme? {
     switch theme {
     case "light": return .light
@@ -29,18 +34,39 @@ struct RootView: View {
     }
   }
   var body: some View {
-    TabView(selection: $selection) {
-      NavigationStack { HomeView() }.tabItem { Label(t("home"), systemImage: "house") }.tag(0)
-      NavigationStack { ActivitiesView() }.tabItem { Label(t("activities"), systemImage: "bolt") }.tag(1)
-      NavigationStack { MarketView() }.tabItem { Label(t("market"), systemImage: "bag") }.tag(2)
-      NavigationStack { CodexCategoriesView() }.tabItem { Label(t("codex"), systemImage: "book") }.tag(3)
-      NavigationStack { SettingsView() }.tabItem { Label(t("settings"), systemImage: "gear") }.tag(4)
+    ZStack {
+      mainTabs
+      if showOnboarding {
+        OnboardingView {
+          UserDefaults.standard.set(true, forKey: "onboarded")
+          withAnimation { showOnboarding = false }
+        }
+        .transition(.opacity)
+      }
     }
-    .id(language)
     .tint(WFStyle.accent)
     .preferredColorScheme(colorScheme)
     .environment(\.locale, language == "system" ? .autoupdatingCurrent : Locale(identifier: language))
   }
+
+  private var mainTabs: some View {
+    TabView(selection: $selection) {
+      NavigationStack { HomeView().seasonalBackground() }.tabItem { Label(t("home"), systemImage: "house") }.tag(0)
+      NavigationStack { ActivitiesView().seasonalBackground() }.tabItem { Label(t("activities"), systemImage: "bolt") }.tag(1)
+      NavigationStack { MarketView().seasonalBackground() }.tabItem { Label(t("market"), systemImage: "bag") }.tag(2)
+      NavigationStack { CodexCategoriesView().seasonalBackground() }.tabItem { Label(t("codex"), systemImage: "book") }.tag(3)
+      NavigationStack { SettingsView().seasonalBackground() }.tabItem { Label(t("settings"), systemImage: "gear") }.tag(4)
+    }
+    .id(language + colorTheme)
+  }
 }
 
 enum RouteKind { case activity, category }
+
+extension View {
+  /// Draws the festive layer of the theme (snow, decorations) behind the screen: the content is drawn after it, so it never
+  /// covers text or pictures.
+  func seasonalBackground() -> some View {
+    background { ThemeOverlay(theme: AppTheme.current) }
+  }
+}

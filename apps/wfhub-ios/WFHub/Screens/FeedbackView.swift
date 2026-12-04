@@ -45,7 +45,7 @@ struct FeedbackView: View {
           Task { await submit() }
         } label: {
           Group { if sending { ProgressView().tint(.black) } else { Text(t("sendFeedback")).font(.headline) } }
-            .foregroundStyle(.black).frame(maxWidth: .infinity).padding(.vertical, 16)
+            .foregroundStyle(WFStyle.onGold).frame(maxWidth: .infinity).padding(.vertical, 16)
             .background(WFStyle.gold).clipShape(RoundedRectangle(cornerRadius: 12))
         }.disabled(!valid || sending).opacity(valid && !sending ? 1 : 0.55)
       }.padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 32)

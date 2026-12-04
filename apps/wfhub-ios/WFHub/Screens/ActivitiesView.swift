@@ -39,6 +39,7 @@ private struct ActivityLink: View {
   var body: some View {
     HStack(spacing: 12) {
       ThumbnailImage(url: URL(string: activityImageUrl(endpoint: route.endpoint)), maxPixelSize: 160)
+        .hueRotation(WFStyle.hueShift).saturation(WFStyle.saturation)
         .frame(width: 40, height: 40)
       VStack(alignment: .leading, spacing: 3) {
         Text(td(route.title)).font(.system(size: 16, weight: .semibold)).foregroundStyle(.primary)

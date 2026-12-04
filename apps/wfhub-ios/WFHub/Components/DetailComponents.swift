@@ -132,7 +132,7 @@ struct ActivityRow: View {
           ForEach(Array(variants.enumerated()), id: \.offset) { index, variant in
             Divider()
             HStack(alignment: .top, spacing: 10) {
-              Text("\(index + 1)").font(.caption.bold()).foregroundStyle(.black).padding(7).background(WFStyle.gold, in: Circle())
+              Text("\(index + 1)").font(.caption.bold()).foregroundStyle(WFStyle.onGold).padding(7).background(WFStyle.gold, in: Circle())
               VStack(alignment: .leading, spacing: 4) {
                 Text(variant["node"] as? String ?? variant["nodeKey"] as? String ?? "Mission").font(.subheadline.bold())
                 Text(variant["modifier"] as? String ?? variant["missionType"] as? String ?? "").font(.caption).foregroundStyle(.secondary)
@@ -258,7 +258,7 @@ struct FlashSaleCard: View {
             .font(.headline).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
           Spacer(minLength: 0)
           if let discount = item["discount"] as? Int, discount > 0 {
-            Text("−\(discount)%").font(.caption.bold()).foregroundStyle(.black)
+            Text("−\(discount)%").font(.caption.bold()).foregroundStyle(WFStyle.onGold)
               .padding(.horizontal, 8).padding(.vertical, 5)
               .background(WFStyle.gold).clipShape(Capsule())
           }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-private let gold = Color(red: 0.83, green: 0.73, blue: 0.44)
+private var gold: Color { WFStyle.title }
 
 struct HomeView: View {
   @EnvironmentObject private var ads: AdsManager

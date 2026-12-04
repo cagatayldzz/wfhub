@@ -77,12 +77,18 @@ struct ThumbnailImage: View {
 
 // Shared visual language used by the native screens.
 enum WFStyle {
-  static let gold = Color(red: 0.88, green: 0.78, blue: 0.45)
-  static let accent = Color(
-    uiColor: UIColor { traits in
-      traits.userInterfaceStyle == .dark
-        ? UIColor(red: 0.88, green: 0.78, blue: 0.45, alpha: 1) : UIColor(red: 0.45, green: 0.33, blue: 0.04, alpha: 1)
-    })
+  static var gold: Color { AppTheme.current.face }
+  static var title: Color { AppTheme.current.title }
+  static var hueShift: Angle { AppTheme.current.hueShift }
+  static var onGold: Color { AppTheme.current.onFace }
+  static var accent: Color { AppTheme.current.accent }
+  static var saturation: Double { AppTheme.current.saturation }
+  static func dynamic(light: UInt32, dark: UInt32) -> Color {
+    func ui(_ hex: UInt32) -> UIColor {
+      UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
+    return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? ui(dark) : ui(light) })
+  }
   static let artwork = LinearGradient(
     colors: [Color(red: 0.08, green: 0.08, blue: 0.09), Color(red: 0.15, green: 0.18, blue: 0.21), .black], startPoint: .top, endPoint: .bottom)
 }

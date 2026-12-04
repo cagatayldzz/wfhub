@@ -6,6 +6,7 @@ struct SettingsView: View {
   @AppStorage("platform") private var storedPlatform = "pc"
   @AppStorage("appLanguage") private var language = "system"
   @AppStorage("appTheme") private var theme = "system"
+  @AppStorage(AppTheme.storageKey) private var colorTheme = AppTheme.standard.rawValue
   @State private var name = ""
   @State private var platform = "pc"
   @State private var saved = false
@@ -91,6 +92,12 @@ struct SettingsView: View {
               SettingsRow(
                 icon: "circle.lefthalf.filled", title: "appearance", value: theme == "light" ? "Light" : theme == "dark" ? "Dark" : "System")
             }
+            Divider().padding(.leading, 60)
+            NavigationLink {
+              ThemeView()
+            } label: {
+              SettingsRow(icon: (AppTheme(rawValue: colorTheme) ?? .standard).iconName, title: "theme", value: t((AppTheme(rawValue: colorTheme) ?? .standard).nameKey))
+            }
           }.tint(.primary).background(Color(uiColor: .secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 14))
         }
 
@@ -120,7 +127,7 @@ struct SettingsView: View {
           editingName = false
           saved = true
         } label: {
-          Text(t("save")).font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity).padding(.vertical, 16)
+          Text(t("save")).font(.headline).foregroundStyle(WFStyle.onGold).frame(maxWidth: .infinity).padding(.vertical, 16)
             .background(WFStyle.gold).clipShape(RoundedRectangle(cornerRadius: 12))
         }
       }.padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 32)

@@ -4,7 +4,7 @@ import SwiftUI
 struct NightwaveView: View {
   let value: [String: Any]
   private let cdn = "https://wfhub.cagatayldzz.com/public/"
-  private let gold = Color(red: 0.83, green: 0.73, blue: 0.44)
+  private var gold: Color { WFStyle.title }
 
   var body: some View {
     VStack(spacing: 0) {
@@ -38,7 +38,7 @@ struct NightwaveView: View {
 
 private struct NightwaveChallengeRow: View {
   let challenge: [String: Any]
-  private let gold = Color(red: 0.83, green: 0.73, blue: 0.44)
+  private var gold: Color { WFStyle.title }
 
   private var title: String { challenge["title"] as? String ?? "Challenge" }
   private var kind: String {
