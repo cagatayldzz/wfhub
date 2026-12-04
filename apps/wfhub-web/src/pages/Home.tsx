@@ -76,7 +76,7 @@ const faqs = [
   ],
   [
     "Which languages does it support?",
-    "14 languages, including the Codex catalogue.",
+    "15 languages, including the Codex catalogue.",
   ],
   [
     "Is it affiliated with Digital Extremes?",

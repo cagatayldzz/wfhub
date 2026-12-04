@@ -66,7 +66,7 @@ fissures, cycles, Baro Ki'Teer and Nightwave are already there, with the time le
       <a href="apps/wfhub-api/README.md#mastery-and-events">Mastery data →</a>
     </td>
     <td width="33%" valign="top">
-      <h3>14 languages</h3>
+      <h3>15 languages</h3>
       The apps are translated, and the shared core owns the translations, so the iOS and the Android app say the same
       things.<br><br>
       <a href="crates/README.md">The shared core →</a>

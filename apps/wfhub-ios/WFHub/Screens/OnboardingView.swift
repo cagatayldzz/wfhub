@@ -17,7 +17,7 @@ struct OnboardingView: View {
     ("de", "Deutsch"), ("en", "English"), ("es", "Español"), ("fr", "Français"),
     ("it", "Italiano"), ("ja", "日本語"), ("ko", "한국어"), ("pl", "Polski"),
     ("pt", "Português"), ("ru", "Русский"), ("th", "ไทย"), ("tr", "Türkçe"),
-    ("uk", "Українська"), ("zh", "简体中文")
+    ("uk", "Українська"), ("zh", "简体中文"), ("zh-Hant", "繁體中文")
   ]
   private static let platforms: [(String, String)] = [("pc", "PC"), ("xb1", "Xbox"), ("swi", "Nintendo Switch"), ("ps4", "PlayStation")]
   private let features: [(icon: String, key: String)] = [

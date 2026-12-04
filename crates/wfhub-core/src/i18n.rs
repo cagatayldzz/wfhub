@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 
 use crate::PLATFORMS;
 
-const FILES: [(&str, &str); 14] = [
+const FILES: [(&str, &str); 15] = [
   ("de", include_str!("../../../apps/wfhub-ios/WFHub/Resources/de.lproj/Localizable.strings")),
   ("en", include_str!("../../../apps/wfhub-ios/WFHub/Resources/en.lproj/Localizable.strings")),
   ("es", include_str!("../../../apps/wfhub-ios/WFHub/Resources/es.lproj/Localizable.strings")),
@@ -20,10 +20,11 @@ const FILES: [(&str, &str); 14] = [
   ("tr", include_str!("../../../apps/wfhub-ios/WFHub/Resources/tr.lproj/Localizable.strings")),
   ("uk", include_str!("../../../apps/wfhub-ios/WFHub/Resources/uk.lproj/Localizable.strings")),
   ("zh", include_str!("../../../apps/wfhub-ios/WFHub/Resources/zh.lproj/Localizable.strings")),
+  ("zh-Hant", include_str!("../../../apps/wfhub-ios/WFHub/Resources/zh-Hant.lproj/Localizable.strings")),
 ];
 
 /// Language name in its own language, for the language picker.
-const NAMES: [(&str, &str); 14] = [
+const NAMES: [(&str, &str); 15] = [
   ("de", "Deutsch"),
   ("en", "English"),
   ("es", "Español"),
@@ -38,6 +39,7 @@ const NAMES: [(&str, &str); 14] = [
   ("tr", "Türkçe"),
   ("uk", "Українська"),
   ("zh", "简体中文"),
+  ("zh-Hant", "繁體中文"),
 ];
 
 type Table = HashMap<String, String>;
@@ -123,10 +125,18 @@ pub fn translate_data(language: String, text: String) -> String {
 /// The first supported language of the user's preferred languages (`["tr-TR", "en"]`), English when none is.
 #[uniffi::export]
 pub fn resolve_language(preferred: Vec<String>) -> String {
-  preferred
-    .iter()
-    .find_map(|identifier| NAMES.iter().find(|(code, _)| identifier.starts_with(code)).map(|(code, _)| (*code).to_string()))
-    .unwrap_or_else(|| "en".into())
+  preferred.iter().find_map(|identifier| language_of(identifier)).unwrap_or("en").to_string()
+}
+
+/// The supported language of one identifier (`"pt-BR"`, `"zh-Hant-TW"`), if there is one.
+fn language_of(identifier: &str) -> Option<&'static str> {
+  let identifier = identifier.to_lowercase();
+  // Chinese has two writings: Traditional for the script `Hant` and for Taiwan, Hong Kong and Macau; Simplified otherwise.
+  if identifier.starts_with("zh") {
+    let traditional = !identifier.contains("hans") && ["hant", "-tw", "-hk", "-mo"].iter().any(|mark| identifier.contains(mark));
+    return Some(if traditional { "zh-Hant" } else { "zh" });
+  }
+  NAMES.iter().find(|(code, _)| identifier.starts_with(&code.to_lowercase())).map(|(code, _)| *code)
 }
 
 #[derive(Clone, Debug, uniffi::Record)]
@@ -166,6 +176,10 @@ mod tests {
   fn resolves_language() {
     assert_eq!(resolve_language(vec!["tr-TR".into(), "en".into()]), "tr");
     assert_eq!(resolve_language(vec!["sv".into()]), "en");
+    assert_eq!(resolve_language(vec!["zh-Hans-CN".into()]), "zh");
+    assert_eq!(resolve_language(vec!["zh-CN".into()]), "zh");
+    assert_eq!(resolve_language(vec!["zh-Hant-TW".into()]), "zh-Hant");
+    assert_eq!(resolve_language(vec!["zh-HK".into()]), "zh-Hant");
   }
 
   #[test]

@@ -17,7 +17,7 @@ Swift / Kotlin UI  ──►  HTTP (URLSession / HttpURLConnection)  ──►  
 | `activity` | reads any world state endpoint into an `ActivityPage` (cards, sections, fissure tiers, search) |
 | `codex` | reads a category list and an item detail |
 | `market` | `MarketBook` joins recent orders with the item catalogue and keeps the catalogue for an hour |
-| `i18n` | 14 languages; embeds the `Localizable.strings` of the iOS app, so a text is added once for both apps |
+| `i18n` | 15 languages; embeds the `Localizable.strings` of the iOS app, so a text is added once for both apps |
 | `time`, `text` | countdowns, translation keys, labels, file names |
 | `feedback` | validation, request body and error keys of the feedback form |
 

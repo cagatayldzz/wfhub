@@ -6,7 +6,7 @@ import uniffi.wfhub_core.translate
 import uniffi.wfhub_core.translateData
 import uniffi.wfhub_core.translateFormat
 
-// Texts come from the Rust core, which embeds the same `Localizable.strings` as the iOS app (14 languages).
+// Texts come from the Rust core, which embeds the same `Localizable.strings` as the iOS app (15 languages).
 
 /** UI text by key, e.g. `t("retry")`. */
 @Composable
