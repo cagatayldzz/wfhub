@@ -19,7 +19,7 @@ struct NightwaveView: View {
 
   private var hero: some View {
     VStack(alignment: .leading, spacing: 10) {
-      Text(t("nightwave")).font(.system(size: 26, weight: .black)).foregroundStyle(gold)
+      Text(t("nightwave")).textCase(.uppercase).font(.system(size: 26, weight: .black)).foregroundStyle(gold)
       if let season = value["season"] as? Int { Text(tf("seasonNumber", season)).font(.system(size: 16, weight: .medium)) }
       Countdown(expiry: value["expiry"] as? String).font(.system(size: 16))
     }

@@ -22,10 +22,6 @@ final class AdsManager: ObservableObject {
   }()
   private let bannerDelegate = BannerDelegate()
 
-  static func bannerWidth() -> CGFloat {
-    max(320, min(UIScreen.main.bounds.width - 32, 728))
-  }
-
   // Loads once per width; the same BannerView is reused so scrolling never creates new ad requests.
   func loadBanner(width: CGFloat) {
     guard ready, width != loadedWidth else { return }
@@ -84,13 +80,29 @@ final class BannerDelegate: NSObject, BannerViewDelegate {
 
 struct HomeAdBanner: View {
   @EnvironmentObject private var ads: AdsManager
+  // The banner follows the width its parent offers, not the screen: on iPhone Duo the side tab bar makes the content narrower than the screen.
+  @State private var available: CGFloat = 0
+
   var body: some View {
-    let width = AdsManager.bannerWidth()
-    let height = currentOrientationAnchoredAdaptiveBanner(width: width).size.height
-    BannerContainer(banner: ads.banner)
-      .frame(width: width, height: height)
-      .frame(maxWidth: .infinity)
-      .onAppear { ads.loadBanner(width: width) }
+    let width = min(max(available, 200), 728)
+    Group {
+      if available > 0 {
+        BannerContainer(banner: ads.banner)
+          .frame(width: width, height: currentOrientationAnchoredAdaptiveBanner(width: width).size.height)
+          .onAppear { ads.loadBanner(width: width) }
+          .onChange(of: width) { _, newWidth in ads.loadBanner(width: newWidth) }
+      } else {
+        Color.clear.frame(height: 50)
+      }
+    }
+    .frame(maxWidth: .infinity)
+    .background(
+      GeometryReader { proxy in
+        Color.clear
+          .onAppear { available = proxy.size.width }
+          .onChange(of: proxy.size.width) { _, newWidth in available = newWidth }
+      }
+    )
   }
 }
 

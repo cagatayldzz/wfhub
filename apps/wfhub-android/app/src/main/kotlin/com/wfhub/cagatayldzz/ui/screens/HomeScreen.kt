@@ -63,7 +63,7 @@ fun HomeScreen(nav: NavController) {
       home.nightwave?.let { nightwave ->
         item {
           WFCard(onClick = { nav.navigate(Routes.activity("nightwave")) }) {
-            Text(t("nightwave"), fontSize = 26.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
+            Text(t("nightwave").uppercase(), fontSize = 26.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
             Text(tf("seasonNumber", nightwave.season ?: 0))
             Countdown(nightwave.expiry)
           }

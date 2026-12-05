@@ -34,7 +34,7 @@ struct HomeView: View {
             DataScreen(route: route("nightwave", fallback: "Nightwave"), kind: .activity)
           } label: {
             VStack(alignment: .leading, spacing: 6) {
-              Text(t("nightwave")).font(.system(size: 26, weight: .black)).foregroundStyle(WFStyle.accent)
+              Text(t("nightwave")).textCase(.uppercase).font(.system(size: 26, weight: .black)).foregroundStyle(WFStyle.accent)
               Text(tf("seasonNumber", Int(nightwave.season ?? 0)))
               Countdown(expiry: nightwave.expiry)
             }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.vertical, 24)
