@@ -15,6 +15,17 @@ enum AppTheme: String, CaseIterable {
     AppTheme(rawValue: UserDefaults.standard.string(forKey: storageKey) ?? "") ?? .standard
   }
 
+  /// The picker's groups, in order: the key of the heading (none for the first) and the themes in it.
+  /// Updates are the themes of an update or expansion; the Orokin Era is the ancient side of the lore (the Orokin, the Sentients
+  /// who fought them in the Old War, and the Void they sailed); factions are the enemies of today.
+  static let groups: [(titleKey: String?, themes: [AppTheme])] = [
+    (nil, [.standard]),
+    ("themeGroupUpdates", [.tau, .hex, .duviri, .cetus]),
+    ("themeGroupFactions", [.grineer, .corpus, .infested]),
+    ("themeGroupOrokin", [.orokin, .sentient, .void]),
+    ("themeGroupSeasonal", [.winter, .newYear, .halloween, .valentine, .ramadan])
+  ]
+
   /// The key of its name in `Localizable.strings`.
   var nameKey: String {
     switch self {
@@ -138,9 +149,11 @@ enum AppTheme: String, CaseIterable {
         accentLight: 0x8A6A3C, accentDark: 0xD9B98A, face: 0xD9B98A, title: 0xE6CBA0, hue: 0, saturation: 0.6,
         glow: (0xE8C99A, 0.1, 0.18), particles: Particles(dark: 0xF1DDBA, light: 0xC9A870, count: 7, speed: 12...26))
     case .hex:
+      // From the official 1999 page: mint (menu, main button), amber headlines, sand tab underline, black, orange sparks.
       return Look(
-        accentLight: 0xD0307F, accentDark: 0xFF5CAD, face: 0xFF5CAD, title: 0xFF8FC8, hue: -90,
-        glow: (0x8A2BE2, 0.26, 0.14), particles: Particles(dark: 0x5CF0FF, light: 0x1FB0C4, rising: true, count: 10, speed: 24...50),
+        accentLight: 0x2E8A78, accentDark: 0xA8E8E0, face: 0xA8E8E0, title: 0xF8B828, hue: 125,
+        glow: (0x8A5A14, 0.24, 0.12),
+        particles: Particles(dark: 0xF8A030, light: 0xC8701A, rising: true, count: 8, speed: 24...50),
         symbols: ["💾", "📼", "🕹️", "✨", "📼", "💾"])
     case .cetus:
       return Look(
