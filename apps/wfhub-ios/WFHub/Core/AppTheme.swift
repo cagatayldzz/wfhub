@@ -6,6 +6,7 @@ import SwiftUI
 enum AppTheme: String, CaseIterable {
   case standard, tau, winter, newYear
   case grineer, corpus, infested, orokin, sentient, void, duviri, hex, cetus
+  case stalker, narmer, murmur, scaldra, techrot, anarchs
   case halloween, valentine, ramadan
 
   static let storageKey = "colorTheme"
@@ -21,7 +22,7 @@ enum AppTheme: String, CaseIterable {
   static let groups: [(titleKey: String?, themes: [AppTheme])] = [
     (nil, [.standard]),
     ("themeGroupUpdates", [.tau, .hex, .duviri, .cetus]),
-    ("themeGroupFactions", [.grineer, .corpus, .infested]),
+    ("themeGroupFactions", [.grineer, .corpus, .infested, .stalker, .narmer, .murmur, .scaldra, .techrot, .anarchs]),
     ("themeGroupOrokin", [.orokin, .sentient, .void]),
     ("themeGroupSeasonal", [.winter, .newYear, .halloween, .valentine, .ramadan])
   ]
@@ -42,6 +43,12 @@ enum AppTheme: String, CaseIterable {
     case .duviri: return "themeDuviri"
     case .hex: return "themeHex"
     case .cetus: return "themeCetus"
+    case .stalker: return "themeStalker"
+    case .narmer: return "themeNarmer"
+    case .murmur: return "themeMurmur"
+    case .scaldra: return "themeScaldra"
+    case .techrot: return "themeTechrot"
+    case .anarchs: return "themeAnarchs"
     case .halloween: return "themeHalloween"
     case .valentine: return "themeValentine"
     case .ramadan: return "themeRamadan"
@@ -63,6 +70,12 @@ enum AppTheme: String, CaseIterable {
     case .duviri: return "wind"
     case .hex: return "headphones"
     case .cetus: return "sun.horizon.fill"
+    case .stalker: return "scope"
+    case .narmer: return "crown.fill"
+    case .murmur: return "mountain.2.fill"
+    case .scaldra: return "shield.lefthalf.filled"
+    case .techrot: return "tv.fill"
+    case .anarchs: return "flag.fill"
     case .halloween: return "theatermasks.fill"
     case .valentine: return "heart.fill"
     case .ramadan: return "moon.fill"
@@ -159,6 +172,48 @@ enum AppTheme: String, CaseIterable {
       return Look(
         accentLight: 0xC0601A, accentDark: 0xFF9B4A, face: 0xFF9B4A, title: 0xFFB070, hue: -23,
         glow: (0xFF7A3A, 0.22, 0.16), particles: Particles(dark: 0xFFD08A, light: 0xE0902A, rising: true, count: 8, speed: 8...20))
+    case .stalker:
+      // The assassin: shiny grey, an ominous jade glow (Jade Shadows), his bow, scythe and knives.
+      return Look(
+        accentLight: 0x4A5666, accentDark: 0xC4CCD8, face: 0x9AA6B6, title: 0xD8DEE6, hue: 0, saturation: 0.12,
+        glow: (0x2E5A44, 0.3, 0.14),
+        particles: Particles(dark: 0x7FD6A0, light: 0x3E8A62, rising: true, count: 6, speed: 8...18),
+        symbols: ["🏹", "🗡️", "💀", "🏹", "🗡️"])
+    case .narmer:
+      // Golden veils and red Sentient holograms of Ballas's empire.
+      return Look(
+        accentLight: 0xA8761A, accentDark: 0xE8B84A, face: 0xD43A3A, onFace: 0xFFF1D6, title: 0xF0C860, hue: 0,
+        glow: (0x8A1A20, 0.28, 0.14),
+        particles: Particles(dark: 0xE05050, light: 0xB02828, rising: true, count: 8, speed: 8...20),
+        symbols: ["👁️", "✨", "👁️", "🔻", "✨"])
+    case .murmur:
+      // Calcified stone constructs of the Void's Indifference: ash, sand, megaliths.
+      return Look(
+        accentLight: 0x7A6A52, accentDark: 0xCDBFA6, face: 0xB8A890, title: 0xE0D2B4, hue: 0, saturation: 0.3,
+        glow: (0x4A3A2A, 0.3, 0.14),
+        particles: Particles(dark: 0xD8C8A8, light: 0x9A8864, count: 8, speed: 10...22),
+        symbols: ["🗿", "⏳", "🗿", "🪨"])
+    case .scaldra:
+      // Höllvanian soldiers in 1999: acid-bright Efervon green, olive and khaki, the sun and the moon.
+      return Look(
+        accentLight: 0x5E8A12, accentDark: 0xC6FF3A, face: 0xC6FF3A, title: 0xD8D08A, hue: 55,
+        glow: (0x3A5A1A, 0.28, 0.14),
+        particles: Particles(dark: 0xC6FF3A, light: 0x7AA81A, rising: true, count: 8, speed: 10...24),
+        symbols: ["☀️", "🌙", "🪖", "☢️", "☀️", "🌙"])
+    case .techrot:
+      // Organic decay in retro machinery: rotten flesh pink, CRT cyan, old screens and keyboards.
+      return Look(
+        accentLight: 0xB03A5A, accentDark: 0xE0708A, face: 0xE0708A, title: 0x8FD8C8, hue: -63,
+        glow: (0x6A2A3A, 0.3, 0.14),
+        particles: Particles(dark: 0x8FD8C8, light: 0x3E9A88, rising: true, count: 8, speed: 14...34),
+        symbols: ["📺", "🖥️", "⌨️", "🦠", "📺", "🖥️"])
+    case .anarchs:
+      // Dax rebels of Perita: patina teal and brass, flags and smoke of a revolt.
+      return Look(
+        accentLight: 0x1F8A76, accentDark: 0x42C0A0, face: 0xC8873A, title: 0xE8C88A, hue: 105,
+        glow: (0x1E5A4E, 0.3, 0.14),
+        particles: Particles(dark: 0xD8B070, light: 0xA8782A, count: 8, speed: 10...24),
+        symbols: ["🏴", "✊", "⚔️", "🏴", "✊"])
     case .halloween:
       return Look(
         accentLight: 0xD9570A, accentDark: 0xFF7A1A, face: 0xFF7A1A, title: 0xFF9A4A, hue: -20,
