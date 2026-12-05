@@ -52,8 +52,10 @@ targets:
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: WFHub/WFHub.entitlements
         PRODUCT_BUNDLE_IDENTIFIER: com.wfhub.cagatayldzz
-        MARKETING_VERSION: "2.2"
-        CURRENT_PROJECT_VERSION: "7"
+        MARKETING_VERSION: "2.3"
+        CURRENT_PROJECT_VERSION: "1"
+        # The version CURRENT_PROJECT_VERSION counts for (scripts/ios.sh restarts it at 1 when MARKETING_VERSION changes).
+        BUILD_NUMBER_OF_VERSION: "2.3"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_KEY_CFBundleDisplayName: WFHub

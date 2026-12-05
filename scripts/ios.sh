@@ -16,10 +16,19 @@ fi
 if [ "${1:-}" = "--no-bump" ]; then
   shift
 else
+  # The build number counts from 1 for each version (MARKETING_VERSION): the first archive of a new version is build 1,
+  # and `BUILD_NUMBER_OF_VERSION` in project.yml remembers which version the number belongs to.
+  version="$(sed -nE 's/.*MARKETING_VERSION: "([0-9.]+)".*/\1/p' project.yml | head -n 1)"
+  counted="$(sed -nE 's/.*BUILD_NUMBER_OF_VERSION: "([0-9.]+)".*/\1/p' project.yml | head -n 1)"
   current="$(grep -E 'CURRENT_PROJECT_VERSION:' project.yml | grep -oE '[0-9]+' | head -1)"
-  next=$((current + 1))
+  if [ "$version" = "$counted" ]; then
+    next=$((current + 1))
+  else
+    next=1
+    sed -i '' "s/BUILD_NUMBER_OF_VERSION: \"$counted\"/BUILD_NUMBER_OF_VERSION: \"$version\"/" project.yml
+  fi
   sed -i '' "s/CURRENT_PROJECT_VERSION: \"$current\"/CURRENT_PROJECT_VERSION: \"$next\"/" project.yml
-  echo "Build number $current -> $next"
+  echo "Version $version, build number $current -> $next"
 fi
 
 echo "Preparing Xcode project..."
