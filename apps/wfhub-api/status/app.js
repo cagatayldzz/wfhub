@@ -70,12 +70,10 @@
     for (const service of services) {
       const card = el("section", "service");
       const row = el("div", "row");
-      const notCompared = service.id === "compare" && service.status === "down" && (service.detail || "").startsWith("cannot compare");
-      // Not being able to compare is not an outage of its own: amber, not red.
-      const state = el("span", "state " + (notCompared ? "warn" : service.status || ""));
+      const state = el("span", "state " + (service.status || ""));
       const dot = el("span", "dot");
       const compare = service.id === "compare";
-      state.append(dot, service.status === "up" ? (compare ? "Matching" : "Operational") : service.status === "down" ? (compare ? ((service.detail || "").startsWith("cannot compare") ? "Not compared" : "Differs") : "Down") : "No data yet");
+      state.append(dot, service.status === "up" ? (compare ? "Matching" : "Operational") : service.status === "down" ? (compare ? "Differs" : "Down") : "No data yet");
       row.append(el("h2", "", service.name), state);
       const scale = el("div", "scale");
       scale.append(el("span", "", DAYS + " days ago"), el("span", "", service.uptime === null ? "" : service.uptime + "% uptime"), el("span", "", "Today"));
@@ -90,10 +88,7 @@
     }
     const known = services.filter((service) => service.status);
     const down = known.filter((service) => service.status === "down");
-    // "cannot compare" means one API is down, which is already listed: it is not a difference in the data.
-    const broken = down
-      .filter((service) => !(service.id === "compare" && (service.detail || "").startsWith("cannot compare")))
-      .map((service) => (service.id === "compare" ? "The two APIs show different data" : service.name + " is down"));
+    const broken = down.map((service) => (service.id === "compare" ? "The two APIs show different data" : service.name + " is down"));
     banner.classList.add(!known.length ? "none" : broken.length ? "down" : "up");
     summary.textContent = !known.length ? "No checks yet" : broken.length ? broken.join(" · ") : "All systems operational";
   } catch (error) {

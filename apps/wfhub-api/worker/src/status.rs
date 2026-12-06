@@ -106,23 +106,25 @@ pub async fn run_checks(env: &Env) -> Result<()> {
   let start = Date::now().as_millis();
   let warframestat = check_warframestat().await;
   let warframestat_ms = timed(start);
+  // With no data on one side there is nothing to compare: that is no check at all (the missing API has its own card).
   let compared = match (&api, &warframestat) {
-    (Ok(mine), Ok(theirs)) => match wfhub_api::status::differences(mine, theirs, now()) {
+    (Ok(mine), Ok(theirs)) => Some(match wfhub_api::status::differences(mine, theirs, now()) {
       differences if differences.is_empty() => Ok(()),
       differences => Err(differences.join("; ")),
-    },
-    (Err(_), _) => Err("cannot compare: the WFHub API has no data".into()),
-    (_, Err(_)) => Err("cannot compare: the Warframe Status API has no data".into()),
+    }),
+    _ => None,
   };
   let at = now();
   record(&db, "api", at, api.map(|_| ()), api_ms).await?;
   record(&db, "warframestat", at, warframestat.map(|_| ()), warframestat_ms).await?;
-  record(&db, "compare", at, compared, 0).await?;
+  if let Some(compared) = compared {
+    record(&db, "compare", at, compared, 0).await?;
+  }
   db.prepare("DELETE FROM status_checks WHERE checked_at < ?1").bind(&[number(at - KEEP_DAYS * 86_400)])?.run().await?;
   Ok(())
 }
 
-/// `GET /api/status`: for each service the last check, the uptime and the average latency of the last 90 days, and the
+/// `GET /api/status`: (the old "cannot compare" rows of `compare` are left out) for each service the last check, the uptime and the average latency of the last 90 days, and the
 /// uptime and number of failed checks (5 minutes each) of each day (UTC), oldest first.
 pub async fn report(env: &Env) -> Result<Reply> {
   let db = env.d1("DB")?;
@@ -130,7 +132,7 @@ pub async fn report(env: &Env) -> Result<Reply> {
   let days = db
     .prepare(
       "SELECT service, date(checked_at, 'unixepoch') AS day, COUNT(*) AS checks, SUM(ok) AS up, CAST(AVG(latency_ms) AS INTEGER) AS latency_ms
-       FROM status_checks WHERE checked_at >= ?1 GROUP BY service, day ORDER BY day",
+       FROM status_checks WHERE checked_at >= ?1 AND (service != 'compare' OR COALESCE(detail, '') NOT LIKE 'cannot compare%') GROUP BY service, day ORDER BY day",
     )
     .bind(&[number(since)])?
     .all()
@@ -139,7 +141,7 @@ pub async fn report(env: &Env) -> Result<Reply> {
   let last = db
     .prepare(
       "SELECT service, checked_at, ok, latency_ms, detail FROM status_checks
-       WHERE id IN (SELECT MAX(id) FROM status_checks GROUP BY service)",
+       WHERE id IN (SELECT MAX(id) FROM status_checks WHERE (service != 'compare' OR COALESCE(detail, '') NOT LIKE 'cannot compare%') GROUP BY service)",
     )
     .all()
     .await?
