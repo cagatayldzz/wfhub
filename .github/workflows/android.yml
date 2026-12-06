@@ -1,13 +1,14 @@
 name: Android build
-run-name: Android build - ${{ github.event_name == 'push' && github.ref_name || format('v{0}', inputs.version) }} - build ${{ github.run_number }}
+run-name: Android build - ${{ github.event_name == 'push' && github.ref_name || (inputs.version && format('v{0}', inputs.version) || 'latest version') }} - build ${{ github.run_number }}
 
 # Builds the Android app (a debug APK and a release bundle). Run it from the Actions tab, or create a release with a new tag like v2.3.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "App version, like 2.3 (shown in the store)"
-        required: true
+        description: "App version, like 2.3 (leave empty to continue the latest version)"
+        required: false
+        default: ""
         type: string
   push:
     # A tag like v2.3 (two numbers) builds that version; the other tags of this repository (v0.64.0) do not.
@@ -28,9 +29,15 @@ jobs:
         id: version
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           version="$INPUT_VERSION"
           if [ "$GITHUB_REF_TYPE" = tag ]; then version="${GITHUB_REF_NAME#v}"; fi
+          if [ -z "$version" ]; then
+            # No version given: continue the latest one (the newest vX.Y release (two numbers: tags like v0.64.0 are something else), drafts included, of this repository).
+            version=$(gh release list --limit 100 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -V | tail -1 || true)
+          fi
+          if [ -z "$version" ]; then version="$(grep -m1 'WFHUB_VERSION_NAME' apps/wfhub-android/app/build.gradle.kts | grep -oE '"[0-9]+\.[0-9]+(\.[0-9]+)?"' | tr -d '"')"; fi
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then echo "Bad version: '$version' (use 2.3)"; exit 1; fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Building version $version (build ${{ github.run_number }})"
@@ -133,6 +140,6 @@ jobs:
             gh release upload "v$VERSION" "$RUNNER_TEMP/WFHub-$VERSION.aab" "$RUNNER_TEMP/WFHub-$VERSION-debug.apk" --clobber
           else
             gh release create "v$VERSION" "$RUNNER_TEMP/WFHub-$VERSION.aab" "$RUNNER_TEMP/WFHub-$VERSION-debug.apk" \
-              --target "$GITHUB_SHA" --title "WFHub Android $VERSION" --notes "Android build $GITHUB_RUN_NUMBER" --draft
+              --target "$GITHUB_SHA" --title "WFHub $VERSION" --notes "Android build $GITHUB_RUN_NUMBER" --draft
           fi
           echo "Draft release v$VERSION has the .aab (for Google Play) and the debug .apk." >> "$GITHUB_STEP_SUMMARY"
