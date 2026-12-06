@@ -12,8 +12,8 @@ android {
     applicationId = "com.wfhub.cagatayldzz"
     minSdk = 26
     targetSdk = 36
-    versionCode = 1
-    versionName = "2.2"
+    versionCode = 3
+    versionName = "2.3"
     // The Rust core (libwfhub_core.so) is built by `bash scripts/build-core.sh android` into src/main/jniLibs.
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
   }
