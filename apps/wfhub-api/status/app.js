@@ -25,12 +25,12 @@
 
   function showTip(bar) {
     const { kind, date, minutes } = bar.dataset;
-    const title = { up: "Operational", down: "Downtime", none: "Not monitored" }[kind];
+    const title = { up: "Operational", warn: "Minor downtime", down: "Downtime", none: "Not monitored" }[kind];
     tip.replaceChildren();
     const head = el("div", "tip-head");
     head.append(el("span", "dot " + kind), title);
     tip.append(head);
-    if (kind === "down") tip.append(el("div", "tip-sub", "Down for " + minutes + " minute" + (minutes === "5" ? "" : "s")));
+    if (kind === "down" || kind === "warn") tip.append(el("div", "tip-sub", "Down for " + minutes + " minute" + (minutes === "5" ? "" : "s")));
     if (kind === "none") tip.append(el("div", "tip-sub", "Not monitored"));
     tip.append(el("div", "tip-date", dateFormat.format(new Date(date + "T00:00:00Z"))));
     tip.hidden = false;
@@ -48,7 +48,7 @@
     for (let i = DAYS - 1; i >= 0; i--) {
       const date = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
       const day = byDate.get(date);
-      const kind = !day ? "none" : day.downChecks > 0 ? "down" : "up";
+      const kind = !day ? "none" : day.downChecks === 0 ? "up" : day.uptime >= 99 ? "warn" : "down";
       const bar = el("div", "bar " + kind);
       Object.assign(bar.dataset, { kind, date, minutes: day ? day.downChecks * 5 : 0 });
       bar.tabIndex = 0;
@@ -70,7 +70,9 @@
     for (const service of services) {
       const card = el("section", "service");
       const row = el("div", "row");
-      const state = el("span", "state " + (service.status || ""));
+      const notCompared = service.id === "compare" && service.status === "down" && (service.detail || "").startsWith("cannot compare");
+      // Not being able to compare is not an outage of its own: amber, not red.
+      const state = el("span", "state " + (notCompared ? "warn" : service.status || ""));
       const dot = el("span", "dot");
       const compare = service.id === "compare";
       state.append(dot, service.status === "up" ? (compare ? "Matching" : "Operational") : service.status === "down" ? (compare ? ((service.detail || "").startsWith("cannot compare") ? "Not compared" : "Differs") : "Down") : "No data yet");
