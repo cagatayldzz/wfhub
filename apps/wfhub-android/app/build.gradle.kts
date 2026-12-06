@@ -14,7 +14,7 @@ android {
     targetSdk = 36
     // CI numbers each build with WFHUB_VERSION_CODE (Play needs a higher one for every upload).
     versionCode = System.getenv("WFHUB_VERSION_CODE")?.toIntOrNull() ?: 3
-    versionName = "2.3"
+    versionName = System.getenv("WFHUB_VERSION_NAME") ?: "2.3"
     // The Rust core (libwfhub_core.so) is built by `bash scripts/build-core.sh android` into src/main/jniLibs.
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
   }

@@ -1,10 +1,16 @@
 name: iOS build
 
-# Archives the iPhone app and exports the .ipa (signed through the App Store Connect API key). Run it from the Actions tab, or push a tag like v2.3.
+# Archives the iPhone app and exports the .ipa (signed through the App Store Connect API key). Run it from the Actions tab, or create a release with a new tag like v2.3.
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "App version, like 2.3 (shown in the store)"
+        required: true
+        type: string
   push:
-    tags: ["v*"]
+    # A tag like v2.3 (two numbers) builds that version; the other tags of this repository (v0.64.0) do not.
+    tags: ["v[0-9]+.[0-9]+"]
 
 jobs:
   build:
@@ -12,6 +18,17 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+
+      - name: Version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="$INPUT_VERSION"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version="${GITHUB_REF_NAME#v}"; fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then echo "Bad version: '$version' (use 2.3)"; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Building version $version (build ${{ github.run_number }})"
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -49,6 +66,7 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            MARKETING_VERSION="${{ steps.version.outputs.version }}" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             -quiet
 
