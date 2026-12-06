@@ -59,10 +59,25 @@ jobs:
           WFHUB_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: bash scripts/android.sh release
 
-      - uses: actions/upload-artifact@v5
+      - name: Upload release bundle (for Google Play)
+        uses: actions/upload-artifact@v5
         with:
-          name: wfhub-android
-          path: |
-            apps/wfhub-android/app/build/outputs/apk/debug/*.apk
-            apps/wfhub-android/app/build/outputs/bundle/release/*.aab
+          name: WFHub-release-aab
+          path: apps/wfhub-android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
+
+      - name: Upload debug APK (for testing)
+        uses: actions/upload-artifact@v5
+        with:
+          name: WFHub-debug-apk
+          path: apps/wfhub-android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Summary
+        run: |
+          {
+            echo "### Android build #${{ github.run_number }} (versionCode ${{ github.run_number }})"
+            echo "- **WFHub-release-aab**: signed bundle to upload to Google Play"
+            echo "- **WFHub-debug-apk**: APK to install on a device"
+            echo "Both are in the *Artifacts* section at the bottom of this page."
+          } >> "$GITHUB_STEP_SUMMARY"
