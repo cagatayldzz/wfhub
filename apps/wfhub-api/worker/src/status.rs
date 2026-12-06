@@ -65,7 +65,12 @@ async fn check_warframestat() -> std::result::Result<serde_json::Value, String> 
     }
     let state = response.json::<serde_json::Value>().await.map_err(|_| "the answer is not JSON".to_string())?;
     has_data(&state)?;
-    Ok(state)
+    // The same rule as for this API: a copy of the game state that is behind is not "operational" (its own clock tells).
+    let age = state["timestamp"].as_str().and_then(wfhub_api::status::parse_iso).map(|at| now() - at);
+    match age {
+      Some(age) if age > crate::worldstate::STALE_AFTER_SECONDS => Err(format!("the game data is {} min old", age / 60)),
+      _ => Ok(state),
+    }
   };
   futures_util::pin_mut!(download);
   match futures_util::future::select(download, timeout).await {
