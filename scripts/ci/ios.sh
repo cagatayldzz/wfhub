@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # CI: the steps of the iOS build (.github/workflows/ios.yml).
-# Usage: ci-ios.sh key|archive|export|upload|record
+# Usage: scripts/ci/ios.sh xcode|key|archive|export|upload|record
 # Env: VERSION, ASC_KEY_BASE64 (key), ASC_KEY_ID + ASC_ISSUER_ID (archive, export, upload), GH_TOKEN (record).
 # The build number is the number of the workflow run, so every upload is higher than the one before.
 set -euo pipefail
@@ -12,7 +12,14 @@ export_with() { # export_with <plist> <path>
   xcodebuild -exportArchive -archivePath "$tmp/WFHub.xcarchive" -exportPath "$2" -exportOptionsPlist "$1" "${auth[@]}"
 }
 
-case "${1:?key|archive|export|upload|record}" in
+case "${1:?xcode|key|archive|export|upload|record}" in
+  xcode)
+    # Apple wants new uploads built with the newest SDK (ITMS-90725): use the newest release Xcode of the runner, not its default.
+    newest="$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -viE 'beta|RC|preview' | sort -V | tail -1)"
+    if [ -n "$newest" ]; then sudo xcode-select -s "$newest"; fi
+    xcodebuild -version
+    xcrun --sdk iphoneos --show-sdk-version
+    ;;
   key)
     echo "$ASC_KEY_BASE64" | base64 --decode > "$tmp/AuthKey.p8"
     ;;

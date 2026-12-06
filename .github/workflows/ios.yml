@@ -38,6 +38,9 @@ jobs:
         with:
           workspaces: crates
 
+      - name: Newest Xcode
+        run: bash scripts/ci/ios.sh xcode
+
       - name: App Store Connect key
         env:
           ASC_KEY_BASE64: ${{ secrets.IOS_ASC_KEY_BASE64 }}
