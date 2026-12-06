@@ -62,9 +62,9 @@ fun SettingsScreen(nav: NavController) {
     HorizontalDivider()
     Text(t("preferences"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     val languageChoices = listOf(Choice("system", t("system"))) + languages()
-    Picker(t("language"), languageChoices.firstOrNull { it.code == settings.language }?.title ?: "English", languageChoices) { settings.setLanguage(it) }
+    Picker(t("language"), languageChoices.firstOrNull { it.code == settings.language }?.title ?: "English", languageChoices) { settings.updateLanguage(it) }
     val themeChoices = listOf(Choice("system", t("system")), Choice("light", t("light")), Choice("dark", t("dark")))
-    Picker(t("appearance"), themeChoices.firstOrNull { it.code == settings.theme }?.title ?: t("system"), themeChoices) { settings.setTheme(it) }
+    Picker(t("appearance"), themeChoices.firstOrNull { it.code == settings.theme }?.title ?: t("system"), themeChoices) { settings.updateTheme(it) }
 
     HorizontalDivider()
     LinkRow(t("feedback")) { nav.navigate("feedback") }

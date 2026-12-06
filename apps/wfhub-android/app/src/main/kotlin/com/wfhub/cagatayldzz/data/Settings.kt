@@ -32,12 +32,12 @@ class Settings(context: Context) {
     prefs.edit().putString("tennoName", tennoName).putString("platform", platform).apply()
   }
 
-  fun setLanguage(value: String) {
+  fun updateLanguage(value: String) {
     language = value
     prefs.edit().putString("appLanguage", value).apply()
   }
 
-  fun setTheme(value: String) {
+  fun updateTheme(value: String) {
     theme = value
     prefs.edit().putString("appTheme", value).apply()
   }
