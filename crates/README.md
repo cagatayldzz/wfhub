@@ -34,8 +34,8 @@ The crate does no I/O: every function takes text and returns records, so it is u
 
 ```sh
 npm run core:test      # unit tests
-bash scripts/build-core.sh ios       # apps/wfhub-ios/Generated: WFHubCore.xcframework + Swift bindings
-bash scripts/build-core.sh android   # apps/wfhub-android/app/src/main: jniLibs + Kotlin bindings (needs cargo-ndk)
+bash scripts/app/build-core.sh ios       # apps/wfhub-ios/Generated: WFHubCore.xcframework + Swift bindings
+bash scripts/app/build-core.sh android   # apps/wfhub-android/app/src/main: jniLibs + Kotlin bindings (needs cargo-ndk)
 ```
 
-`scripts/ios.sh` and `scripts/android.sh` run the matching core build first. The generated bindings and libraries are not committed.
+`scripts/app/ios.sh` and `scripts/app/android.sh` run the matching core build first. The generated bindings and libraries are not committed.

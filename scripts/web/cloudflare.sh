@@ -1,24 +1,24 @@
 #!/bin/bash
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 action="${1:-}"
 case "$action" in
   build)
     shift
-    bash scripts/check-worker.sh
-    bash scripts/build-site.sh "$@"
+    bash scripts/api/check-worker.sh
+    bash scripts/web/build-site.sh "$@"
     exit
     ;;
   deploy|preview)
-    bash scripts/check-worker.sh
-    bash scripts/build-site.sh
+    bash scripts/api/check-worker.sh
+    bash scripts/web/build-site.sh
     ;;
   local)
-    bash scripts/build-site.sh
+    bash scripts/web/build-site.sh
     ;;
   *)
-    echo "Usage: bash scripts/cloudflare.sh {build|deploy|preview|local}" >&2
+    echo "Usage: bash scripts/web/cloudflare.sh {build|deploy|preview|local}" >&2
     exit 2
     ;;
 esac

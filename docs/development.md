@@ -6,10 +6,10 @@ The website (`apps/wfhub-web`) needs [Bun](https://bun.sh); run `bun install --c
 
 ## Run the clients
 
-To generate the iOS project and open it in Xcode (build the Rust core first; `scripts/ios.sh` does this for you):
+To generate the iOS project and open it in Xcode (build the Rust core first; `scripts/app/ios.sh` does this for you):
 
 ```sh
-bash scripts/build-core.sh ios
+bash scripts/app/build-core.sh ios
 cd apps/wfhub-ios
 xcodegen generate
 open WFHub.xcodeproj
@@ -17,21 +17,21 @@ open WFHub.xcodeproj
 
 Select the `WFHub` scheme and a simulator or device. Physical devices require a valid signing team.
 
-Alternatively, from the repository root, `bash scripts/ios.sh simulator` generates the project, builds the app, and launches the default iPhone 15 simulator. Set `WFHUB_SIMULATOR` to another device name or UDID when needed. The simulator script requires a matching available simulator.
+Alternatively, from the repository root, `bash scripts/app/ios.sh simulator` generates the project, builds the app, and launches the default iPhone 15 simulator. Set `WFHUB_SIMULATOR` to another device name or UDID when needed. The simulator script requires a matching available simulator.
 
 ### Android
 
 ```sh
 rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
 cargo install cargo-ndk
-bash scripts/android.sh install   # builds the core, the debug APK and installs it on the connected device or emulator
+bash scripts/app/android.sh install   # builds the core, the debug APK and installs it on the connected device or emulator
 ```
 
-To use Android Studio instead, run `bash scripts/build-core.sh android` once (and again after changing `crates/`), then open `apps/wfhub-android`. Set `sdk.dir` in `apps/wfhub-android/local.properties`. The first run of `scripts/android.sh` creates the Gradle wrapper with `gradle wrapper`.
+To use Android Studio instead, run `bash scripts/app/build-core.sh android` once (and again after changing `crates/`), then open `apps/wfhub-android`. Set `sdk.dir` in `apps/wfhub-android/local.properties`. The first run of `scripts/app/android.sh` creates the Gradle wrapper with `gradle wrapper`.
 
 ## Website and API
 
-The website is in `apps/wfhub-web` (Vite and Tailwind; images in `public/`) and the API in `apps/wfhub-api` (Rust; data in `data/`). Run `bun run web` from the repository root and open `http://localhost:3000`: it builds the site, merges it with the API's data, documentation, status and feedback pages into `dist/site` (`scripts/build-site.sh`) and runs it with the Worker in Wrangler and a local D1 database. `bun run dev` is the Vite dev server of the website alone, with hot reload; it is fully static and has no API. A push to `main` deploys it: Cloudflare runs `bun run cf:build` (checks the committed Worker, builds the site) and `bun run cf:deploy` (pending D1 migrations, then the Worker and the site); nothing in it compiles Rust. Run `npm run catalogue:fetch` and `npm run catalogue:export` to refresh the Codex catalogue files in `apps/wfhub-api/data/catalogue`.
+The website is in `apps/wfhub-web` (Vite and Tailwind; images in `public/`) and the API in `apps/wfhub-api` (Rust; data in `data/`). Run `bun run web` from the repository root and open `http://localhost:3000`: it builds the site, merges it with the API's data, documentation, status and feedback pages into `dist/site` (`scripts/web/build-site.sh`) and runs it with the Worker in Wrangler and a local D1 database. `bun run dev` is the Vite dev server of the website alone, with hot reload; it is fully static and has no API. A push to `main` deploys it: Cloudflare runs `bun run cf:build` (checks the committed Worker, builds the site) and `bun run cf:deploy` (pending D1 migrations, then the Worker and the site); nothing in it compiles Rust. Run `npm run catalogue:fetch` and `npm run catalogue:export` to refresh the Codex catalogue files in `apps/wfhub-api/data/catalogue`.
 
 The privacy and terms pages are drafts and require review before publication. See the [API README](../apps/wfhub-api/README.md) for configuration and dataset details.
 
@@ -51,7 +51,7 @@ npm run format:rust
 
 The iOS `build/` directory and generated `.xcodeproj` files are ignored by Git. Edit `apps/wfhub-ios/project.yml` and regenerate the project instead of editing the generated project as the source of truth.
 
-`bash scripts/ios.sh archive` generates an iOS archive and increments `CURRENT_PROJECT_VERSION` in `project.yml` by default. Invoke the script directly with `--no-bump` to retain the current number. Archiving requires an appropriately configured signing team.
+`bash scripts/app/ios.sh archive` generates an iOS archive and increments `CURRENT_PROJECT_VERSION` in `project.yml` by default. Invoke the script directly with `--no-bump` to retain the current number. Archiving requires an appropriately configured signing team.
 
 If the simulator script cannot find iPhone 15, select an available simulator with `WFHUB_SIMULATOR`. Network-backed screens require access to the services listed in [Data and integrations](data-and-integrations.md).
 

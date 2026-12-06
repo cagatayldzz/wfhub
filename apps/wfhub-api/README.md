@@ -19,12 +19,12 @@ The site and the API are **one Cloudflare Worker** (`wrangler.jsonc` at the repo
 Rust compiled to WASM; everything else is served from the static site (`apps/wfhub-web`, built with Vite).
 
 - **Almost everything is a static file.** The catalogue, mastery lists, banners and name tables are files in `apps/wfhub-api/data`.
-  `scripts/build-site.sh` copies them into the site (served at `/data`) and the Worker only reads them. To change the data you edit a file and deploy.
+  `scripts/web/build-site.sh` copies them into the site (served at `/data`) and the Worker only reads them. To change the data you edit a file and deploy.
 - **The live game state is the exception.** The Worker fetches it from Warframe's server (through a proxy), keeps it in D1 and parses it per request
   (see [World state](#world-state)).
 - **Feedback** is the only thing users write (D1).
 - **The compiled Worker is committed** (`worker/dist`): Cloudflare's build has no Rust. `cf:deploy` refuses to deploy a `dist` that does not match
-  the Rust sources (`scripts/check-worker.sh`), so run `npm run api:build` and commit the result whenever `src/`, `worker/src/` (Rust or `tunnel.js`)
+  the Rust sources (`scripts/api/check-worker.sh`), so run `npm run api:build` and commit the result whenever `src/`, `worker/src/` (Rust or `tunnel.js`)
   or a `Cargo` file changes.
 
 ## Project layout
@@ -55,7 +55,7 @@ worker/                   the Cloudflare Worker: glue between the site's files, 
 swagger/                  the API documentation: the Swagger UI page and openapi.json (copied to /swagger, answered at /api/)
 status/                   the public status page (plain HTML, JavaScript and CSS; served at /status/, reads /api/status)
 feedback/                 the owner's feedback list (served at /feedback/, reads /api/admin/feedback behind Cloudflare Access)
-_headers                  the cache rules of data/, swagger/, status/ and feedback/; scripts/build-site.sh appends it to the site's own
+_headers                  the cache rules of data/, swagger/, status/ and feedback/; scripts/web/build-site.sh appends it to the site's own
 data/                     what the Worker serves (copied to /data)
   events.json             the banners (by hand)
   mastery/<name>.json     mastery checklists (by hand)
@@ -65,7 +65,7 @@ tests/                    routes, feedback, static data, the parser (fixtures/ h
 .sources/                 downloaded WFCD sources, not committed (scripts/fetch-*.sh at the repository root)
 ```
 
-The Swagger page and `openapi.json` are in `swagger/` (edited by hand); `scripts/build-site.sh` copies them into the site (served at `/swagger`), and the Worker answers `/api/` with them.
+The Swagger page and `openapi.json` are in `swagger/` (edited by hand); `scripts/web/build-site.sh` copies them into the site (served at `/swagger`), and the Worker answers `/api/` with them.
 
 ## Commands
 

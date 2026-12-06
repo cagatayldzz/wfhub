@@ -114,8 +114,8 @@ The apps need Xcode (iOS) or the Android SDK, and Rust for the shared core. [Dev
 | `bun run test` | The tests of the API and of the shared core |
 | `bun run api:build` | Compile the API Worker (needed when the Rust code of the API changes) |
 | `bun run update` | Upgrade Bun and choose the dependency updates |
-| `bash scripts/ios.sh simulator` | Build the iOS app and run it in the simulator |
-| `bash scripts/android.sh install` | Build the Android app and install it on a device |
+| `bash scripts/app/ios.sh simulator` | Build the iOS app and run it in the simulator |
+| `bash scripts/app/android.sh install` | Build the Android app and install it on a device |
 
 A push to `main` is built and deployed by Cloudflare (`cf:build` and `cf:deploy`).
 

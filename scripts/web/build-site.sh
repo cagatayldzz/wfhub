@@ -3,7 +3,7 @@
 # belongs to the API (apps/wfhub-api): its data (/data), its documentation (/swagger, which the Worker answers /api/ with) and its status
 # (/status) and feedback (/feedback) pages, with the cache rules of its own (`_headers`). Cloudflare takes one assets folder, hence this copy.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 bun install --cwd apps/wfhub-web --frozen-lockfile || bun install --cwd apps/wfhub-web
 bun run --cwd apps/wfhub-web build

@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 api=apps/wfhub-api
 action="${1:-}"
@@ -32,7 +32,7 @@ case "$action" in
       "$api/.sources/worldstate" "$api/.sources/catalogue" "$api/data/worldstate" "$@"
     ;;
   *)
-    echo "Usage: bash scripts/rust.sh {format|api-test|core-test|test|export-catalogue|export-worldstate}" >&2
+    echo "Usage: bash scripts/dev/rust.sh {format|api-test|core-test|test|export-catalogue|export-worldstate}" >&2
     exit 2
     ;;
 esac

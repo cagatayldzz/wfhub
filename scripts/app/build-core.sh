@@ -1,9 +1,9 @@
 #!/bin/bash
 # Builds the shared Rust core (crates/wfhub-core) and its UniFFI bindings for a client.
-#   bash scripts/build-core.sh ios      -> apps/wfhub-ios/Generated  (WFHubCore.xcframework + Sources/wfhub_core.swift)
-#   bash scripts/build-core.sh android  -> apps/wfhub-android/app/src/main/{jniLibs,generated}
+#   bash scripts/app/build-core.sh ios      -> apps/wfhub-ios/Generated  (WFHubCore.xcframework + Sources/wfhub_core.swift)
+#   bash scripts/app/build-core.sh android  -> apps/wfhub-android/app/src/main/{jniLibs,generated}
 set -euo pipefail
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 manifest="$root/crates/Cargo.toml"
 target_dir="$root/crates/target"
 
@@ -49,5 +49,5 @@ android() {
 
 case "${1:-}" in
   ios|android) "$1" ;;
-  *) echo "Usage: bash scripts/build-core.sh {ios|android}" >&2; exit 2 ;;
+  *) echo "Usage: bash scripts/app/build-core.sh {ios|android}" >&2; exit 2 ;;
 esac

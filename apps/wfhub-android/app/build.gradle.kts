@@ -15,7 +15,7 @@ android {
     // CI numbers each build with WFHUB_VERSION_CODE (Play needs a higher one for every upload).
     versionCode = System.getenv("WFHUB_VERSION_CODE")?.toIntOrNull() ?: 3
     versionName = System.getenv("WFHUB_VERSION_NAME") ?: "2.3"
-    // The Rust core (libwfhub_core.so) is built by `bash scripts/build-core.sh android` into src/main/jniLibs.
+    // The Rust core (libwfhub_core.so) is built by `bash scripts/app/build-core.sh android` into src/main/jniLibs.
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
   }
 
@@ -47,7 +47,7 @@ android {
   buildFeatures { compose = true }
 
   sourceSets {
-    // UniFFI's Kotlin bindings of the Rust core (made by scripts/build-core.sh).
+    // UniFFI's Kotlin bindings of the Rust core (made by scripts/app/build-core.sh).
     getByName("main").java.srcDir("src/main/generated")
   }
   packaging {

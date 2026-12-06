@@ -26,7 +26,7 @@ bun run lint         # type check and `bun fmt --check` (Bun 1.4 has no `bun lin
    unknown address is `404.html`. Cloudflare serves `/legal/contact` from `legal/contact.html`.
 4. In the browser `src/main.tsx` makes the page live (`hydrateRoot`).
 
-The site is deployed together with the API (`apps/wfhub-api`): `scripts/build-site.sh` copies this `dist/` into the one folder Cloudflare serves, next to the API's
+The site is deployed together with the API (`apps/wfhub-api`): `scripts/web/build-site.sh` copies this `dist/` into the one folder Cloudflare serves, next to the API's
 own pages and data. Nothing here depends on them.
 
 ## Project layout

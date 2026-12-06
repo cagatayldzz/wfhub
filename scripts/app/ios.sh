@@ -1,10 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 scripts="$(cd "$(dirname "$0")" && pwd)"
-cd "$scripts/../apps/wfhub-ios"
+cd "$scripts/../../apps/wfhub-ios"
 
 # The Rust core (crates/wfhub-core) and its Swift bindings are build output; every action starts from a fresh build of them.
-core() { bash "$scripts/build-core.sh" ios >/dev/null; }
+core() { bash "$scripts/app/build-core.sh" ios >/dev/null; }
 
 archive() {
 core
@@ -129,5 +129,5 @@ action="${1:-}"
 case "$action" in
   archive|simulator) shift; "$action" "$@" ;;
   project) shift; core; xcodegen generate "$@" ;;
-  *) echo "Usage: bash scripts/ios.sh {archive|project|simulator} [options]" >&2; exit 2 ;;
+  *) echo "Usage: bash scripts/app/ios.sh {archive|project|simulator} [options]" >&2; exit 2 ;;
 esac
