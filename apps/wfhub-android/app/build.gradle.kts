@@ -12,14 +12,28 @@ android {
     applicationId = "com.wfhub.cagatayldzz"
     minSdk = 26
     targetSdk = 36
-    versionCode = 3
+    // CI numbers each build with WFHUB_VERSION_CODE (Play needs a higher one for every upload).
+    versionCode = System.getenv("WFHUB_VERSION_CODE")?.toIntOrNull() ?: 3
     versionName = "2.3"
     // The Rust core (libwfhub_core.so) is built by `bash scripts/build-core.sh android` into src/main/jniLibs.
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
   }
 
+  signingConfigs {
+    // The upload key comes from the environment (CI secrets); without it the release bundle is unsigned.
+    create("release") {
+      System.getenv("WFHUB_KEYSTORE_FILE")?.let { path ->
+        storeFile = file(path)
+        storePassword = System.getenv("WFHUB_KEYSTORE_PASSWORD")
+        keyAlias = System.getenv("WFHUB_KEY_ALIAS")
+        keyPassword = System.getenv("WFHUB_KEY_PASSWORD")
+      }
+    }
+  }
+
   buildTypes {
     release {
+      signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
