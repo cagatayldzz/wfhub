@@ -41,7 +41,8 @@ android() {
   command -v cargo-ndk >/dev/null || { echo "error: cargo-ndk not found; run: cargo install cargo-ndk" >&2; exit 1; }
   local app="$root/apps/wfhub-android/app/src/main"
   rm -rf "$app/jniLibs" "$app/generated"
-  cargo ndk --manifest-path "$manifest" -t arm64-v8a -t armeabi-v7a -t x86_64 -o "$app/jniLibs" build --release -p wfhub-core
+  # cargo-ndk reads the Cargo.toml of the folder it runs in (newer versions ignore --manifest-path for that), so it runs in crates/.
+  (cd "$root/crates" && cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o "$app/jniLibs" build --release -p wfhub-core)
   bindgen "$(host_library)" kotlin "$app/generated"
   echo "Android core ready: $app"
 }
