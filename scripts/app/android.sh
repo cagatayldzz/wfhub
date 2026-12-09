@@ -22,12 +22,26 @@ if [ -z "${ANDROID_HOME:-}" ]; then
   fi
 fi
 
+if [ -z "${JAVA_HOME:-}" ] && jdk_prefix="$(brew --prefix openjdk@17 2>/dev/null)"; then
+  jdk="$jdk_prefix/libexec/openjdk.jdk/Contents/Home"
+  if [ -x "$jdk/bin/java" ]; then
+    export JAVA_HOME="$jdk"
+  fi
+fi
+
 gradle() {
   if [ -x ./gradlew ]; then
     ./gradlew "$@"
   elif command -v gradle >/dev/null; then
-    # First run: create the wrapper (gradle-wrapper.properties is committed, the jar and script are generated).
-    command gradle wrapper --gradle-version 8.14.3 >/dev/null
+    # Bootstrap outside the app so the system Gradle never loads its Android plugin.
+    (
+      wrapper_dir="$(mktemp -d "${TMPDIR:-/tmp}/wfhub-gradle.XXXXXX")"
+      trap 'rm -r "$wrapper_dir"' EXIT
+      touch "$wrapper_dir/settings.gradle"
+      command gradle -p "$wrapper_dir" wrapper --gradle-version 8.14.3 >/dev/null
+      cp "$wrapper_dir/gradle/wrapper/gradle-wrapper.jar" gradle/wrapper/
+      cp "$wrapper_dir/gradlew" .
+    )
     ./gradlew "$@"
   else
     echo "error: gradle not found; install it (brew install gradle) or open apps/wfhub-android in Android Studio" >&2

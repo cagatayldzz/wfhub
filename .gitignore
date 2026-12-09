@@ -31,6 +31,8 @@
 # Shared Rust core and the Android app.
 /crates/target/
 /apps/wfhub-android/.gradle/
+/apps/wfhub-android/gradlew
+/apps/wfhub-android/gradle/wrapper/gradle-wrapper.jar
 /apps/wfhub-android/build/
 /apps/wfhub-android/app/build/
 /apps/wfhub-android/local.properties
