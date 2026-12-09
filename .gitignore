@@ -40,3 +40,6 @@
 /apps/wfhub-android/app/src/main/generated/
 *.jks
 *.keystore
+
+# Kotlin compiler session files (created by Android builds)
+.kotlin/
