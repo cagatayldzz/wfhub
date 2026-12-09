@@ -111,7 +111,13 @@ publish() {
     echo "error: WFHUB_VERSION_CODE must be an integer between 1 and 2100000000" >&2
     return 1
   fi
-  note "version code $WFHUB_VERSION_CODE"
+  # Same app version as iOS (MARKETING_VERSION), so Play shows 2.3.1 instead of the 1.0 default of the Gradle file.
+  if [ -z "${WFHUB_VERSION_NAME:-}" ]; then
+    WFHUB_VERSION_NAME="$(sed -nE 's/.*MARKETING_VERSION: "([0-9.]+)".*/\1/p' "$scripts/../../apps/wfhub-ios/project.yml" | head -n 1)"
+  fi
+  [[ "$WFHUB_VERSION_NAME" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "error: set WFHUB_VERSION_NAME like 2.3" >&2; return 1; }
+  export WFHUB_VERSION_NAME
+  note "version $WFHUB_VERSION_NAME ($WFHUB_VERSION_CODE)"
   release_bundle
   step "Upload to Google Play (alpha)" fastlane supply \
     --package_name com.wfhub.cagatayldzz \
@@ -124,7 +130,7 @@ publish() {
     --skip_upload_changelogs true \
     --skip_upload_images true \
     --skip_upload_screenshots true
-  finish "Android build $WFHUB_VERSION_CODE uploaded to Google Play"
+  finish "Android $WFHUB_VERSION_NAME ($WFHUB_VERSION_CODE) uploaded to Google Play"
 }
 
 case "${1:-}" in
