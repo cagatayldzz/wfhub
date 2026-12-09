@@ -4,41 +4,33 @@
   "private": true,
   "type": "module",
   "scripts": {
-    // Cloudflare
     "cf:deploy": "bash scripts/web/cloudflare.sh deploy",
     "cf:build": "bash scripts/web/cloudflare.sh build",
     "cf:preview": "bash scripts/web/cloudflare.sh preview",
 
-    // Web
     "dev": "bun run --cwd apps/wfhub-web dev",
     "web": "bash scripts/web/cloudflare.sh local",
     "update": "bash scripts/web/update.sh",
 
-    // API
     "api:test": "bash scripts/dev/rust.sh api-test",
     "api:build": "bash scripts/api/build-worker.sh",
 
-    // Game data
     "catalogue:fetch": "bash scripts/api/fetch-catalogue.sh",
     "catalogue:export": "bash scripts/dev/rust.sh export-catalogue",
     "worldstate:fetch": "bash scripts/api/fetch-worldstate.sh",
     "worldstate:export": "bash scripts/dev/rust.sh export-worldstate",
 
-    // iOS
     "core:ios": "bash scripts/app/build-core.sh ios",
     "ios:install": "bash scripts/app/ios.sh install",
     "ios:release": "bash scripts/app/ios.sh release",
 
-    // Android
     "core:android": "bash scripts/app/build-core.sh android",
     "android:install": "bash scripts/app/android.sh install",
     "android:release": "bash scripts/app/android.sh publish",
 
-    // Tests
     "test": "bash scripts/dev/rust.sh test",
     "core:test": "bash scripts/dev/rust.sh core-test",
 
-    // Development tools
     "commit": "bash scripts/dev/commit.sh",
     "format:rust": "bash scripts/dev/rust.sh format",
     "format:swift": "swift format --in-place --recursive apps/wfhub-ios/WFHub",

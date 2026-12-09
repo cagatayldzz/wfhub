@@ -101,6 +101,7 @@ fun WFHubApp(settings: Settings, previewOnboarding: Boolean = false) {
         }
       },
       containerColor = androidx.compose.ui.graphics.Color.Transparent,
+      contentColor = MaterialTheme.colorScheme.onBackground,
     ) { padding -> AppNavHost(nav, padding) }
   }
 }

@@ -1,6 +1,11 @@
 package com.wfhub.cagatayldzz.ui
 
+import android.app.Activity
+import android.content.ContextWrapper
 import androidx.compose.foundation.background
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -140,13 +146,26 @@ fun WFHubTheme(settings: Settings, content: @Composable () -> Unit) {
     "light" -> false
     else -> isSystemInDarkTheme()
   }
+  // The icons of the status bar and the navigation bar follow the look of the app, not the one of the phone.
+  val view = LocalView.current
+  SideEffect {
+    var context = view.context
+    while (context is ContextWrapper && context !is Activity) context = context.baseContext
+    (context as? Activity)?.window?.let { window ->
+      WindowCompat.getInsetsController(window, view).apply {
+        isAppearanceLightStatusBars = !dark
+        isAppearanceLightNavigationBars = !dark
+      }
+    }
+  }
   CompositionLocalProvider(LocalSettings provides settings) {
     val base = if (dark) Dark else Light
     val selected = colorThemes.firstOrNull { it.id == settings.colorTheme } ?: colorThemes.first()
     val accent = if (dark) selected.dark else selected.light
     val onAccent = if (accent.luminance() > 0.179f) Color.Black else Color.White
     val scheme = base.copy(primary = accent, onPrimary = onAccent)
-    CompositionLocalProvider(LocalColorTheme provides selected) {
+    // Text without its own colour takes this one; without it, it stays black on the black background of the dark look.
+    CompositionLocalProvider(LocalColorTheme provides selected, LocalContentColor provides scheme.onBackground) {
       MaterialTheme(colorScheme = scheme, typography = IosTypography) {
         Box(Modifier.fillMaxSize().background(base.background)) {
           // The glow at the top of the screen, as behind iOS's screens (themes without one have none).

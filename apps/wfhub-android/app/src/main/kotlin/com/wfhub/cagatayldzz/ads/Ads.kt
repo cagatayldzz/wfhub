@@ -1,6 +1,12 @@
 package com.wfhub.cagatayldzz.ads
 
 import android.app.Activity
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.view.ViewGroup
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -70,11 +76,49 @@ object Ads {
       ready = false
       return
     }
-    if (!sdkStarted) {
-      sdkStarted = true
-      MobileAds.initialize(activity.applicationContext)
+    if (sdkStarted) {
+      ready = true
+      return
     }
-    ready = true
+    sdkStarted = true
+    val context = activity.applicationContext
+    val main = Handler(Looper.getMainLooper())
+    // The SDK starts off the main thread (Google's advice; it can take long and would freeze the screen), and banners load only
+    // once it says it is up.
+    Thread {
+      try {
+        MobileAds.initialize(context) { main.post { ready = true } }
+      } catch (e: Throwable) {
+        Log.w(TAG, "Mobile Ads did not start: ${e.message}")
+        sdkStarted = false
+      }
+    }.start()
+  }
+
+  private var banner: AdView? = null
+  private var bannerWidth = 0
+
+  /**
+   * The one banner of the app, kept as iOS does: scrolling the Home list away and back must not make a new ad request (or a
+   * new view) every time. It is made again only when the width changes. It lives on the application context, so it never holds
+   * on to a closed screen.
+   */
+  fun banner(context: Context, width: Int): AdView {
+    val current = banner
+    if (current != null && bannerWidth == width) return current
+    current?.let { it.destroy() }
+    return AdView(context.applicationContext).apply {
+      adUnitId = BuildConfig.ADMOB_BANNER_ID
+      setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context.applicationContext, width))
+      adListener = object : AdListener() {
+        override fun onAdLoaded() { Log.d(TAG, "Ad loaded") }
+        override fun onAdFailedToLoad(error: LoadAdError) { Log.w(TAG, "Ad failed: ${error.message}") }
+      }
+      loadAd(AdRequest.Builder().build())
+    }.also {
+      banner = it
+      bannerWidth = width
+    }
   }
 }
 
@@ -84,21 +128,20 @@ fun HomeAdBanner(modifier: Modifier = Modifier) {
   BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
     val width = maxWidth.value.toInt().coerceIn(200, 728)
     val context = LocalContext.current
-    val size = remember(width) { AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, width) }
-    Box(Modifier.heightIn(min = size.height.dp)) {
+    val view = remember(width) { Ads.banner(context, width) }
+    val height = remember(view) { view.adSize?.height ?: 50 }
+    // The ad stops while the app is in the background.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { view.pause() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { view.resume() }
+    Box(Modifier.heightIn(min = height.dp)) {
       AndroidView(
-        factory = { ctx ->
-          AdView(ctx).apply {
-            adUnitId = BuildConfig.ADMOB_BANNER_ID
-            setAdSize(size)
-            adListener = object : AdListener() {
-              override fun onAdLoaded() { Log.d(TAG, "Ad loaded") }
-              override fun onAdFailedToLoad(error: LoadAdError) { Log.w(TAG, "Ad failed: ${error.message}") }
-            }
-            loadAd(AdRequest.Builder().build())
-          }
+        // The view outlives this item: leave the old parent first, or adding it again throws.
+        factory = {
+          Log.d(TAG, "DEBUG factory attach")
+          (view.parent as? ViewGroup)?.removeView(view)
+          view
         },
-        onRelease = { it.destroy() },
+        onRelease = { (it.parent as? ViewGroup)?.removeView(it) },
       )
     }
   }
