@@ -26,7 +26,7 @@
 
     "core:android": "bash scripts/app/build-core.sh android",
     "android:install": "bash scripts/app/android.sh install",
-    "android:release": "bash scripts/app/android.sh publish",
+    "android:release": "bash scripts/app/android.sh release",
 
     "test": "bash scripts/dev/rust.sh test",
     "core:test": "bash scripts/dev/rust.sh core-test",

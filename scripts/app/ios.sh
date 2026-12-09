@@ -125,6 +125,7 @@ release() (
 <plist version="1.0"><dict>
   <key>method</key><string>app-store-connect</string>
   <key>destination</key><string>upload</string>
+  <key>teamID</key><string>4U6KP93722</string>
   <key>signingStyle</key><string>automatic</string>
 </dict></plist>
 PLIST

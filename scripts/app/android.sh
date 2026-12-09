@@ -2,8 +2,8 @@
 # Android app (apps/wfhub-android). Needs the Android SDK (ANDROID_HOME), NDK r28+, JDK 17+, cargo-ndk and the Rust Android targets:
 #   rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android && cargo install cargo-ndk
 #   bash scripts/app/android.sh install   build, install and launch on the connected device or emulator
-#   bash scripts/app/android.sh release   create the release bundle using the signing environment
-#   bash scripts/app/android.sh publish   sign a local release bundle and upload it to Google Play closed testing
+#   bash scripts/app/android.sh bundle    create the release bundle using the signing environment
+#   bash scripts/app/android.sh release   sign a local release bundle and upload it to Google Play closed testing
 set -euo pipefail
 scripts="$(cd "$(dirname "$0")" && pwd)"
 cd "$scripts/../../apps/wfhub-android"
@@ -139,7 +139,7 @@ publish() {
 case "${1:-}" in
   install) install ;;
   build) step "Rust core and bindings" bash "$scripts/build-core.sh" android; step "Debug APK" gradle assembleDebug ;;
-  release) release_bundle ;;
-  publish) publish ;;
-  *) echo "Usage: bash scripts/app/android.sh {install|build|release|publish}" >&2; exit 2 ;;
+  bundle) release_bundle ;;
+  release) publish ;;
+  *) echo "Usage: bash scripts/app/android.sh {install|build|bundle|release}" >&2; exit 2 ;;
 esac

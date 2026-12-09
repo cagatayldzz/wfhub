@@ -43,3 +43,6 @@
 
 # Kotlin compiler session files (created by Android builds)
 .kotlin/
+
+# Release logs: warnings and failures saved by the release scripts (scripts/**/steps.sh).
+/.log/

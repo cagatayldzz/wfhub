@@ -12,7 +12,7 @@ android {
     applicationId = "com.wfhub.cagatayldzz"
     minSdk = 26
     targetSdk = 36
-    // `bash scripts/app/android.sh publish` counts versionCode up on every release and writes it back here.
+    // `bash scripts/app/android.sh release` counts versionCode up on every release and writes it back here.
     versionCode = 16
     versionName = "1.0"
     // The Rust core (libwfhub_core.so) is built by `bash scripts/app/build-core.sh android` into src/main/jniLibs.
