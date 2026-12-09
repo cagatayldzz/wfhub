@@ -2,10 +2,25 @@
 # Android app (apps/wfhub-android). Needs the Android SDK (ANDROID_HOME), NDK r28+, JDK 17+, cargo-ndk and the Rust Android targets:
 #   rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android && cargo install cargo-ndk
 #   bash scripts/app/android.sh install   build, install and launch on the connected device or emulator
-#   bash scripts/app/android.sh release   release bundle (needs signing set up in your own Gradle properties)
+#   bash scripts/app/android.sh release   create the release bundle using the signing environment
+#   bash scripts/app/android.sh publish   sign a local release bundle and upload it to Google Play closed testing
 set -euo pipefail
 scripts="$(cd "$(dirname "$0")" && pwd)"
 cd "$scripts/../../apps/wfhub-android"
+
+# Gradle and cargo-ndk need the same SDK even when the shell has no Android variables.
+if [ -z "${ANDROID_HOME:-}" ]; then
+  sdk="${ANDROID_SDK_ROOT:-}"
+  if [ -z "$sdk" ] && [ -f local.properties ]; then
+    sdk="$(sed -n 's/^sdk\.dir[[:space:]]*=[[:space:]]*//p' local.properties | head -n 1)"
+  fi
+  if [ -z "$sdk" ] && [ -d "$HOME/Library/Android/sdk" ]; then
+    sdk="$HOME/Library/Android/sdk"
+  fi
+  if [ -n "$sdk" ]; then
+    export ANDROID_HOME="$sdk"
+  fi
+fi
 
 gradle() {
   if [ -x ./gradlew ]; then
@@ -34,9 +49,52 @@ install() {
   "$adb" -s "$serial" shell am start -n com.wfhub.cagatayldzz/.MainActivity
 }
 
+release_bundle() {
+  bash "$scripts/build-core.sh" android
+  gradle bundleRelease
+}
+
+publish() {
+  : "${WFHUB_KEYSTORE_FILE:?Set the absolute path to the Android upload keystore}"
+  : "${WFHUB_KEYSTORE_PASSWORD:?Set the upload keystore password}"
+  : "${WFHUB_KEY_ALIAS:?Set the upload key alias}"
+  : "${WFHUB_KEY_PASSWORD:?Set the upload key password}"
+  : "${WFHUB_PLAY_JSON_FILE:?Set the absolute path to the Google Play service account JSON}"
+  if [[ "$WFHUB_KEYSTORE_FILE" != /* || ! -r "$WFHUB_KEYSTORE_FILE" ||
+        "$WFHUB_PLAY_JSON_FILE" != /* || ! -r "$WFHUB_PLAY_JSON_FILE" ]]; then
+    echo "error: provide readable absolute paths for the keystore and Play credentials" >&2
+    return 1
+  fi
+  if ! command -v fastlane >/dev/null; then
+    echo "error: fastlane not found; install it with brew install fastlane" >&2
+    return 1
+  fi
+
+  : "${WFHUB_VERSION_CODE:?Set a version code higher than the latest upload in Play Console}"
+  if [[ ! "$WFHUB_VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] ||
+     [ "$WFHUB_VERSION_CODE" -gt 2100000000 ]; then
+    echo "error: WFHUB_VERSION_CODE must be an integer between 1 and 2100000000" >&2
+    return 1
+  fi
+  echo "Building Android release with version code $WFHUB_VERSION_CODE"
+  release_bundle
+  fastlane supply \
+    --package_name com.wfhub.cagatayldzz \
+    --json_key "$WFHUB_PLAY_JSON_FILE" \
+    --aab app/build/outputs/bundle/release/app-release.aab \
+    --track alpha \
+    --release_status completed \
+    --skip_upload_apk true \
+    --skip_upload_metadata true \
+    --skip_upload_changelogs true \
+    --skip_upload_images true \
+    --skip_upload_screenshots true
+}
+
 case "${1:-}" in
   install) install ;;
   build) bash "$scripts/build-core.sh" android; gradle assembleDebug ;;
-  release) bash "$scripts/build-core.sh" android; gradle bundleRelease ;;
-  *) echo "Usage: bash scripts/app/android.sh {install|build|release}" >&2; exit 2 ;;
+  release) release_bundle ;;
+  publish) publish ;;
+  *) echo "Usage: bash scripts/app/android.sh {install|build|release|publish}" >&2; exit 2 ;;
 esac

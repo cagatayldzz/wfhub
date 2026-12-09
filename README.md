@@ -117,7 +117,7 @@ The apps need Xcode (iOS) or the Android SDK, and Rust for the shared core. [Dev
 | `bun run ios:install` | Build, install and launch the iOS app on a booted simulator |
 | `bun run ios:release` | Create an iOS archive and upload it to TestFlight |
 | `bun run android:install` | Build, install and launch the Android app on a device or emulator |
-| `bun run android:release` | Start the GitHub Actions release to Google Play closed testing |
+| `bun run android:release` | Build and sign the Android bundle locally, then upload it to Google Play closed testing |
 
 A push to `main` is built and deployed by Cloudflare (`cf:build` and `cf:deploy`).
 

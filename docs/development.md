@@ -53,7 +53,18 @@ The iOS `build/` directory and generated `.xcodeproj` files are ignored by Git. 
 
 `bun run ios:release` creates an iOS archive and uploads it to App Store Connect for TestFlight. It increments `CURRENT_PROJECT_VERSION` in `project.yml` by default and requires a configured signing team. Pass `--no-bump` to retain the current number.
 
-`bun run android:release` uses an authenticated GitHub CLI to start the Android workflow on the remote default branch. The workflow signs the bundle with the GitHub Actions signing secrets and uploads it to the existing Google Play closed testing track (`alpha`) using `ANDROID_PLAY_SERVICE_ACCOUNT_JSON`. The updated workflow must be on the remote default branch before using the command. The release status is visible under Actions.
+`bun run android:release` builds and signs the Android bundle locally, then uploads it to the existing Google Play closed testing track (`alpha`) with Fastlane (`brew install fastlane`). Export these variables before running it.
+
+| Variable | Value |
+| --- | --- |
+| `WFHUB_KEYSTORE_FILE` | Absolute path to the Play upload keystore |
+| `WFHUB_KEYSTORE_PASSWORD` | Keystore password |
+| `WFHUB_KEY_ALIAS` | Upload key alias |
+| `WFHUB_KEY_PASSWORD` | Upload key password |
+| `WFHUB_PLAY_JSON_FILE` | Absolute path to the Google Play service account JSON with release access |
+| `WFHUB_VERSION_CODE` | Integer higher than the latest version code uploaded to Play Console |
+
+Android's version name is set in `apps/wfhub-android/app/build.gradle.kts`. iOS uses `MARKETING_VERSION` in `apps/wfhub-ios/project.yml`.
 
 Network-backed screens require access to the services listed in [Data and integrations](data-and-integrations.md).
 

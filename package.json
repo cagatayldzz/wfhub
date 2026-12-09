@@ -32,7 +32,7 @@
     // Android
     "core:android": "bash scripts/app/build-core.sh android",
     "android:install": "bash scripts/app/android.sh install",
-    "android:release": "gh workflow run android.yml -f closed_test=true",
+    "android:release": "bash scripts/app/android.sh publish",
 
     // Tests
     "test": "bash scripts/dev/rust.sh test",
