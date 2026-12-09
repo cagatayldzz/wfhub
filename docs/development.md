@@ -57,11 +57,11 @@ The iOS `build/` directory and generated `.xcodeproj` files are ignored by Git. 
 
 | Variable | Value |
 | --- | --- |
-| `WFHUB_KEYSTORE_FILE` | Absolute path to the Play upload keystore |
-| `WFHUB_KEYSTORE_PASSWORD` | Keystore password |
-| `WFHUB_KEY_ALIAS` | Upload key alias |
-| `WFHUB_KEY_PASSWORD` | Upload key password |
-| `WFHUB_PLAY_JSON_FILE` | Absolute path to the Google Play service account JSON with release access |
+| `ANDROID_KEYSTORE_FILE` | Absolute path to the Play upload keystore |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Upload key alias |
+| `ANDROID_KEY_PASSWORD` | Upload key password |
+| `ANDROID_PLAY_JSON_FILE` | Absolute path to the Google Play service account JSON with release access |
 
 Android's version name is set in `apps/wfhub-android/app/build.gradle.kts`. iOS uses `MARKETING_VERSION` in `apps/wfhub-ios/project.yml`.
 

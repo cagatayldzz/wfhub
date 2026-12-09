@@ -13,7 +13,7 @@ android {
     minSdk = 26
     targetSdk = 36
     // `bash scripts/app/android.sh release` counts versionCode up on every release and writes it back here.
-    versionCode = 16
+    versionCode = 17
     versionName = "1.0"
     // The Rust core (libwfhub_core.so) is built by `bash scripts/app/build-core.sh android` into src/main/jniLibs.
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
@@ -22,11 +22,11 @@ android {
   signingConfigs {
     // The upload key comes from the environment (CI secrets); without it the release bundle is unsigned.
     create("release") {
-      System.getenv("WFHUB_KEYSTORE_FILE")?.let { path ->
+      System.getenv("ANDROID_KEYSTORE_FILE")?.let { path ->
         storeFile = file(path)
-        storePassword = System.getenv("WFHUB_KEYSTORE_PASSWORD")
-        keyAlias = System.getenv("WFHUB_KEY_ALIAS")
-        keyPassword = System.getenv("WFHUB_KEY_PASSWORD")
+        storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+        keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+        keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
       }
     }
   }

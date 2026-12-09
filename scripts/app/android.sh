@@ -73,7 +73,7 @@ release_bundle() {
 next_version_code() {
   local track out codes="" highest
   for track in production beta alpha internal; do
-    out="$(fastlane run google_play_track_version_codes package_name:com.wfhub.cagatayldzz track:"$track" json_key:"$WFHUB_PLAY_JSON_FILE" 2>&1)" || true
+    out="$(fastlane run google_play_track_version_codes package_name:com.wfhub.cagatayldzz track:"$track" json_key:"$ANDROID_PLAY_JSON_FILE" 2>&1)" || true
     codes+=" $(grep -o 'Result: \[[0-9, ]*\]' <<<"$out" | tr -dc '0-9,' | tr ',' ' ')"
   done
   highest="$(tr ' ' '\n' <<<"$codes" | grep -E '^[0-9]+$' | sort -n | tail -n 1)"
@@ -84,13 +84,13 @@ next_version_code() {
 # The signing variables are the secrets of the "android" category in gCode (Settings > Secrets); a terminal there starts with
 # them. The keystore and the service account JSON are file secrets, so their variables hold the path of a private copy.
 publish() {
-  : "${WFHUB_KEYSTORE_FILE:?Missing: add the upload keystore as a file secret in gCode (Settings > Secrets) or export the path}"
-  : "${WFHUB_KEYSTORE_PASSWORD:?Missing: add the upload keystore password as a secret in gCode or export it}"
-  : "${WFHUB_KEY_ALIAS:?Missing: add the upload key alias as a secret in gCode or export it}"
-  : "${WFHUB_KEY_PASSWORD:?Missing: add the upload key password as a secret in gCode or export it}"
-  : "${WFHUB_PLAY_JSON_FILE:?Missing: add the Google Play service account JSON as a file secret in gCode or export the path}"
-  if [[ "$WFHUB_KEYSTORE_FILE" != /* || ! -r "$WFHUB_KEYSTORE_FILE" ||
-        "$WFHUB_PLAY_JSON_FILE" != /* || ! -r "$WFHUB_PLAY_JSON_FILE" ]]; then
+  : "${ANDROID_KEYSTORE_FILE:?Missing: add the upload keystore as a file secret in gCode (Settings > Secrets) or export the path}"
+  : "${ANDROID_KEYSTORE_PASSWORD:?Missing: add the upload keystore password as a secret in gCode or export it}"
+  : "${ANDROID_KEY_ALIAS:?Missing: add the upload key alias as a secret in gCode or export it}"
+  : "${ANDROID_KEY_PASSWORD:?Missing: add the upload key password as a secret in gCode or export it}"
+  : "${ANDROID_PLAY_JSON_FILE:?Missing: add the Google Play service account JSON as a file secret in gCode or export the path}"
+  if [[ "$ANDROID_KEYSTORE_FILE" != /* || ! -r "$ANDROID_KEYSTORE_FILE" ||
+        "$ANDROID_PLAY_JSON_FILE" != /* || ! -r "$ANDROID_PLAY_JSON_FILE" ]]; then
     echo "error: provide readable absolute paths for the keystore and Play credentials" >&2
     return 1
   fi
@@ -122,7 +122,7 @@ publish() {
   release_bundle
   step "Upload to Google Play (alpha)" fastlane supply \
     --package_name com.wfhub.cagatayldzz \
-    --json_key "$WFHUB_PLAY_JSON_FILE" \
+    --json_key "$ANDROID_PLAY_JSON_FILE" \
     --aab app/build/outputs/bundle/release/app-release.aab \
     --track alpha \
     --release_status completed \
