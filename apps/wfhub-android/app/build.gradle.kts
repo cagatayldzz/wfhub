@@ -85,8 +85,8 @@ dependencies {
   implementation("io.coil-kt.coil3:coil-compose:3.3.0")
   implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
   // UniFFI's Kotlin bindings talk to the Rust library through JNA.
-  implementation("com.google.android.gms:play-services-ads:24.7.0")
-  implementation("com.google.android.ump:user-messaging-platform:3.2.0")
+  implementation("com.google.android.gms:play-services-ads:25.5.0")
+  implementation("com.google.android.ump:user-messaging-platform:4.0.0")
   implementation("net.java.dev.jna:jna:5.19.1@aar")
 
   debugImplementation("androidx.compose.ui:ui-tooling")

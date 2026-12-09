@@ -40,7 +40,7 @@ final class AdsManager: ObservableObject {
       try await ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters())
       try await ConsentForm.loadAndPresentIfRequired(from: nil)
     } catch {
-      print("Ad privacy update failed: \(error.localizedDescription)")
+      adLog("Ad privacy update failed: \(error.localizedDescription)")
     }
     privacyOptionsRequired = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
     await startAdsIfAllowed()
@@ -50,7 +50,7 @@ final class AdsManager: ObservableObject {
     do {
       try await ConsentForm.presentPrivacyOptionsForm(from: nil)
     } catch {
-      print("Privacy options failed: \(error.localizedDescription)")
+      adLog("Privacy options failed: \(error.localizedDescription)")
     }
     await startAdsIfAllowed()
   }
@@ -71,10 +71,17 @@ final class AdsManager: ObservableObject {
   }
 }
 
+/// Ad results are only logged in debug builds; release builds do no string work for them.
+@inline(__always) private func adLog(_ message: @autoclosure () -> String) {
+  #if DEBUG
+    print(message())
+  #endif
+}
+
 final class BannerDelegate: NSObject, BannerViewDelegate {
-  func bannerViewDidReceiveAd(_ bannerView: BannerView) { print("Ad loaded") }
+  func bannerViewDidReceiveAd(_ bannerView: BannerView) { adLog("Ad loaded") }
   func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
-    print("Ad failed: \(error.localizedDescription)")
+    adLog("Ad failed: \(error.localizedDescription)")
   }
 }
 
