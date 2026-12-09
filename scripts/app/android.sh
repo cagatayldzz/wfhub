@@ -102,8 +102,7 @@ publish() {
   heading "Android release"
   ok "Signing and Play credentials"
   # Like iOS: the app version and the build number live in the project (build.gradle.kts), and every release counts the build
-  # number up and writes it back. Play wants a code above every code it has seen on any track, so that is the lower bound
-  # (the GitHub workflow numbers its builds with the run number, which the file does not know).
+  # number up and writes it back. Play wants a code above every code it has seen on any track, so that is the lower bound.
   gradle_file=app/build.gradle.kts
   version="$(sed -nE 's/^[[:space:]]*versionName = "([0-9.]+)".*/\1/p' "$gradle_file" | head -n 1)"
   current="$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+).*/\1/p' "$gradle_file" | head -n 1)"

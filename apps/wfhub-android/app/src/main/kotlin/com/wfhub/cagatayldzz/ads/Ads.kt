@@ -109,7 +109,7 @@ object Ads {
     current?.let { it.destroy() }
     return AdView(context.applicationContext).apply {
       adUnitId = BuildConfig.ADMOB_BANNER_ID
-      setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context.applicationContext, width))
+      setAdSize(AdSize.getLargeAnchoredAdaptiveBannerAdSize(context.applicationContext, width))
       adListener = object : AdListener() {
         override fun onAdLoaded() { if (BuildConfig.DEBUG) Log.d(TAG, "Ad loaded") }
         override fun onAdFailedToLoad(error: LoadAdError) { if (BuildConfig.DEBUG) Log.w(TAG, "Ad failed: ${error.message}") }
