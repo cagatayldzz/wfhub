@@ -109,10 +109,10 @@ const principles = [
 const SECTION = "py-24 tablet:py-[72px] mobile:py-14";
 const HEAD = "mb-10 max-w-[720px] mobile:mb-7";
 const H2 =
-  "m-0 text-[clamp(32px,5.2vw,56px)] leading-[1.08] font-bold tracking-[-.03em]";
+  "m-0 text-[clamp(28px,3.6vw,40px)] leading-[1.15] font-medium tracking-[-.02em]";
 const LEAD = "m-0 mt-4 text-[18px] text-soft mobile:text-[16px]";
 const LINK =
-  "mt-4 inline-flex gap-1.5 font-bold text-accent-hi hover:underline hover:underline-offset-4";
+  "mt-4 inline-flex gap-1.5 font-medium text-accent-hi hover:underline hover:underline-offset-4";
 
 export default function Home() {
   return (
@@ -120,7 +120,7 @@ export default function Home() {
       home
       banner={
         <a
-          className="group text-ink mobile:px-3 mobile:py-2 mobile:text-[13px] block bg-[linear-gradient(90deg,var(--color-accent),var(--color-accent-hi),var(--color-accent))] px-4 py-[9px] text-center text-[14px] font-semibold"
+          className="group text-ink mobile:px-3 mobile:py-2 mobile:text-[13px] block bg-accent px-4 py-[9px] text-center text-[14px] font-medium"
           href={IOS}>
           WFHub is now live on iOS
           <span className="ml-1.5 opacity-75 group-hover:opacity-100">
@@ -130,16 +130,16 @@ export default function Home() {
       }>
       <main className={WRAP}>
         <section className="tablet:pt-14 tablet:pb-10 mobile:pt-9 mobile:pb-8 flex flex-col items-center pt-[72px] pb-14 text-center">
-          <span className="text-accent-hi before:bg-accent inline-flex items-center gap-2 rounded-[99px] bg-[rgba(240,170,66,.1)] px-3.5 py-1.5 text-[12px] font-bold tracking-[.12em] uppercase shadow-[inset_0_0_0_1px_rgba(240,170,66,.35)] before:size-1.5 before:rounded-[50%] before:content-['']">
+          <span className="text-accent-hi before:bg-accent inline-flex items-center gap-2 rounded-[99px] bg-[rgba(240,170,66,.1)] px-3.5 py-1.5 text-[13px] font-medium shadow-[inset_0_0_0_1px_rgba(240,170,66,.35)] before:size-1.5 before:rounded-[50%] before:content-['']">
             Now on iOS
           </span>
-          <h1 className="mobile:mt-5 mobile:text-[clamp(36px,11.5vw,48px)] mobile:tracking-[-.03em] micro:text-[34px] mt-6 mb-0 max-w-[15ch] text-[clamp(44px,8vw,88px)] leading-[1.02] font-extrabold tracking-[-.035em]">
+          <h1 className="mobile:mt-5 mobile:text-[clamp(34px,10vw,44px)] micro:text-[32px] mt-6 mb-0 max-w-[18ch] text-[clamp(40px,5.6vw,72px)] leading-[1.04] font-bold tracking-[-.03em]">
             Every Warframe activity,{" "}
-            <em className="bg-[linear-gradient(135deg,var(--color-accent-hi),var(--color-accent))] bg-clip-text text-transparent not-italic">
+            <em className="text-accent-hi not-italic">
               one tap away.
             </em>
           </h1>
-          <p className="text-soft mobile:mt-[18px] mobile:text-[16px] mt-6 max-w-[56ch] text-[clamp(17px,2vw,20px)]">
+          <p className="text-soft mobile:mt-[18px] mobile:text-[16px] mt-6 max-w-[56ch] text-[18px] leading-7">
             Live activities, the full Codex catalogue and the latest market
             orders. The companion app built for Tenno who don’t want to alt-tab.
           </p>
@@ -166,7 +166,7 @@ export default function Home() {
               <div
                 className="mobile:px-2 mobile:py-[18px] bg-[rgba(15,42,55,.85)] px-3 py-[22px]"
                 key={label}>
-                <b className="micro:text-[24px] block text-[clamp(26px,4vw,38px)] leading-[1.1] tracking-[-.02em]">
+                <b className="micro:text-[24px] block text-[clamp(24px,3vw,32px)] leading-none font-medium tracking-[-.02em]">
                   {value}
                 </b>
                 <span className="text-steel mobile:text-[13px] text-[14px]">
@@ -183,7 +183,7 @@ export default function Home() {
                 <i className="size-[11px] rounded-[50%] bg-[#2a4a5a]" />
                 <i className="size-[11px] rounded-[50%] bg-[#2a4a5a]" />
                 <i className="size-[11px] rounded-[50%] bg-[#2a4a5a]" />
-                <b className="text-steel ml-3 text-[13px] font-semibold">
+                <b className="text-steel ml-3 text-[13px] font-medium">
                   WFHub · Live
                 </b>
               </div>
@@ -198,10 +198,10 @@ export default function Home() {
                       alt=""
                     />
                     <div>
-                      <h4 className="m-0 text-[16px] font-bold">{r.t}</h4>
+                      <h4 className="m-0 text-[15px] font-medium">{r.t}</h4>
                       <p className="text-steel m-0 mt-0.5 text-[13px]">{r.s}</p>
                     </div>
-                    <time className="text-accent-hi ml-auto text-[15px] font-bold tabular-nums">
+                    <time className="text-accent-hi ml-auto text-[14px] font-medium tabular-nums">
                       {r.time}
                     </time>
                   </div>
@@ -212,13 +212,13 @@ export default function Home() {
         </section>
 
         <section className="mobile:pt-6 pt-10 pb-2 text-center">
-          <p className="text-steel m-0 mb-5 text-[14px] font-semibold tracking-[.08em] uppercase">
+          <p className="text-steel m-0 mb-5 text-[13px] font-medium">
             Built with
           </p>
           <ul className="mobile:gap-x-7 mobile:gap-y-2 m-0 flex list-none flex-wrap justify-center gap-x-11 gap-y-3 p-0">
             {["Rust", "SwiftUI", "Cloudflare", "WFCD"].map((n) => (
               <li
-                className="hover:text-soft mobile:text-[17px] text-[20px] font-bold tracking-[-.02em] text-[#5f7b89] [transition:color_.2s]"
+                className="hover:text-soft mobile:text-[15px] text-[17px] font-medium text-[#5f7b89] [transition:color_.2s]"
                 key={n}>
                 {n}
               </li>
@@ -251,7 +251,7 @@ export default function Home() {
                   loading="lazy"
                 />
                 <div className="mobile:px-5 mobile:pt-4 mobile:pb-5 px-6 pt-[22px] pb-[26px]">
-                  <h3 className="m-0 mb-1.5 text-[20px] font-bold tracking-[-.01em]">
+                  <h3 className="m-0 mb-1.5 text-[17px] font-medium">
                     {f.title}
                   </h3>
                   <p className="text-steel m-0 text-[15px]">{f.text}</p>
@@ -273,10 +273,10 @@ export default function Home() {
               <li
                 className="bg-panel mobile:px-5 mobile:py-[22px] rounded-[20px] px-6 py-7 shadow-[inset_0_0_0_1px_var(--color-line)]"
                 key={s.t}>
-                <span className="text-accent mobile:text-[44px] block text-[56px] leading-none font-extrabold tracking-[-.04em] opacity-90">
+                <span className="text-accent mobile:text-[32px] block text-[40px] leading-none font-medium tracking-[-.03em] opacity-90">
                   0{i + 1}
                 </span>
-                <h3 className="m-0 mt-4 mb-1.5 text-[20px] font-bold">{s.t}</h3>
+                <h3 className="m-0 mt-4 mb-1.5 text-[17px] font-medium">{s.t}</h3>
                 <p className="text-steel m-0 text-[15px]">{s.p}</p>
               </li>
             ))}
@@ -298,7 +298,7 @@ export default function Home() {
               <div
                 className="mobile:p-5 rounded-[20px] bg-[rgba(15,42,55,.6)] px-[26px] py-6 shadow-[inset_0_0_0_1px_var(--color-line)]"
                 key={title}>
-                <h3 className="m-0 mb-1.5 text-[19px] font-bold">{title}</h3>
+                <h3 className="m-0 mb-1.5 text-[17px] font-medium">{title}</h3>
                 <p className="text-steel m-0">{text}</p>
               </div>
             ))}
@@ -315,7 +315,7 @@ export default function Home() {
           <div className="mx-auto max-w-[800px]">
             {faqs.map(([q, a]) => (
               <details className="group border-line border-b py-5" key={q}>
-                <summary className="after:text-accent mobile:text-[16px] flex cursor-pointer list-none justify-between gap-4 text-[18px] font-bold after:text-[24px] after:leading-none after:content-['+'] group-open:after:content-['−'] [&::-webkit-details-marker]:hidden">
+                <summary className="after:text-accent flex cursor-pointer list-none justify-between gap-4 text-[16px] font-medium after:text-[24px] after:leading-none after:content-['+'] group-open:after:content-['−'] [&::-webkit-details-marker]:hidden">
                   {q}
                 </summary>
                 <p className="text-steel m-0 mt-3">{a}</p>
@@ -325,7 +325,7 @@ export default function Home() {
         </section>
 
         <section className="tablet:px-5 tablet:py-12 mobile:mt-6 mobile:mb-4 mobile:rounded-[20px] mx-auto mt-12 mb-6 rounded-3xl px-6 py-16 text-center shadow-[inset_0_0_0_1px_var(--color-line)] [background:radial-gradient(600px_300px_at_50%_0%,rgba(240,170,66,.18),transparent_70%),var(--color-panel)]">
-          <h2 className="mx-auto my-0 max-w-[18ch] text-[clamp(30px,5vw,48px)] leading-[1.08] font-bold tracking-[-.03em]">
+          <h2 className="mx-auto my-0 max-w-[18ch] text-[clamp(28px,3.6vw,40px)] leading-[1.15] font-medium tracking-[-.02em]">
             Your Tenno toolkit is waiting.
           </h2>
           <div className="mt-7 flex flex-wrap justify-center gap-3">

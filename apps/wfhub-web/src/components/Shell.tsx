@@ -9,8 +9,8 @@ function Brand({ home, footer }: { home?: boolean; footer?: boolean }) {
   return (
     <a
       className={cx(
-        "flex items-center gap-3 font-extrabold tracking-[-.01em]",
-        footer ? "text-[15px]" : cx("text-[20px]", home && "mobile:text-[18px]")
+        "flex items-center gap-3 font-semibold",
+        footer ? "text-[15px]" : cx("text-[17px]", home && "mobile:text-[16px]")
       )}
       href="/">
       <img
@@ -32,7 +32,7 @@ function Brand({ home, footer }: { home?: boolean; footer?: boolean }) {
  */
 function Header({ home = false }: { home?: boolean }) {
   const link = cx(
-    "text-steel hover:text-fg rounded-md px-3.5 py-2 text-[15px] font-semibold [transition:color_.15s]",
+    "text-steel hover:text-fg rounded-md px-3.5 py-2 text-[14px] font-medium [transition:color_.15s]",
     home ? "mobile:hidden" : "tiny:hidden"
   );
   return (
@@ -78,7 +78,7 @@ function Header({ home = false }: { home?: boolean }) {
 
 const FOOT_LINK = "block py-[5px] text-[15px] text-soft hover:text-accent-hi";
 const FOOT_HEAD =
-  "m-0 mb-3.5 text-[13px] font-bold tracking-[.1em] text-steel uppercase";
+  "m-0 mb-3.5 text-[13px] font-medium text-steel";
 
 function Footer({ home = false }: { home?: boolean }) {
   return (

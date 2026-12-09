@@ -17,7 +17,7 @@ export function LegalEyebrow(props: ComponentProps<"p">) {
 }
 
 export function LegalTitle(props: ComponentProps<"h1">) {
-  return <h1 className="my-4 text-[clamp(36px,5vw,54px)]" {...props} />;
+  return <h1 className="my-4 text-[clamp(30px,4vw,44px)]" {...props} />;
 }
 
 export function Intro(props: ComponentProps<"p">) {
@@ -37,7 +37,7 @@ export function Section({
 }) {
   return (
     <section className="border-line border-t py-7">
-      <h2 className="m-0 mb-2.5 text-[22px] font-bold tracking-[-.01em]">
+      <h2 className="m-0 mb-2.5 text-[19px] font-medium">
         {title}
       </h2>
       {children}
