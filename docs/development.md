@@ -53,7 +53,7 @@ The iOS `build/` directory and generated `.xcodeproj` files are ignored by Git. 
 
 `bun run ios:release` creates an iOS archive and uploads it to App Store Connect for TestFlight. It increments `CURRENT_PROJECT_VERSION` in `project.yml` by default and requires a configured signing team. Pass `--no-bump` to retain the current number.
 
-`bun run android:release` builds and signs the Android bundle locally, then uploads it to the existing Google Play closed testing track (`alpha`) with Fastlane (`brew install fastlane`). Export these variables before running it.
+`bun run android:release` builds and signs the Android bundle locally, then uploads it to the existing Google Play closed testing track (`alpha`) with Fastlane (`brew install fastlane`). The signing values come from environment variables. Keep them as secrets in gCode (Settings > Secrets, category `android`; a file such as the keystore is added with **File…** and its variable then holds the path of a private copy), and every gCode terminal starts with them. Outside gCode, export them yourself or run the command through the CLI: `ws-cli secrets run --category android -- bun run android:release`.
 
 | Variable | Value |
 | --- | --- |
@@ -62,7 +62,7 @@ The iOS `build/` directory and generated `.xcodeproj` files are ignored by Git. 
 | `WFHUB_KEY_ALIAS` | Upload key alias |
 | `WFHUB_KEY_PASSWORD` | Upload key password |
 | `WFHUB_PLAY_JSON_FILE` | Absolute path to the Google Play service account JSON with release access |
-| `WFHUB_VERSION_CODE` | Integer higher than the latest version code uploaded to Play Console |
+| `WFHUB_VERSION_CODE` | Optional. Integer higher than the latest version code on Play; when unset, the script reads Play and uses the highest plus one |
 
 Android's version name is set in `apps/wfhub-android/app/build.gradle.kts`. iOS uses `MARKETING_VERSION` in `apps/wfhub-ios/project.yml`.
 

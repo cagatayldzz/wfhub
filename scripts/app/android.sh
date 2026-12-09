@@ -80,12 +80,14 @@ next_version_code() {
   echo $((highest + 1))
 }
 
+# The signing variables are the secrets of the "android" category in gCode (Settings > Secrets); a terminal there starts with
+# them. The keystore and the service account JSON are file secrets, so their variables hold the path of a private copy.
 publish() {
-  : "${WFHUB_KEYSTORE_FILE:?Set the absolute path to the Android upload keystore}"
-  : "${WFHUB_KEYSTORE_PASSWORD:?Set the upload keystore password}"
-  : "${WFHUB_KEY_ALIAS:?Set the upload key alias}"
-  : "${WFHUB_KEY_PASSWORD:?Set the upload key password}"
-  : "${WFHUB_PLAY_JSON_FILE:?Set the absolute path to the Google Play service account JSON}"
+  : "${WFHUB_KEYSTORE_FILE:?Missing: add the upload keystore as a file secret in gCode (Settings > Secrets) or export the path}"
+  : "${WFHUB_KEYSTORE_PASSWORD:?Missing: add the upload keystore password as a secret in gCode or export it}"
+  : "${WFHUB_KEY_ALIAS:?Missing: add the upload key alias as a secret in gCode or export it}"
+  : "${WFHUB_KEY_PASSWORD:?Missing: add the upload key password as a secret in gCode or export it}"
+  : "${WFHUB_PLAY_JSON_FILE:?Missing: add the Google Play service account JSON as a file secret in gCode or export the path}"
   if [[ "$WFHUB_KEYSTORE_FILE" != /* || ! -r "$WFHUB_KEYSTORE_FILE" ||
         "$WFHUB_PLAY_JSON_FILE" != /* || ! -r "$WFHUB_PLAY_JSON_FILE" ]]; then
     echo "error: provide readable absolute paths for the keystore and Play credentials" >&2
