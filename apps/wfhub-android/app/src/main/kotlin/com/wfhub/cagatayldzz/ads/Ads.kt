@@ -137,7 +137,6 @@ fun HomeAdBanner(modifier: Modifier = Modifier) {
       AndroidView(
         // The view outlives this item: leave the old parent first, or adding it again throws.
         factory = {
-          Log.d(TAG, "DEBUG factory attach")
           (view.parent as? ViewGroup)?.removeView(view)
           view
         },

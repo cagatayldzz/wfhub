@@ -34,6 +34,8 @@ targets:
         SKAdNetworkItems:
           - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
         ITSAppUsesNonExemptEncryption: false
+        # Lets Core Animation (the theme particles) run at the full rate of ProMotion iPhones (120 Hz) instead of 60.
+        CADisableMinimumFrameDurationOnPhone: true
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
