@@ -2,6 +2,7 @@
 set -euo pipefail
 scripts="$(cd "$(dirname "$0")" && pwd)"
 cd "$scripts/../../apps/wfhub-ios"
+source "$scripts/steps.sh"
 
 # The Rust core (crates/wfhub-core) and its Swift bindings are build output; every action starts from a fresh build of them.
 core() { bash "$scripts/build-core.sh" ios >/dev/null; }
@@ -17,7 +18,8 @@ build_archive() {
 local archive_path="$1"
 shift
 require_xcodegen
-core
+ok "Tools"
+step "Rust core and Swift bindings" bash "$scripts/build-core.sh" ios
 
 if [ "${1:-}" = "--no-bump" ]; then
   shift
@@ -34,50 +36,21 @@ else
     sed -i '' "s/BUILD_NUMBER_OF_VERSION: \"$counted\"/BUILD_NUMBER_OF_VERSION: \"$version\"/" project.yml
   fi
   sed -i '' "s/CURRENT_PROJECT_VERSION: \"$current\"/CURRENT_PROJECT_VERSION: \"$next\"/" project.yml
-  echo "Version $version, build number $current -> $next"
+  ok "Version $version, build number $current → $next"
 fi
 
-echo "Preparing Xcode project..."
-xcodegen generate >/dev/null
-
+step "Xcode project" xcodegen generate
 mkdir -p "$(dirname "$archive_path")"
 
-echo "Creating archive (this may take a few minutes)..."
-log_file="$(mktemp "${TMPDIR:-/tmp}/wfhub-archive.XXXXXX")"
-xcodebuild archive \
+step "Archive" xcodebuild archive \
   -project WFHub.xcodeproj \
   -scheme WFHub \
   -destination 'generic/platform=iOS' \
   -archivePath "$archive_path" \
   -allowProvisioningUpdates \
   -quiet \
-  "$@" >"$log_file" 2>&1 &
-build_pid=$!
-trap 'kill "$build_pid" 2>/dev/null || true; wait "$build_pid" 2>/dev/null || true; rm -f "$log_file"; exit 130' INT TERM
-if [ -t 1 ]; then
-  frames='|/-\'
-  frame=0
-  while kill -0 "$build_pid" 2>/dev/null; do
-    printf '\r  %s Archiving...' "${frames:frame:1}"
-    frame=$(((frame + 1) % 4))
-    sleep 0.2
-  done
-  printf '\r\033[K'
-fi
-if wait "$build_pid"; then
-  trap - INT TERM
-  if [ -s "$log_file" ]; then cat "$log_file"; fi
-  rm -f "$log_file"
-else
-  status=$?
-  trap - INT TERM
-  cat "$log_file" >&2
-  rm -f "$log_file"
-  echo "Archive failed." >&2
-  return "$status"
-fi
-
-echo "Archive ready: $archive_path"
+  "$@"
+note "$archive_path"
 }
 
 archive_path() {
@@ -130,6 +103,7 @@ install() {
 
 release() (
   local path upload_dir
+  heading "iOS release"
   path="$(archive_path)"
   build_archive "$path" "$@"
 
@@ -145,13 +119,13 @@ release() (
 </dict></plist>
 PLIST
 
-  echo "Uploading to App Store Connect..."
-  xcodebuild -exportArchive \
+  step "Upload to TestFlight" xcodebuild -exportArchive \
     -archivePath "$path" \
     -exportPath "$upload_dir/upload" \
     -exportOptionsPlist "$upload_dir/ExportOptions.plist" \
     -allowProvisioningUpdates
-  echo "Uploaded to App Store Connect. The build appears in TestFlight after Apple finishes processing."
+  finish "Uploaded to App Store Connect"
+  note "The build appears in TestFlight after Apple finishes processing."
 )
 
 action="${1:-}"

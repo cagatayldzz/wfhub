@@ -7,6 +7,7 @@
 set -euo pipefail
 scripts="$(cd "$(dirname "$0")" && pwd)"
 cd "$scripts/../../apps/wfhub-android"
+source "$scripts/steps.sh"
 
 # Gradle and cargo-ndk need the same SDK even when the shell has no Android variables.
 if [ -z "${ANDROID_HOME:-}" ]; then
@@ -64,8 +65,8 @@ install() {
 }
 
 release_bundle() {
-  bash "$scripts/build-core.sh" android
-  gradle bundleRelease
+  step "Rust core and bindings (arm64-v8a, armeabi-v7a, x86_64)" bash "$scripts/build-core.sh" android
+  step "Release bundle" gradle bundleRelease
 }
 
 # One above the highest version code Play knows on any track, so nobody has to count.
@@ -98,8 +99,11 @@ publish() {
     return 1
   fi
 
+  heading "Android release"
+  ok "Signing and Play credentials"
   if [ -z "${WFHUB_VERSION_CODE:-}" ]; then
-    WFHUB_VERSION_CODE="$(next_version_code)"
+    step "Version code from Google Play" next_version_code
+    WFHUB_VERSION_CODE="$(tail -n 1 "$STEP_LOG")"
     export WFHUB_VERSION_CODE
   fi
   if [[ ! "$WFHUB_VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] ||
@@ -107,9 +111,9 @@ publish() {
     echo "error: WFHUB_VERSION_CODE must be an integer between 1 and 2100000000" >&2
     return 1
   fi
-  echo "Building Android release with version code $WFHUB_VERSION_CODE"
+  note "version code $WFHUB_VERSION_CODE"
   release_bundle
-  fastlane supply \
+  step "Upload to Google Play (alpha)" fastlane supply \
     --package_name com.wfhub.cagatayldzz \
     --json_key "$WFHUB_PLAY_JSON_FILE" \
     --aab app/build/outputs/bundle/release/app-release.aab \
@@ -120,11 +124,12 @@ publish() {
     --skip_upload_changelogs true \
     --skip_upload_images true \
     --skip_upload_screenshots true
+  finish "Android build $WFHUB_VERSION_CODE uploaded to Google Play"
 }
 
 case "${1:-}" in
   install) install ;;
-  build) bash "$scripts/build-core.sh" android; gradle assembleDebug ;;
+  build) step "Rust core and bindings" bash "$scripts/build-core.sh" android; step "Debug APK" gradle assembleDebug ;;
   release) release_bundle ;;
   publish) publish ;;
   *) echo "Usage: bash scripts/app/android.sh {install|build|release|publish}" >&2; exit 2 ;;
