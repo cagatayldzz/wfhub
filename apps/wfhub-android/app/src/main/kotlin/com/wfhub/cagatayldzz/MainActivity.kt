@@ -1,5 +1,6 @@
 package com.wfhub.cagatayldzz
 
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -12,6 +13,8 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
     val settings = Settings(applicationContext)
-    setContent { WFHubApp(settings) }
+    val previewOnboarding = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
+      intent.getBooleanExtra("onboarding", false)
+    setContent { WFHubApp(settings, previewOnboarding) }
   }
 }

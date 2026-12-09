@@ -15,6 +15,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavController
@@ -61,10 +64,11 @@ object Routes {
 }
 
 @Composable
-fun WFHubApp(settings: Settings) {
+fun WFHubApp(settings: Settings, previewOnboarding: Boolean = false) {
+  var showPreview by rememberSaveable { mutableStateOf(previewOnboarding) }
   WFHubTheme(settings) {
-    if (!settings.onboarded) {
-      OnboardingScreen(settings)
+    if (showPreview || !settings.onboarded) {
+      OnboardingScreen(settings) { showPreview = false }
       return@WFHubTheme
     }
     val nav = rememberNavController()

@@ -1,55 +1,218 @@
 package com.wfhub.cagatayldzz.ui.screens
 
+import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.wfhub.cagatayldzz.R
 import com.wfhub.cagatayldzz.data.Settings
+import kotlinx.coroutines.launch
 import com.wfhub.cagatayldzz.ui.*
 import uniffi.wfhub_core.Choice
 import uniffi.wfhub_core.languages
 import uniffi.wfhub_core.platforms
 
+private val WelcomeGold = Color(0xFFE0C773)
+private val WelcomeSurface = Color(0xFF1C1C1E)
+
 @Composable
-fun OnboardingScreen(settings: Settings) {
-  var page by rememberSaveable { mutableIntStateOf(0) }
-  var name by rememberSaveable { mutableStateOf(settings.tennoName) }
+fun OnboardingScreen(settings: Settings, onComplete: () -> Unit) {
+  val pager = rememberPagerState(pageCount = { 3 })
+  val scope = rememberCoroutineScope()
+  val focus = LocalFocusManager.current
+  var name by rememberSaveable { mutableStateOf(settings.tennoName.takeUnless { it == "Tenno" }.orEmpty()) }
   var platform by rememberSaveable { mutableStateOf(settings.platform) }
-  Column(
-    Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-    verticalArrangement = Arrangement.spacedBy(18.dp),
-  ) {
-    ScreenTitle("WFHub")
-    when (page) {
-      0 -> {
-        Text(t("onboardingWelcome"), style = MaterialTheme.typography.headlineSmall)
-        val choices = listOf(Choice("system", t("system"))) + languages()
-        Picker(t("language"), choices.firstOrNull { it.code == settings.language }?.title ?: t("system"), choices, settings::updateLanguage)
-      }
-      1 -> {
-        Text(t("onboardingFeaturesTitle"), style = MaterialTheme.typography.headlineSmall)
-        for (key in listOf("onboardingCycles", "onboardingActivities", "onboardingMarket", "onboardingCodex")) {
-          WFCard { Text(t(key)) }
+  val view = LocalView.current
+  DisposableEffect(view) {
+    val controller = (view.context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
+    val previousStatus = controller?.isAppearanceLightStatusBars
+    val previousNavigation = controller?.isAppearanceLightNavigationBars
+    controller?.isAppearanceLightStatusBars = false
+    controller?.isAppearanceLightNavigationBars = false
+    onDispose {
+      if (previousStatus != null) controller.isAppearanceLightStatusBars = previousStatus
+      if (previousNavigation != null) controller.isAppearanceLightNavigationBars = previousNavigation
+    }
+  }
+  BackHandler(pager.currentPage > 0) {
+    focus.clearFocus()
+    scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
+  }
+
+  MaterialTheme(colorScheme = darkColorScheme(
+    primary = WelcomeGold, onPrimary = Color.Black, background = Color.Black, surface = WelcomeSurface,
+  )) {
+    Surface(Modifier.fillMaxSize(), color = Color.Black, contentColor = Color.White) {
+      Column(
+        Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+      ) {
+        HorizontalPager(pager, modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth().weight(1f)) { page ->
+          BoxWithConstraints(Modifier.fillMaxSize()) {
+            Column(
+              Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight).padding(horizontal = 24.dp, vertical = 12.dp),
+              verticalArrangement = Arrangement.Center,
+              horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+              when (page) {
+                0 -> {
+                  Image(
+                    painterResource(R.drawable.wfhub_logo), contentDescription = null,
+                    modifier = Modifier.size(120.dp).clip(RoundedCornerShape(27.dp)),
+                  )
+                  Spacer(Modifier.height(28.dp))
+                  WelcomeTitle(t("onboardingWelcome"))
+                  Spacer(Modifier.height(32.dp))
+                  val choices = languages()
+                  val languageLabel = t("onboardingLanguage")
+                  WelcomeChoice(settings.languageCode, choices, settings::updateLanguage) { open ->
+                    Row(
+                      Modifier.clip(RoundedCornerShape(12.dp)).background(WelcomeSurface)
+                        .semantics { contentDescription = languageLabel }
+                        .clickable(onClick = open).heightIn(min = 44.dp).padding(horizontal = 14.dp),
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                      Icon(Icons.Outlined.Language, null, Modifier.size(18.dp), tint = WelcomeGold)
+                      Text(choices.firstOrNull { it.code == settings.languageCode }?.title ?: "English", fontWeight = FontWeight.SemiBold)
+                      Icon(Icons.Outlined.ExpandMore, null, Modifier.size(16.dp), tint = WelcomeGold)
+                    }
+                  }
+                }
+                1 -> {
+                  WelcomeTitle(t("onboardingFeaturesTitle"))
+                  Spacer(Modifier.height(28.dp))
+                  Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    val features = listOf(
+                      Icons.Outlined.Schedule to "onboardingCycles",
+                      Icons.Outlined.Bolt to "onboardingActivities",
+                      Icons.Outlined.ShoppingBag to "onboardingMarket",
+                      Icons.AutoMirrored.Outlined.MenuBook to "onboardingCodex",
+                    )
+                    for ((icon, key) in features) {
+                      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).background(WelcomeGold.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
+                          Icon(icon, null, tint = WelcomeGold)
+                        }
+                        Text(t(key), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                      }
+                    }
+                  }
+                }
+                2 -> {
+                  WelcomeTitle(t("onboardingProfileTitle"))
+                  Spacer(Modifier.height(20.dp))
+                  Column(Modifier.clip(RoundedCornerShape(14.dp)).background(WelcomeSurface).padding(12.dp)) {
+                    TextField(
+                      value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(),
+                      placeholder = { Text("Tenno") }, singleLine = true,
+                      leadingIcon = { Icon(Icons.Outlined.AccountCircle, null, tint = WelcomeGold) },
+                      colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                      ),
+                    )
+                    HorizontalDivider(Modifier.padding(start = 48.dp), color = Color.White.copy(alpha = 0.12f))
+                    val choices = platforms()
+                    WelcomeChoice(platform, choices, { platform = it }) { open ->
+                      Row(
+                        Modifier.fillMaxWidth().clickable(onClick = open).padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                      ) {
+                        Icon(Icons.Outlined.SportsEsports, null, tint = WelcomeGold)
+                        Text(t("platform"), modifier = Modifier.weight(1f))
+                        Text(choices.firstOrNull { it.code == platform }?.title ?: "PC")
+                        Icon(Icons.Outlined.ExpandMore, null)
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
-      }
-      2 -> {
-        Text(t("onboardingProfileTitle"), style = MaterialTheme.typography.headlineSmall)
-        OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text(t("tennoName")) }, singleLine = true)
-        val choices = platforms()
-        Picker(t("platform"), choices.firstOrNull { it.code == platform }?.title ?: "PC", choices) { platform = it }
+        Row(Modifier.padding(vertical = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          repeat(3) { step ->
+            val selected = step == pager.currentPage
+            Box(
+              Modifier.size(width = if (selected) 22.dp else 8.dp, height = 8.dp)
+                .background(if (selected) WelcomeGold else Color(0xFF343437), CircleShape),
+            )
+          }
+        }
+        Button(
+          onClick = {
+            focus.clearFocus()
+            if (pager.currentPage == 2) {
+              settings.finishOnboarding(name, platform)
+              onComplete()
+            } else {
+              scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+            }
+          },
+          modifier = Modifier.padding(horizontal = 32.dp).widthIn(max = 280.dp).fillMaxWidth().heightIn(min = 52.dp),
+          shape = RoundedCornerShape(12.dp),
+          colors = ButtonDefaults.buttonColors(containerColor = WelcomeGold, contentColor = Color.Black),
+        ) { Text(t(if (pager.currentPage == 2) "onboardingStart" else "onboardingNext"), fontWeight = FontWeight.SemiBold) }
       }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-      if (page > 0) TextButton(onClick = { page-- }) { Text(td("Back")) }
-      Button(onClick = {
-        if (page == 2) settings.finishOnboarding(name, platform) else page++
-      }) { Text(t(if (page == 2) "onboardingStart" else "onboardingNext")) }
+  }
+}
+
+@Composable
+private fun WelcomeTitle(title: String) {
+  Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+}
+
+@Composable
+private fun WelcomeChoice(selected: String, choices: List<Choice>, onPick: (String) -> Unit, trigger: @Composable (() -> Unit) -> Unit) {
+  var expanded by remember { mutableStateOf(false) }
+  Box {
+    trigger { expanded = true }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+      for (choice in choices) {
+        DropdownMenuItem(
+          text = { Text(choice.title) },
+          trailingIcon = if (choice.code == selected) { { Icon(Icons.Outlined.Check, null, tint = WelcomeGold) } } else null,
+          onClick = { onPick(choice.code); expanded = false },
+        )
+      }
     }
   }
 }
