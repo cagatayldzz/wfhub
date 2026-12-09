@@ -68,6 +68,18 @@ release_bundle() {
   gradle bundleRelease
 }
 
+# One above the highest version code Play knows on any track, so nobody has to count.
+next_version_code() {
+  local track out codes="" highest
+  for track in production beta alpha internal; do
+    out="$(fastlane run google_play_track_version_codes package_name:com.wfhub.cagatayldzz track:"$track" json_key:"$WFHUB_PLAY_JSON_FILE" 2>&1)" || true
+    codes+=" $(grep -o 'Result: \[[0-9, ]*\]' <<<"$out" | tr -dc '0-9,' | tr ',' ' ')"
+  done
+  highest="$(tr ' ' '\n' <<<"$codes" | grep -E '^[0-9]+$' | sort -n | tail -n 1)"
+  [ -n "$highest" ] || { echo "error: could not read the version codes from Play; set WFHUB_VERSION_CODE yourself" >&2; return 1; }
+  echo $((highest + 1))
+}
+
 publish() {
   : "${WFHUB_KEYSTORE_FILE:?Set the absolute path to the Android upload keystore}"
   : "${WFHUB_KEYSTORE_PASSWORD:?Set the upload keystore password}"
@@ -84,7 +96,10 @@ publish() {
     return 1
   fi
 
-  : "${WFHUB_VERSION_CODE:?Set a version code higher than the latest upload in Play Console}"
+  if [ -z "${WFHUB_VERSION_CODE:-}" ]; then
+    WFHUB_VERSION_CODE="$(next_version_code)"
+    export WFHUB_VERSION_CODE
+  fi
   if [[ ! "$WFHUB_VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] ||
      [ "$WFHUB_VERSION_CODE" -gt 2100000000 ]; then
     echo "error: WFHUB_VERSION_CODE must be an integer between 1 and 2100000000" >&2
