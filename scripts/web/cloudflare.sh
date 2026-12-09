@@ -26,14 +26,14 @@ shift
 
 case "$action" in
   deploy)
-    npx wrangler d1 migrations apply DB --remote
-    npx wrangler deploy "$@"
+    bunx wrangler d1 migrations apply DB --remote
+    bunx wrangler deploy "$@"
     ;;
   preview)
-    npx wrangler versions upload "$@"
+    bunx wrangler versions upload "$@"
     ;;
   local)
-    npx wrangler d1 migrations apply DB --local
-    npx wrangler dev --local --port 3000 "$@"
+    bunx wrangler d1 migrations apply DB --local
+    bunx wrangler dev --local --port 3000 "$@"
     ;;
 esac

@@ -24,7 +24,7 @@ Rust compiled to WASM; everything else is served from the static site (`apps/wfh
   (see [World state](#world-state)).
 - **Feedback** is the only thing users write (D1).
 - **The compiled Worker is committed** (`worker/dist`): Cloudflare's build has no Rust. `cf:deploy` refuses to deploy a `dist` that does not match
-  the Rust sources (`scripts/api/check-worker.sh`), so run `npm run api:build` and commit the result whenever `src/`, `worker/src/` (Rust or `tunnel.js`)
+  the Rust sources (`scripts/api/check-worker.sh`), so run `bun run api:build` and commit the result whenever `src/`, `worker/src/` (Rust or `tunnel.js`)
   or a `Cargo` file changes.
 
 ## Project layout
@@ -73,14 +73,14 @@ Run from the repository root.
 
 ```sh
 bun run web                 # the website and /api together on http://localhost:3000 (wrangler dev)
-npm run api:test            # cargo test: routes, feedback, static files, the parser
-npm run api:build           # compile the Worker into worker/dist (commit the result)
-npm run format:rust
-npm run catalogue:fetch     # download the WFCD item files
-npm run catalogue:export    # write data/catalogue
-npm run worldstate:fetch    # download warframe-worldstate-data (nodes, languages)
-npm run worldstate:export   # write data/worldstate
-npm run cf:deploy           # check dist, build the site, apply D1 migrations, deploy
+bun run api:test            # cargo test: routes, feedback, static files, the parser
+bun run api:build           # compile the Worker into worker/dist (commit the result)
+bun run format:rust
+bun run catalogue:fetch     # download the WFCD item files
+bun run catalogue:export    # write data/catalogue
+bun run worldstate:fetch    # download warframe-worldstate-data (nodes, languages)
+bun run worldstate:export   # write data/worldstate
+bun run cf:deploy           # check dist, build the site, apply D1 migrations, deploy
 ```
 
 ## Routes
@@ -145,7 +145,7 @@ Setup, once:
 2. The secret is the **rotating** address, so one value works whichever of the proxies the game accepts:
    `http://{username}-rotate:{password}@p.webshare.io:80/` (the username with `-rotate`, host `p.webshare.io`, port `80`).
 3. Set it on the Worker. You type the value, it never goes into the repository:
-   `npx wrangler secret put WORLDSTATE_PROXY`, or Cloudflare dashboard > Workers > wfhub > Settings > Variables and Secrets.
+   `bunx wrangler secret put WORLDSTATE_PROXY`, or Cloudflare dashboard > Workers > wfhub > Settings > Variables and Secrets.
 4. Locally, put `WORLDSTATE_PROXY=...` in `.dev.vars` (gitignored), then `bun run web` (it applies the local D1 migrations).
 
 Test a proxy by hand (should print `200`):
@@ -163,9 +163,9 @@ Names (nodes, mission types, items, challenges) come from `data/worldstate`: `ta
 the shards its state needs. Refresh them when the game adds content:
 
 ```sh
-npm run catalogue:fetch      # warframe-items (item names)
-npm run worldstate:fetch     # warframe-worldstate-data (nodes, languages)
-npm run worldstate:export    # writes data/worldstate
+bun run catalogue:fetch      # warframe-items (item names)
+bun run worldstate:fetch     # warframe-worldstate-data (nodes, languages)
+bun run worldstate:export    # writes data/worldstate
 ```
 
 Not in the raw state: `arbitration` answers the "unknown" placeholder (as warframe-status does without its extra source); the Vallis, Earth and Duviri constants are the
@@ -173,7 +173,7 @@ ones of the WFCD parser; Nightwave reputation is 1000 (daily), 4500 (weekly) and
 
 ## Codex catalogue
 
-`npm run catalogue:fetch` downloads the category files of [WFCD / warframe-items](https://github.com/WFCD/warframe-items) and `npm run catalogue:export` turns each into
+`bun run catalogue:fetch` downloads the category files of [WFCD / warframe-items](https://github.com/WFCD/warframe-items) and `bun run catalogue:export` turns each into
 a list (`name`, `imageName`, `slug`) plus bucket files with the items, named by the first character of the slug, so the Worker never reads more than a small file.
 Duplicate names are dropped. Commit the result and deploy; the catalogue changes only when you run it again.
 
@@ -201,14 +201,14 @@ The rate limit is five submissions per client per hour, using daily-rotated keye
 not authentication. Set a long random secret once, the endpoint answers `503` without it:
 
 ```sh
-npx wrangler secret put FEEDBACK_RATE_LIMIT_SECRET
+bunx wrangler secret put FEEDBACK_RATE_LIMIT_SECRET
 ```
 
-Locally, put it in `.dev.vars` and run `npx wrangler d1 migrations apply DB --local`.
+Locally, put it in `.dev.vars` and run `bunx wrangler d1 migrations apply DB --local`.
 
 ## Deploying
 
-`npm run cf:deploy` (or a push to `main` with the build command `npm run cf:build` and the deploy command `npm run cf:deploy`) checks that `worker/dist` is fresh, builds the
+`bun run cf:deploy` (or a push to `main` with the build command `bun run cf:build` and the deploy command `bun run cf:deploy`) checks that `worker/dist` is fresh, builds the
 site, applies the pending remote D1 migrations (a failed migration stops the deploy) and uploads everything. It never compiles Rust.
 
 Secrets of the Worker: `WORLDSTATE_PROXY` (game state) and `FEEDBACK_RATE_LIMIT_SECRET` (feedback).

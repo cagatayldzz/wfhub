@@ -4,14 +4,20 @@ scripts="$(cd "$(dirname "$0")" && pwd)"
 cd "$scripts/../../apps/wfhub-ios"
 
 # The Rust core (crates/wfhub-core) and its Swift bindings are build output; every action starts from a fresh build of them.
-core() { bash "$scripts/app/build-core.sh" ios >/dev/null; }
+core() { bash "$scripts/build-core.sh" ios >/dev/null; }
 
-archive() {
+require_xcodegen() {
+  if ! command -v xcodegen >/dev/null; then
+    echo "error: xcodegen not found; run: brew install xcodegen" >&2
+    exit 1
+  fi
+}
+
+build_archive() {
+local archive_path="$1"
+shift
+require_xcodegen
 core
-if ! command -v xcodegen >/dev/null; then
-  echo "error: xcodegen not found; run: brew install xcodegen" >&2
-  exit 1
-fi
 
 if [ "${1:-}" = "--no-bump" ]; then
   shift
@@ -34,10 +40,7 @@ fi
 echo "Preparing Xcode project..."
 xcodegen generate >/dev/null
 
-# Archives in this folder show up in the Organizer by themselves.
-folder="$HOME/Library/Developer/Xcode/Archives/$(date +%Y-%m-%d)"
-mkdir -p "$folder"
-archive="$folder/WFHub $(date '+%Y-%m-%d, %H.%M').xcarchive"
+mkdir -p "$(dirname "$archive_path")"
 
 echo "Creating archive (this may take a few minutes)..."
 log_file="$(mktemp "${TMPDIR:-/tmp}/wfhub-archive.XXXXXX")"
@@ -45,7 +48,7 @@ xcodebuild archive \
   -project WFHub.xcodeproj \
   -scheme WFHub \
   -destination 'generic/platform=iOS' \
-  -archivePath "$archive" \
+  -archivePath "$archive_path" \
   -allowProvisioningUpdates \
   -quiet \
   "$@" >"$log_file" 2>&1 &
@@ -74,60 +77,85 @@ else
   return "$status"
 fi
 
-echo "Archive ready: $archive"
-# Opening an archive starts Xcode and shows it in the Organizer.
-open "$archive"
+echo "Archive ready: $archive_path"
 }
 
-simulator() {
-core
-if command -v xcodegen >/dev/null; then
+archive_path() {
+  printf '%s/WFHub %s.xcarchive\n' "$HOME/Library/Developer/Xcode/Archives/$(date +%Y-%m-%d)" "$(date '+%Y-%m-%d, %H.%M.%S')"
+}
+
+simulator_app="build/derived/Build/Products/Debug-iphonesimulator/WFHub.app"
+
+build_simulator() {
+  local destination="$1"
+  require_xcodegen
+  core
   xcodegen generate >/dev/null
-fi
-
-# Which simulator to use.
-pick() { grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' | head -1; }
-if [ -n "${WFHUB_SIMULATOR:-}" ]; then
-  udid="$(xcrun simctl list devices available | grep -F "$WFHUB_SIMULATOR" | pick || true)"
-  [ -n "$udid" ] || udid="$WFHUB_SIMULATOR"
-else
-  udid="$(xcrun simctl list devices available | grep -E '^ *iPhone 15 \(' | pick || true)"
-fi
-if [ -z "$udid" ]; then
-  echo "error: iPhone 15 simulator not found; create one in Xcode or set WFHUB_SIMULATOR" >&2
-  exit 1
-fi
-echo "Simulator: $(xcrun simctl list devices | grep "$udid" | sed 's/^ *//')"
-
-xcodebuild \
-  -project WFHub.xcodeproj \
-  -scheme WFHub \
-  -sdk iphonesimulator \
-  -destination "id=$udid" \
-  -derivedDataPath build/derived \
-  CODE_SIGNING_ALLOWED=NO \
-  -quiet \
-  build
-
-xcrun simctl boot "$udid" 2>/dev/null || true
-xcrun simctl bootstatus "$udid" -b >/dev/null
-xcrun simctl install "$udid" build/derived/Build/Products/Debug-iphonesimulator/WFHub.app
-xcrun simctl terminate "$udid" com.wfhub.cagatayldzz 2>/dev/null || true
-xcrun simctl launch "$udid" com.wfhub.cagatayldzz "$@"
-
-# The window of the simulator: Simulator in older Xcode versions, DeviceHub in newer ones.
-developer="$(xcode-select -p)"
-for window in "$developer/Applications/Simulator.app" "$developer/../Applications/DeviceHub.app"; do
-  if [ -d "$window" ]; then
-    open "$window" --args -CurrentDeviceUDID "$udid"
-    break
-  fi
-done
+  xcodebuild build \
+    -project WFHub.xcodeproj \
+    -scheme WFHub \
+    -configuration Debug \
+    -destination "$destination" \
+    -derivedDataPath build/derived \
+    CODE_SIGNING_ALLOWED=NO \
+    -quiet
+  echo "Built $simulator_app"
 }
+
+install() {
+  local booted simulator
+  booted="$(xcrun simctl list devices booted)"
+  simulator="$(printf '%s\n' "$booted" | awk -v requested="${1:-}" '
+    /^-- / { ios = ($2 == "iOS") }
+    ios && /\(Booted\)/ {
+      device = $(NF - 1)
+      gsub(/[()]/, "", device)
+      if (requested == "" || toupper(requested) == toupper(device)) {
+        selected = device
+        count++
+      }
+    }
+    END { if (count == 1) print selected }
+  ')"
+  if [ -z "$simulator" ]; then
+    echo "Open one iOS simulator, or pass a booted simulator's UDID to ios:install." >&2
+    printf '%s\n' "$booted" >&2
+    return 1
+  fi
+  echo "Installing on simulator $simulator"
+  build_simulator "id=$simulator"
+  xcrun simctl install "$simulator" "$simulator_app"
+  xcrun simctl launch "$simulator" com.wfhub.cagatayldzz
+}
+
+release() (
+  local path upload_dir
+  path="$(archive_path)"
+  build_archive "$path" "$@"
+
+  upload_dir="$(mktemp -d "${TMPDIR:-/tmp}/wfhub-testflight.XXXXXX")"
+  trap 'rm -r "$upload_dir"' EXIT
+  cat >"$upload_dir/ExportOptions.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>method</key><string>app-store-connect</string>
+  <key>destination</key><string>upload</string>
+  <key>signingStyle</key><string>automatic</string>
+</dict></plist>
+PLIST
+
+  echo "Uploading to App Store Connect..."
+  xcodebuild -exportArchive \
+    -archivePath "$path" \
+    -exportPath "$upload_dir/upload" \
+    -exportOptionsPlist "$upload_dir/ExportOptions.plist" \
+    -allowProvisioningUpdates
+  echo "Uploaded to App Store Connect. The build appears in TestFlight after Apple finishes processing."
+)
 
 action="${1:-}"
 case "$action" in
-  archive|simulator) shift; "$action" "$@" ;;
-  project) shift; core; xcodegen generate "$@" ;;
-  *) echo "Usage: bash scripts/app/ios.sh {archive|project|simulator} [options]" >&2; exit 2 ;;
+  install|release) shift; "$action" "$@" ;;
+  *) echo "Usage: bash scripts/app/ios.sh {install [simulator-udid]|release [options]}" >&2; exit 2 ;;
 esac

@@ -128,7 +128,8 @@ pub async fn run_checks(env: &Env) -> Result<()> {
 /// uptime and number of failed checks (5 minutes each) of each day (UTC), oldest first.
 pub async fn report(env: &Env) -> Result<Reply> {
   let db = env.d1("DB")?;
-  let since = now() - KEEP_DAYS * 86_400;
+  let today = now().div_euclid(86_400) * 86_400;
+  let since = today - (KEEP_DAYS - 1) * 86_400;
   let days = db
     .prepare(
       "SELECT service, date(checked_at, 'unixepoch') AS day, COUNT(*) AS checks, SUM(ok) AS up, CAST(AVG(latency_ms) AS INTEGER) AS latency_ms
@@ -165,10 +166,11 @@ pub async fn report(env: &Env) -> Result<Reply> {
       "days": days.iter().map(|d| serde_json::json!({
         "date": d["day"],
         "uptime": (d["up"].as_f64().unwrap_or(0.0) / d["checks"].as_f64().unwrap_or(1.0) * 10_000.0).round() / 100.0,
+        "checks": d["checks"],
         "downChecks": d["checks"].as_i64().unwrap_or(0) - d["up"].as_i64().unwrap_or(0),
       })).collect::<Vec<_>>(),
     })
   });
-  let body = serde_json::json!({ "services": services.collect::<Vec<_>>() }).to_string();
+  let body = serde_json::json!({ "today": today * 1000, "services": services.collect::<Vec<_>>() }).to_string();
   Ok(Reply::json(200, body, "public, max-age=60"))
 }

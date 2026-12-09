@@ -5,6 +5,10 @@ run-name: Android build - ${{ github.event_name == 'push' && github.ref_name || 
 on:
   workflow_dispatch:
     inputs:
+      closed_test:
+        description: "Publish to the Google Play closed testing track (alpha)"
+        type: boolean
+        default: false
       version:
         description: "App version, like 2.3 (leave empty to continue the latest version)"
         required: false
@@ -70,7 +74,15 @@ jobs:
           WFHUB_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           WFHUB_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           WFHUB_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: bash scripts/app/android.sh release
+        run: |
+          if [ "${{ inputs.closed_test }}" = true ]; then
+            : "${PLAY_JSON:?Set the ANDROID_PLAY_SERVICE_ACCOUNT_JSON secret for closed testing}"
+            : "${WFHUB_KEYSTORE_FILE:?Set the ANDROID_KEYSTORE_BASE64 secret for closed testing}"
+            : "${WFHUB_KEYSTORE_PASSWORD:?Set the ANDROID_KEYSTORE_PASSWORD secret for closed testing}"
+            : "${WFHUB_KEY_ALIAS:?Set the ANDROID_KEY_ALIAS secret for closed testing}"
+            : "${WFHUB_KEY_PASSWORD:?Set the ANDROID_KEY_PASSWORD secret for closed testing}"
+          fi
+          bash scripts/app/android.sh release
 
       - name: Upload release bundle (for Google Play)
         uses: actions/upload-artifact@v5
@@ -91,16 +103,15 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: bash scripts/ci/android.sh summary
 
-      - name: Upload to Google Play (internal testing)
+      - name: Upload to Google Play
         if: env.PLAY_JSON != ''
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.ANDROID_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.wfhub.cagatayldzz
           releaseFiles: apps/wfhub-android/app/build/outputs/bundle/release/*.aab
-          track: internal
-          # "draft" while the app setup in Play Console is not finished (Play refuses other statuses then); change to "completed" later.
-          status: draft
+          track: ${{ inputs.closed_test && 'alpha' || 'internal' }}
+          status: ${{ inputs.closed_test && 'completed' || 'draft' }}
           releaseName: ${{ steps.version.outputs.version }} (${{ github.run_number }})
 
       - name: Draft GitHub release

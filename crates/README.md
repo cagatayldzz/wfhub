@@ -21,7 +21,7 @@ Swift / Kotlin UI  ──►  HTTP (URLSession / HttpURLConnection)  ──►  
 | `time`, `text` | countdowns, translation keys, labels, file names |
 | `feedback` | validation, request body and error keys of the feedback form |
 
-The crate does no I/O: every function takes text and returns records, so it is unit tested without a network (`npm run core:test`).
+The crate does no I/O: every function takes text and returns records, so it is unit tested without a network (`bun run core:test`).
 
 ## Rules
 
@@ -33,7 +33,7 @@ The crate does no I/O: every function takes text and returns records, so it is u
 ## Build
 
 ```sh
-npm run core:test      # unit tests
+bun run core:test      # unit tests
 bash scripts/app/build-core.sh ios       # apps/wfhub-ios/Generated: WFHubCore.xcframework + Swift bindings
 bash scripts/app/build-core.sh android   # apps/wfhub-android/app/src/main: jniLibs + Kotlin bindings (needs cargo-ndk)
 ```
