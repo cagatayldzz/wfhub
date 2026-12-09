@@ -77,7 +77,7 @@ next_version_code() {
     codes+=" $(grep -o 'Result: \[[0-9, ]*\]' <<<"$out" | tr -dc '0-9,' | tr ',' ' ')"
   done
   highest="$(tr ' ' '\n' <<<"$codes" | grep -E '^[0-9]+$' | sort -n | tail -n 1)"
-  [ -n "$highest" ] || { echo "error: could not read the version codes from Play; set WFHUB_VERSION_CODE yourself" >&2; return 1; }
+  [ -n "$highest" ] || { echo "error: could not read the version codes from Play" >&2; return 1; }
   echo $((highest + 1))
 }
 
@@ -101,23 +101,20 @@ publish() {
 
   heading "Android release"
   ok "Signing and Play credentials"
-  if [ -z "${WFHUB_VERSION_CODE:-}" ]; then
-    step "Version code from Google Play" next_version_code
-    WFHUB_VERSION_CODE="$(tail -n 1 "$STEP_LOG")"
-    export WFHUB_VERSION_CODE
-  fi
-  if [[ ! "$WFHUB_VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] ||
-     [ "$WFHUB_VERSION_CODE" -gt 2100000000 ]; then
-    echo "error: WFHUB_VERSION_CODE must be an integer between 1 and 2100000000" >&2
-    return 1
-  fi
-  # Same app version as iOS (MARKETING_VERSION), so Play shows 2.3.1 instead of the 1.0 default of the Gradle file.
-  if [ -z "${WFHUB_VERSION_NAME:-}" ]; then
-    WFHUB_VERSION_NAME="$(sed -nE 's/.*MARKETING_VERSION: "([0-9.]+)".*/\1/p' "$scripts/../../apps/wfhub-ios/project.yml" | head -n 1)"
-  fi
-  [[ "$WFHUB_VERSION_NAME" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "error: set WFHUB_VERSION_NAME like 2.3" >&2; return 1; }
-  export WFHUB_VERSION_NAME
-  note "version $WFHUB_VERSION_NAME ($WFHUB_VERSION_CODE)"
+  # Like iOS: the app version and the build number live in the project (build.gradle.kts), and every release counts the build
+  # number up and writes it back. Play wants a code above every code it has seen on any track, so that is the lower bound
+  # (the GitHub workflow numbers its builds with the run number, which the file does not know).
+  gradle_file=app/build.gradle.kts
+  version="$(sed -nE 's/^[[:space:]]*versionName = "([0-9.]+)".*/\1/p' "$gradle_file" | head -n 1)"
+  current="$(sed -nE 's/^[[:space:]]*versionCode = ([0-9]+).*/\1/p' "$gradle_file" | head -n 1)"
+  [ -n "$version" ] && [ -n "$current" ] || { echo "error: could not read the version from $gradle_file" >&2; return 1; }
+  step "Build number from Google Play" next_version_code
+  play_next="$(tail -n 1 "$STEP_LOG")"
+  next=$((current + 1))
+  if [ "$play_next" -gt "$next" ]; then next="$play_next"; fi
+  if [ "$next" -gt 2100000000 ]; then echo "error: the build number $next is too large for Play" >&2; return 1; fi
+  sed -i '' -E "s/^([[:space:]]*versionCode = )$current/\1$next/" "$gradle_file"
+  ok "Version $version, build number $current → $next"
   release_bundle
   step "Upload to Google Play (alpha)" fastlane supply \
     --package_name com.wfhub.cagatayldzz \
@@ -130,7 +127,7 @@ publish() {
     --skip_upload_changelogs true \
     --skip_upload_images true \
     --skip_upload_screenshots true
-  finish "Android $WFHUB_VERSION_NAME ($WFHUB_VERSION_CODE) uploaded to Google Play"
+  finish "Android $version ($next) uploaded to Google Play"
 }
 
 case "${1:-}" in

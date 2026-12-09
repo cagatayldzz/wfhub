@@ -12,9 +12,9 @@ android {
     applicationId = "com.wfhub.cagatayldzz"
     minSdk = 26
     targetSdk = 36
-    // CI numbers each build with WFHUB_VERSION_CODE (Play needs a higher one for every upload).
-    versionCode = System.getenv("WFHUB_VERSION_CODE")?.toIntOrNull() ?: 3
-    versionName = System.getenv("WFHUB_VERSION_NAME") ?: "1.0"
+    // `bash scripts/app/android.sh publish` counts versionCode up on every release and writes it back here.
+    versionCode = 15
+    versionName = "1.0"
     // The Rust core (libwfhub_core.so) is built by `bash scripts/app/build-core.sh android` into src/main/jniLibs.
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
   }
