@@ -14,6 +14,13 @@ require_xcodegen() {
   fi
 }
 
+project_backup=""
+upload_dir=""
+cleanup_release() {
+  if [ -n "$project_backup" ]; then cp "$project_backup" project.yml; rm -f "$project_backup"; fi
+  if [ -n "$upload_dir" ]; then rm -r "$upload_dir"; fi
+}
+
 build_archive() {
 local archive_path="$1"
 shift
@@ -26,6 +33,9 @@ if [ "${1:-}" = "--no-bump" ]; then
 else
   # The build number counts from 1 for each version (MARKETING_VERSION): the first archive of a new version is build 1,
   # and `BUILD_NUMBER_OF_VERSION` in project.yml remembers which version the number belongs to.
+  # The bump stays only if the whole release passes: a failure or Ctrl+C puts project.yml back (see release).
+  project_backup="$(mktemp "${TMPDIR:-/tmp}/wfhub-project.XXXXXX")"
+  cp project.yml "$project_backup"
   version="$(sed -nE 's/.*MARKETING_VERSION: "([0-9.]+)".*/\1/p' project.yml | head -n 1)"
   counted="$(sed -nE 's/.*BUILD_NUMBER_OF_VERSION: "([0-9.]+)".*/\1/p' project.yml | head -n 1)"
   current="$(grep -E 'CURRENT_PROJECT_VERSION:' project.yml | grep -oE '[0-9]+' | head -1)"
@@ -102,13 +112,13 @@ install() {
 }
 
 release() (
-  local path upload_dir
+  local path
   heading "iOS release"
+  trap cleanup_release EXIT
   path="$(archive_path)"
   build_archive "$path" "$@"
 
   upload_dir="$(mktemp -d "${TMPDIR:-/tmp}/wfhub-testflight.XXXXXX")"
-  trap 'rm -r "$upload_dir"' EXIT
   cat >"$upload_dir/ExportOptions.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -124,6 +134,8 @@ PLIST
     -exportPath "$upload_dir/upload" \
     -exportOptionsPlist "$upload_dir/ExportOptions.plist" \
     -allowProvisioningUpdates
+  rm -f "$project_backup"
+  project_backup=""
   finish "Uploaded to App Store Connect"
   note "The build appears in TestFlight after Apple finishes processing."
 )

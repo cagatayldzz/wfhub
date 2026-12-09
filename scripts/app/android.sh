@@ -113,6 +113,11 @@ publish() {
   next=$((current + 1))
   if [ "$play_next" -gt "$next" ]; then next="$play_next"; fi
   if [ "$next" -gt 2100000000 ]; then echo "error: the build number $next is too large for Play" >&2; return 1; fi
+  # Gradle reads the number from the file, so it is written before the build; if any later step fails or is interrupted,
+  # the file goes back to what it was and the number is only kept once the upload has passed.
+  gradle_backup="$(mktemp "${TMPDIR:-/tmp}/wfhub-gradle-file.XXXXXX")"
+  cp "$gradle_file" "$gradle_backup"
+  trap 'cp "$gradle_backup" "$gradle_file"; rm -f "$gradle_backup"' EXIT
   sed -i '' -E "s/^([[:space:]]*versionCode = )$current/\1$next/" "$gradle_file"
   ok "Version $version, build number $current → $next"
   release_bundle
@@ -127,6 +132,8 @@ publish() {
     --skip_upload_changelogs true \
     --skip_upload_images true \
     --skip_upload_screenshots true
+  trap - EXIT
+  rm -f "$gradle_backup"
   finish "Android $version ($next) uploaded to Google Play"
 }
 

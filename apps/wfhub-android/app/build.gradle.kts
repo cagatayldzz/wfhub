@@ -13,7 +13,7 @@ android {
     minSdk = 26
     targetSdk = 36
     // `bash scripts/app/android.sh publish` counts versionCode up on every release and writes it back here.
-    versionCode = 15
+    versionCode = 16
     versionName = "1.0"
     // The Rust core (libwfhub_core.so) is built by `bash scripts/app/build-core.sh android` into src/main/jniLibs.
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
