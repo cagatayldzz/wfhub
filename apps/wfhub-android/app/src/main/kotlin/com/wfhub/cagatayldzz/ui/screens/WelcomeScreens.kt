@@ -1,6 +1,30 @@
 package com.wfhub.cagatayldzz.ui.screens
 
 import android.app.Activity
+import androidx.compose.material.icons.filled.Casino
+import androidx.compose.material.icons.filled.AcUnit
+import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.NightsStay
+import androidx.compose.material.icons.filled.Air
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.WbTwilight
+import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.filled.Landscape
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.TheaterComedy
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Brush
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.luminance
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -217,18 +241,58 @@ private fun WelcomeChoice(selected: String, choices: List<Choice>, onPick: (Stri
   }
 }
 
+/** The icon of each theme in the picker (iOS uses SF Symbols). */
+private fun themeIcon(id: String): androidx.compose.ui.graphics.vector.ImageVector = when (id) {
+  "tau" -> Icons.Filled.Casino
+  "winter" -> Icons.Filled.AcUnit
+  "newYear" -> Icons.Filled.CardGiftcard
+  "grineer" -> Icons.Filled.LocalFireDepartment
+  "corpus" -> Icons.Filled.Memory
+  "infested" -> Icons.Filled.BugReport
+  "orokin" -> Icons.Filled.AutoAwesome
+  "sentient" -> Icons.Filled.Visibility
+  "void" -> Icons.Filled.NightsStay
+  "duviri" -> Icons.Filled.Air
+  "hex" -> Icons.Filled.Headphones
+  "cetus" -> Icons.Filled.WbTwilight
+  "stalker" -> Icons.Filled.CenterFocusStrong
+  "narmer" -> Icons.Filled.WorkspacePremium
+  "murmur" -> Icons.Filled.Landscape
+  "scaldra" -> Icons.Filled.Shield
+  "techrot" -> Icons.Filled.Tv
+  "anarchs" -> Icons.Filled.Flag
+  "halloween" -> Icons.Filled.TheaterComedy
+  "valentine" -> Icons.Filled.Favorite
+  "ramadan" -> Icons.Filled.Bedtime
+  else -> Icons.Filled.Brush
+}
+
 @Composable
 fun ThemeScreen(nav: NavController) {
   val settings = LocalSettings.current
-  DetailScreen(nav, t("theme")) {
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+  val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+  DetailScreen(nav, "") {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+      Text(t("theme"), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
       for ((group, themes) in colorThemes.groupBy { it.group }) {
-        if (group.isNotEmpty()) Text(t(group), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-        for (theme in themes) {
-          WFCard(onClick = { settings.updateColorTheme(theme.id) }) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-              Text(t(theme.title), color = MaterialTheme.colorScheme.onSurface)
-              RadioButton(selected = settings.colorTheme == theme.id, onClick = null)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          if (group.isNotEmpty()) Text(
+            t(group).uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp),
+          )
+          Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            themes.forEachIndexed { index, theme ->
+              if (index > 0) HorizontalDivider(Modifier.padding(start = 74.dp), color = MaterialTheme.colorScheme.outlineVariant)
+              Row(
+                Modifier.fillMaxWidth().clickable { settings.updateColorTheme(theme.id) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+              ) {
+                Box(Modifier.size(44.dp).clip(CircleShape).background(theme.face), contentAlignment = Alignment.Center) {
+                  Icon(themeIcon(theme.id), null, Modifier.size(22.dp), tint = theme.onFace)
+                }
+                Text(t(theme.title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                if (settings.colorTheme == theme.id) Icon(Icons.Outlined.Check, null, tint = if (dark) theme.dark else theme.light)
+              }
             }
           }
         }

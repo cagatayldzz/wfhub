@@ -3,6 +3,8 @@ package com.wfhub.cagatayldzz.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -226,39 +228,49 @@ fun FeedbackScreen(nav: NavController) {
   val scope = rememberCoroutineScope()
   val valid = feedbackIsValid(title, message)
 
-  DetailScreen(nav, t("feedback")) {
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-      Text(t("feedbackIntro"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-      Text(t("category"), style = MaterialTheme.typography.labelLarge)
-      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        listOf("bug" to "bugReport", "suggestion" to "suggestion", "other" to "other").forEach { (code, key) ->
-          FilterChip(selected = category == code, onClick = { category = code }, label = { Text(t(key)) })
-        }
+  val colors = MaterialTheme.colorScheme
+  val theme = LocalColorTheme.current
+  DetailScreen(nav, "") {
+    Column(Modifier.verticalScroll(rememberScrollState()).imePadding().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+      Text(t("feedback"), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+      Text(t("feedbackIntro"), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        FeedbackLabel(t("category"))
+        SegmentedControl(listOf("bug" to t("bugReport"), "suggestion" to t("suggestion"), "other" to t("other")), category) { category = it }
       }
-      OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(t("title")) }, supportingText = { Text(t("characters3To120")) })
-      OutlinedTextField(message, { message = it }, Modifier.fillMaxWidth(), minLines = 6, label = { Text(t("message")) }, supportingText = { Text(t("characters10To4000")) })
-      error?.let { Text(t(it), color = MaterialTheme.colorScheme.error) }
-      Button(
-        enabled = valid && !sending,
-        modifier = Modifier.fillMaxWidth(),
-        onClick = {
-          sending = true
-          error = null
-          scope.launch {
-            try {
-              val request = feedbackRequest(title, category, message)
-              val status = Http.post(request.url, request.body)
-              feedbackErrorKey(status.toUShort())?.let { error = it } ?: run { sent = true }
-            } catch (e: CancellationException) {
-              throw e
-            } catch (e: Exception) {
-              error = "feedbackSendFailed"
-            } finally {
-              sending = false
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        FeedbackLabel(t("title"))
+        FeedbackField(title, { title = it }, t("feedbackTitlePlaceholder"), singleLine = true)
+        Text(t("characters3To120"), fontSize = 12.sp, color = colors.onSurfaceVariant)
+      }
+      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        FeedbackLabel(t("message"))
+        FeedbackField(message, { message = it }, "", singleLine = false)
+        Text(t("characters10To4000"), fontSize = 12.sp, color = colors.onSurfaceVariant)
+      }
+      error?.let { Text(t(it), style = MaterialTheme.typography.bodyMedium, color = colors.error) }
+      val enabled = valid && !sending
+      Box(
+        Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.55f).clip(RoundedCornerShape(12.dp)).background(theme.face)
+          .clickable(enabled = enabled) {
+            sending = true
+            error = null
+            scope.launch {
+              try {
+                val request = feedbackRequest(title, category, message)
+                val status = Http.post(request.url, request.body)
+                feedbackErrorKey(status.toUShort())?.let { error = it } ?: run { sent = true }
+              } catch (e: CancellationException) {
+                throw e
+              } catch (e: Exception) {
+                error = "feedbackSendFailed"
+              } finally {
+                sending = false
+              }
             }
-          }
-        },
-      ) { Text(t("sendFeedback")) }
+          }.padding(vertical = 16.dp),
+        contentAlignment = Alignment.Center,
+      ) { Text(t("sendFeedback"), style = MaterialTheme.typography.titleMedium, color = theme.onFace) }
     }
   }
   if (sent) {
@@ -268,4 +280,26 @@ fun FeedbackScreen(nav: NavController) {
       title = { Text(t("feedbackThanks")) },
     )
   }
+}
+
+@Composable
+private fun FeedbackLabel(text: String) {
+  Text(text.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** A text box as iOS's feedback form: a rounded filled field without an outline. */
+@Composable
+private fun FeedbackField(value: String, onChange: (String) -> Unit, placeholder: String, singleLine: Boolean) {
+  val colors = MaterialTheme.colorScheme
+  BasicTextField(
+    value = value, onValueChange = onChange, singleLine = singleLine,
+    textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface), cursorBrush = SolidColor(colors.primary),
+    modifier = Modifier.fillMaxWidth(),
+    decorationBox = { inner ->
+      Box(Modifier.fillMaxWidth().then(if (singleLine) Modifier else Modifier.heightIn(min = 160.dp)).clip(RoundedCornerShape(14.dp)).background(colors.surfaceVariant).padding(16.dp)) {
+        if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+        inner()
+      }
+    },
+  )
 }

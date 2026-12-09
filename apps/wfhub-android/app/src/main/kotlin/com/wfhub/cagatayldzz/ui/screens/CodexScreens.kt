@@ -92,7 +92,7 @@ fun CategoryScreen(nav: NavController, category: String) {
     LoadedContent(state) { tiles ->
       val shown = filterTiles(tiles, query)
       LazyVerticalGrid(GridCells.Fixed(2), contentPadding = PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item(span = { GridItemSpan(2) }) { OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text(t("search")) }) }
+        item(span = { GridItemSpan(2) }) { SearchField(query, { query = it }) }
         if (shown.isEmpty()) item(span = { GridItemSpan(2) }) { Text(t("noDataFound"), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(shown) { tile -> ArtworkCard(tile.title, tile.image) { nav.navigate(Routes.item(category, tile.slug)) } }
       }

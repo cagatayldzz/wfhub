@@ -5,6 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccessTime
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -44,7 +47,7 @@ import uniffi.wfhub_core.countdown
 import uniffi.wfhub_core.expiryUnix
 
 @Composable
-fun WFCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: androidx.compose.ui.unit.Dp = 16.dp, content: @Composable () -> Unit) {
+fun WFCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: androidx.compose.ui.unit.Dp = 16.dp, verticalSpacing: androidx.compose.ui.unit.Dp = 6.dp, content: @Composable () -> Unit) {
   val shape = RoundedCornerShape(12.dp)
   Column(
     modifier
@@ -54,7 +57,7 @@ fun WFCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding
       .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f), shape)
       .let { if (onClick != null) it.clickable(onClick = onClick) else it }
       .padding(padding),
-    verticalArrangement = Arrangement.spacedBy(6.dp),
+    verticalArrangement = Arrangement.spacedBy(verticalSpacing),
   ) { content() }
 }
 
@@ -158,4 +161,47 @@ fun SegmentedControl(options: List<Pair<String, String>>, selected: String, modi
       ) { Text(label, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium) }
     }
   }
+}
+
+/** "12:05:03" until `expiry`, ticking every second like iOS's `Text(date, style: .timer)`; nothing when it is over. */
+@Composable
+fun TimerLabel(expiry: String?, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+  val unix = expiry?.let { expiryUnix(it) } ?: return
+  var now by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
+  LaunchedEffect(unix) {
+    while (now < unix) {
+      delay(1_000)
+      now = System.currentTimeMillis() / 1000
+    }
+  }
+  val left = unix - now
+  if (left <= 0) return
+  androidx.compose.foundation.layout.Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.AccessTime, contentDescription = null, tint = color, modifier = Modifier.size(13.dp))
+    Text(String.format(java.util.Locale.ROOT, "%d:%02d:%02d", left / 3600, left / 60 % 60, left % 60), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = color)
+  }
+}
+
+/** The search field of iOS's `.searchable`: a rounded grey field with a magnifier. */
+@Composable
+fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+  val colors = MaterialTheme.colorScheme
+  androidx.compose.foundation.text.BasicTextField(
+    value = value, onValueChange = onChange, singleLine = true,
+    textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+    cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.primary),
+    modifier = modifier.fillMaxWidth(),
+    decorationBox = { inner ->
+      androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(10.dp)).background(if (colors.background.luminance() < 0.5f) Color(0x3D767680) else Color(0x1F767680)).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Search, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Box(Modifier.weight(1f)) {
+          if (value.isEmpty()) Text(t("search"), color = colors.onSurfaceVariant)
+          inner()
+        }
+      }
+    },
+  )
 }
