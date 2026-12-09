@@ -73,7 +73,6 @@ fun SettingsScreen(nav: NavController) {
   val settings = LocalSettings.current
   var name by rememberSaveable { mutableStateOf(settings.tennoName) }
   var platform by rememberSaveable { mutableStateOf(settings.platform) }
-  var saved by remember { mutableStateOf(false) }
   val uri = LocalUriHandler.current
   val focus = LocalFocusManager.current
   val colors = MaterialTheme.colorScheme
@@ -96,7 +95,7 @@ fun SettingsScreen(nav: NavController) {
               Text(nameLabel, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
               BasicTextField(
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = { name = it; settings.saveProfile(it, platform) },
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface, fontWeight = FontWeight.SemiBold),
@@ -107,7 +106,7 @@ fun SettingsScreen(nav: NavController) {
             }
           }
           SettingsDivider()
-          SettingsPicker(Icons.Outlined.SportsEsports, t("platform"), platform, platforms()) { platform = it }
+          SettingsPicker(Icons.Outlined.SportsEsports, t("platform"), platform, platforms()) { platform = it; settings.saveProfile(name, it) }
         }
       }
 
@@ -130,23 +129,6 @@ fun SettingsScreen(nav: NavController) {
       }
     }
 
-    Button(
-      onClick = {
-        settings.saveProfile(name, platform)
-        name = settings.tennoName
-        focus.clearFocus()
-        saved = true
-      },
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp).heightIn(min = 52.dp),
-      shape = RoundedCornerShape(12.dp),
-    ) { Text(t("save"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
-  }
-  if (saved) {
-    AlertDialog(
-      onDismissRequest = { saved = false },
-      confirmButton = { TextButton(onClick = { saved = false }) { Text(t("ok")) } },
-      title = { Text(t("settingsSaved")) },
-    )
   }
 }
 

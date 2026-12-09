@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <color name="wf_background">#121214</color>
+  <color name="wf_background">#FFFFFF</color>
   <color name="wf_gold">#E0C773</color>
   <!-- Edge colour of the app icon artwork, so the adaptive icon mask blends with it. -->
   <color name="ic_launcher_background">#102937</color>

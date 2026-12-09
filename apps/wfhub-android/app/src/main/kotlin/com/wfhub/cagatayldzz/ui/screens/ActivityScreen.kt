@@ -91,7 +91,7 @@ private fun Hero(hero: PageHero) {
     Artwork(hero.image, Modifier.matchParentSize(), ContentScale.Crop)
     Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.5f)))
     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      Text(t("nightwave").uppercase(), fontSize = 26.sp, fontWeight = FontWeight.Black, color = WF.gold)
+      Text(t("nightwave").uppercase(), fontSize = 26.sp, fontWeight = FontWeight.Black, color = themeTitle)
       hero.season?.let { Text(tf("seasonNumber", it), color = Color.White) }
       Countdown(hero.expiry, color = Color.White)
     }

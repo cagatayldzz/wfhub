@@ -9,7 +9,6 @@ struct SettingsView: View {
   @AppStorage(AppTheme.storageKey) private var colorTheme = AppTheme.standard.rawValue
   @State private var name = ""
   @State private var platform = "pc"
-  @State private var saved = false
   @FocusState private var editingName: Bool
 
   private let languages: [(String, String)] = [
@@ -120,22 +119,17 @@ struct SettingsView: View {
             }
           }
         }.tint(.primary).background(Color(uiColor: .secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 14))
-
-        Button {
-          storedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-          storedPlatform = platform
-          editingName = false
-          saved = true
-        } label: {
-          Text(t("save")).font(.headline).foregroundStyle(WFStyle.onGold).frame(maxWidth: .infinity).padding(.vertical, 16)
-            .background(WFStyle.gold).clipShape(RoundedRectangle(cornerRadius: 12))
-        }
       }.padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 32)
     }.scrollDismissesKeyboard(.interactively).navigationBarHidden(true)
       .onAppear {
         name = storedName; platform = storedPlatform
       }
-      .alert(t("settingsSaved"), isPresented: $saved) { Button(t("ok"), role: .cancel) {} }
+      // Changes apply at once, so there is no save button.
+      .onChange(of: name) { _, value in
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        storedName = trimmed.isEmpty ? "Tenno" : trimmed
+      }
+      .onChange(of: platform) { _, value in storedPlatform = value }
   }
 }
 

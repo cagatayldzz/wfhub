@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -65,12 +66,13 @@ fun ScreenTitle(text: String, subtitle: String? = null) {
 
 @Composable
 fun SectionHeader(title: String, subtitle: String, onViewAll: (() -> Unit)? = null) {
-  Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
-    Column(Modifier.weight(1f)) {
+  Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 16.dp), verticalAlignment = Alignment.Bottom) {
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
       Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
       Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (onViewAll != null) Text(t("viewAll"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable(onClick = onViewAll).padding(8.dp))
+    // As on iOS: flush with the right edge, with a 70 x 44 touch target.
+    if (onViewAll != null) Box(Modifier.defaultMinSize(minWidth = 70.dp, minHeight = 44.dp).clickable(onClick = onViewAll), contentAlignment = Alignment.CenterEnd) { Text(t("viewAll"), color = MaterialTheme.colorScheme.primary) }
   }
 }
 
@@ -92,8 +94,8 @@ fun Countdown(expiry: String?, modifier: Modifier = Modifier, color: Color = Col
 fun isFuture(expiry: String?): Boolean = expiry?.let { expiryUnix(it) }?.let { it > System.currentTimeMillis() / 1000 } ?: false
 
 @Composable
-fun Artwork(url: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Fit) {
-  if (url == null) Box(modifier) else AsyncImage(model = url, contentDescription = null, modifier = modifier, contentScale = contentScale)
+fun Artwork(url: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Fit, alignment: Alignment = Alignment.Center) {
+  if (url == null) Box(modifier) else AsyncImage(model = url, contentDescription = null, modifier = modifier, contentScale = contentScale, alignment = alignment)
 }
 
 /** A dark tile with artwork and a title (Codex, categories). */

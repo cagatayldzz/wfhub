@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -62,11 +64,13 @@ fun HomeScreen(nav: NavController) {
       items(home.banners.size) { index -> home.banners[index].let { Banner(it.image, it.title, null, null) { uri.openUri(it.link) } } }
       home.nightwave?.let { nightwave ->
         item {
-          WFCard(onClick = { nav.navigate(Routes.activity("nightwave")) }) {
+          // As on iOS: plain text, no card, with a divider below.
+          Column(Modifier.fillMaxWidth().clickable { nav.navigate(Routes.activity("nightwave")) }.padding(horizontal = 4.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(t("nightwave").uppercase(), fontSize = 26.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
             Text(tf("seasonNumber", nightwave.season ?: 0))
             Countdown(nightwave.expiry)
           }
+          HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
       }
       if (home.events.isNotEmpty()) {
@@ -79,7 +83,7 @@ fun HomeScreen(nav: NavController) {
       }
       home.trader?.let { trader ->
         item {
-          Banner(publicUrl("sections/baro-ki-teer.png"), "Baro Ki'Teer", trader.location, trader.expiry) { nav.navigate(Routes.activity("voidTrader")) }
+          Banner(publicUrl("sections/baro-ki-teer.png"), "Baro Ki'Teer", trader.location, trader.expiry, 140.dp) { nav.navigate(Routes.activity("voidTrader")) }
         }
       }
       if (home.alerts.isNotEmpty()) {
@@ -107,12 +111,12 @@ fun HomeScreen(nav: NavController) {
 }
 
 @Composable
-private fun Banner(image: String?, title: String, subtitle: String?, expiry: String?, onClick: () -> Unit) {
-  Box(Modifier.padding(vertical = 6.dp).fillMaxWidth().height(110.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
-    Artwork(image, Modifier.matchParentSize(), ContentScale.Crop)
+private fun Banner(image: String?, title: String, subtitle: String?, expiry: String?, height: Dp = 110.dp, onClick: () -> Unit) {
+  Box(Modifier.padding(vertical = 6.dp).fillMaxWidth().height(height).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+    Artwork(image, Modifier.matchParentSize(), ContentScale.Crop, Alignment.CenterStart)
     Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.5f)))
     Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-      Text(title.uppercase(), fontSize = 22.sp, fontWeight = FontWeight.Black, color = WF.gold)
+      Text(title.uppercase(), fontSize = 22.sp, fontWeight = FontWeight.Black, color = themeTitle)
       if (!subtitle.isNullOrEmpty()) Text(subtitle, color = Color.White)
       if (expiry != null && expiryUnix(expiry) != null) Countdown(expiry, color = Color.White)
     }
@@ -157,5 +161,12 @@ private fun NewsRow(item: NewsCard, index: Int, open: (String) -> Unit) {
       }
     }
     Text(item.title.uppercase(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    // As on iOS: the date and time under the title, in the app's language ("7 Ara 2026 23:15").
+    item.date?.let { expiryUnix(it) }?.let { seconds ->
+      val locale = java.util.Locale.forLanguageTag(LocalSettings.current.languageCode)
+      val text = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", locale)
+        .format(java.time.Instant.ofEpochSecond(seconds).atZone(java.time.ZoneId.systemDefault()))
+      Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
   }
 }

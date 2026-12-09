@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The look of the app (not the icon). A theme sets the accent colour, the main button, the titles, the tone of the pictures
-/// that come from the server (the activity icons), and a faint layer behind the screens: a glow at the top, drifting
-/// particles (snow, sparks, spores...) and a few soft symbols. Kept in `UserDefaults` under `colorTheme`.
+/// that come from the server (the activity icons), and a faint layer behind the screens: a glow at the top and drifting
+/// particles (snow, sparks, spores...). Kept in `UserDefaults` under `colorTheme`.
 enum AppTheme: String, CaseIterable {
   case standard, tau, winter, newYear
   case grineer, corpus, infested, orokin, sentient, void, duviri, hex, cetus
@@ -107,8 +107,6 @@ enum AppTheme: String, CaseIterable {
     /// The glow at the top of the screen (`nil` for none), as colour and strength in the dark and the light look.
     var glow: (color: UInt32, dark: Double, light: Double)?
     var particles: Particles?
-    /// Soft symbols placed around the screen, in order.
-    var symbols: [String] = []
   }
 
   var look: Look {
@@ -120,8 +118,7 @@ enum AppTheme: String, CaseIterable {
       return Look(
         accentLight: 0xB8302A, accentDark: 0xE85850, face: 0xE85850, onFace: 0x14090A, title: 0xF3D9A8, hue: -45,
         glow: (0x8A2A1E, 0.3, 0.14),
-        particles: Particles(dark: 0xFF9A5A, light: 0xC8602A, rising: true, count: 8, speed: 8...20),
-        symbols: ["🃏", "♠️", "🎲", "♦️", "🃏", "🎰", "♠️", "🎲", "♦️", "🃏", "♠️"])
+        particles: Particles(dark: 0xFF9A5A, light: 0xC8602A, rising: true, count: 8, speed: 8...20))
     case .winter:
       return Look(
         accentLight: 0x2F7DB8, accentDark: 0x7CC4EE, face: 0x7CC4EE, title: 0x7CC4EE, hue: 150,
@@ -129,13 +126,11 @@ enum AppTheme: String, CaseIterable {
     case .newYear:
       return Look(
         accentLight: 0xC48F1E, accentDark: 0xF2C14E, face: 0xD94452, onFace: 0xFFF6E8, title: 0xF2C14E, hue: -45,
-        glow: (0xD94452, 0.16, 0.12), particles: Particles(dark: 0xFFFFFF, light: 0x8CBFE0, count: 18, opacity: 0.6),
-        symbols: ["🎄", "⭐️", "🎅", "🎁", "🦌", "✨", "🔔", "🎄", "⛄️", "🎁", "⭐️"])
+        glow: (0xD94452, 0.16, 0.12), particles: Particles(dark: 0xFFFFFF, light: 0x8CBFE0, count: 18, opacity: 0.6))
     case .grineer:
       return Look(
         accentLight: 0xB4501A, accentDark: 0xE0732B, face: 0xE0732B, title: 0xE8894A, hue: -20,
-        glow: (0xC4501A, 0.2, 0.14), particles: Particles(dark: 0xFFB070, light: 0xE0732B, rising: true, count: 10, speed: 30...60),
-        symbols: ["⚙️", "🔥", "⚙️", "🔧"])
+        glow: (0xC4501A, 0.2, 0.14), particles: Particles(dark: 0xFFB070, light: 0xE0732B, rising: true, count: 10, speed: 30...60))
     case .corpus:
       return Look(
         accentLight: 0x0E8FA8, accentDark: 0x4FD8F0, face: 0x4FD8F0, title: 0x7FE3F5, hue: 140,
@@ -143,8 +138,7 @@ enum AppTheme: String, CaseIterable {
     case .infested:
       return Look(
         accentLight: 0x3D8A22, accentDark: 0x8BD04A, face: 0x8BD04A, title: 0xA6DC6C, hue: 75,
-        glow: (0x8A1F3D, 0.24, 0.14), particles: Particles(dark: 0xA6DC6C, light: 0x5C9A2E, rising: true, count: 10, speed: 12...28),
-        symbols: ["☣️", "🦠", "☣️"])
+        glow: (0x8A1F3D, 0.24, 0.14), particles: Particles(dark: 0xA6DC6C, light: 0x5C9A2E, rising: true, count: 10, speed: 12...28))
     case .orokin:
       return Look(
         accentLight: 0x8C6B1F, accentDark: 0xF0D98A, face: 0xF0D98A, title: 0xF5E2A0, hue: 0,
@@ -166,8 +160,7 @@ enum AppTheme: String, CaseIterable {
       return Look(
         accentLight: 0x2E8A78, accentDark: 0xA8E8E0, face: 0xA8E8E0, title: 0xF8B828, hue: 125,
         glow: (0x8A5A14, 0.24, 0.12),
-        particles: Particles(dark: 0xF8A030, light: 0xC8701A, rising: true, count: 8, speed: 24...50),
-        symbols: ["💾", "📼", "🕹️", "✨", "📼", "💾"])
+        particles: Particles(dark: 0xF8A030, light: 0xC8701A, rising: true, count: 8, speed: 24...50))
     case .cetus:
       return Look(
         accentLight: 0xC0601A, accentDark: 0xFF9B4A, face: 0xFF9B4A, title: 0xFFB070, hue: -23,
@@ -177,58 +170,49 @@ enum AppTheme: String, CaseIterable {
       return Look(
         accentLight: 0x4A5666, accentDark: 0xC4CCD8, face: 0x9AA6B6, title: 0xD8DEE6, hue: 0, saturation: 0.12,
         glow: (0x2E5A44, 0.3, 0.14),
-        particles: Particles(dark: 0x7FD6A0, light: 0x3E8A62, rising: true, count: 6, speed: 8...18),
-        symbols: ["🏹", "🗡️", "💀", "🏹", "🗡️"])
+        particles: Particles(dark: 0x7FD6A0, light: 0x3E8A62, rising: true, count: 6, speed: 8...18))
     case .narmer:
       // Golden veils and red Sentient holograms of Ballas's empire.
       return Look(
         accentLight: 0xA8761A, accentDark: 0xE8B84A, face: 0xD43A3A, onFace: 0xFFF1D6, title: 0xF0C860, hue: 0,
         glow: (0x8A1A20, 0.28, 0.14),
-        particles: Particles(dark: 0xE05050, light: 0xB02828, rising: true, count: 8, speed: 8...20),
-        symbols: ["👁️", "✨", "👁️", "🔻", "✨"])
+        particles: Particles(dark: 0xE05050, light: 0xB02828, rising: true, count: 8, speed: 8...20))
     case .murmur:
       // Calcified stone constructs of the Void's Indifference: ash, sand, megaliths.
       return Look(
         accentLight: 0x7A6A52, accentDark: 0xCDBFA6, face: 0xB8A890, title: 0xE0D2B4, hue: 0, saturation: 0.3,
         glow: (0x4A3A2A, 0.3, 0.14),
-        particles: Particles(dark: 0xD8C8A8, light: 0x9A8864, count: 8, speed: 10...22),
-        symbols: ["🗿", "⏳", "🗿", "🪨"])
+        particles: Particles(dark: 0xD8C8A8, light: 0x9A8864, count: 8, speed: 10...22))
     case .scaldra:
       // Höllvanian soldiers in 1999: acid-bright Efervon green, olive and khaki, the sun and the moon.
       return Look(
         accentLight: 0x5E8A12, accentDark: 0xC6FF3A, face: 0xC6FF3A, title: 0xD8D08A, hue: 55,
         glow: (0x3A5A1A, 0.28, 0.14),
-        particles: Particles(dark: 0xC6FF3A, light: 0x7AA81A, rising: true, count: 8, speed: 10...24),
-        symbols: ["☀️", "🌙", "🪖", "☢️", "☀️", "🌙"])
+        particles: Particles(dark: 0xC6FF3A, light: 0x7AA81A, rising: true, count: 8, speed: 10...24))
     case .techrot:
       // Organic decay in retro machinery: rotten flesh pink, CRT cyan, old screens and keyboards.
       return Look(
         accentLight: 0xB03A5A, accentDark: 0xE0708A, face: 0xE0708A, title: 0x8FD8C8, hue: -63,
         glow: (0x6A2A3A, 0.3, 0.14),
-        particles: Particles(dark: 0x8FD8C8, light: 0x3E9A88, rising: true, count: 8, speed: 14...34),
-        symbols: ["📺", "🖥️", "⌨️", "🦠", "📺", "🖥️"])
+        particles: Particles(dark: 0x8FD8C8, light: 0x3E9A88, rising: true, count: 8, speed: 14...34))
     case .anarchs:
       // Dax rebels of Perita: patina teal and brass, flags and smoke of a revolt.
       return Look(
         accentLight: 0x1F8A76, accentDark: 0x42C0A0, face: 0xC8873A, title: 0xE8C88A, hue: 105,
         glow: (0x1E5A4E, 0.3, 0.14),
-        particles: Particles(dark: 0xD8B070, light: 0xA8782A, count: 8, speed: 10...24),
-        symbols: ["🏴", "✊", "⚔️", "🏴", "✊"])
+        particles: Particles(dark: 0xD8B070, light: 0xA8782A, count: 8, speed: 10...24))
     case .halloween:
       return Look(
         accentLight: 0xD9570A, accentDark: 0xFF7A1A, face: 0xFF7A1A, title: 0xFF9A4A, hue: -20,
-        glow: (0x7A2BD0, 0.24, 0.12),
-        symbols: ["🎃", "🦇", "🕸️", "👻", "🦇", "🎃", "🕯️", "🕸️", "🦇", "👻", "🎃"])
+        glow: (0x7A2BD0, 0.24, 0.12))
     case .valentine:
       return Look(
         accentLight: 0xC2185B, accentDark: 0xFF6FA5, face: 0xFF6FA5, title: 0xFF9CC0, hue: -68,
-        glow: (0xFF4F8B, 0.2, 0.14), particles: Particles(dark: 0xFF9CC0, light: 0xE0507F, rising: true, count: 8, speed: 14...30),
-        symbols: ["💖", "💘", "🌹", "💌", "💖", "💘", "🌹", "💖", "💌", "💘", "💖"])
+        glow: (0xFF4F8B, 0.2, 0.14), particles: Particles(dark: 0xFF9CC0, light: 0xE0507F, rising: true, count: 8, speed: 14...30))
     case .ramadan:
       return Look(
         accentLight: 0x1F7A4D, accentDark: 0x4FD08F, face: 0x4FD08F, title: 0xF2C14E, hue: 92,
-        glow: (0x1F7A4D, 0.26, 0.14), particles: Particles(dark: 0xF2C14E, light: 0xC9A23A, rising: true, count: 7, speed: 8...20),
-        symbols: ["🌙", "⭐️", "🏮", "🕌", "✨", "🌙", "🏮", "⭐️", "✨", "🕌", "⭐️"])
+        glow: (0x1F7A4D, 0.26, 0.14), particles: Particles(dark: 0xF2C14E, light: 0xC9A23A, rising: true, count: 7, speed: 8...20))
     }
   }
 
@@ -246,36 +230,19 @@ struct ThemeOverlay: View {
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  /// Where the symbols go (as fractions of the screen), how big and how much they lean.
-  private static let places: [(x: Double, y: Double, size: CGFloat, angle: Double)] = [
-    (0.14, 0.25, 54, -8), (0.50, 0.07, 30, 10), (0.86, 0.25, 56, 8), (0.08, 0.40, 40, -12), (0.92, 0.42, 52, 6),
-    (0.50, 0.30, 26, 0), (0.10, 0.68, 34, 14), (0.88, 0.70, 58, 6), (0.18, 0.90, 50, -6), (0.62, 0.92, 38, 10),
-    (0.80, 0.55, 24, -10)
-  ]
-
   var body: some View {
     let look = theme.look
     let dark = colorScheme == .dark
-    if look.glow != nil || look.particles != nil || !look.symbols.isEmpty {
-      GeometryReader { geometry in
-        ZStack {
+    if look.glow != nil || look.particles != nil {
+      ZStack {
           if let glow = look.glow {
             LinearGradient(colors: [Color(hex: glow.color).opacity(dark ? glow.dark : glow.light), .clear], startPoint: .top, endPoint: .bottom)
               .frame(height: 280)
               .frame(maxHeight: .infinity, alignment: .top)
           }
-          ForEach(Array(look.symbols.enumerated()), id: \.offset) { index, symbol in
-            let place = Self.places[index % Self.places.count]
-            Text(symbol)
-              .font(.system(size: place.size))
-              .rotationEffect(.degrees(place.angle))
-              .opacity(dark ? 0.16 : 0.2)
-              .position(x: place.x * geometry.size.width, y: place.y * geometry.size.height)
-          }
           if let particles = look.particles, !reduceMotion, !ProcessInfo.processInfo.isLowPowerModeEnabled {
             ParticleField(particles: particles, dark: dark).opacity(particles.opacity)
           }
-        }
       }
       .ignoresSafeArea()
       .allowsHitTesting(false)
