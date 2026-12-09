@@ -38,6 +38,10 @@ import com.wfhub.cagatayldzz.ui.screens.HomeScreen
 import com.wfhub.cagatayldzz.ui.screens.ItemScreen
 import com.wfhub.cagatayldzz.ui.screens.MarketScreen
 import com.wfhub.cagatayldzz.ui.screens.SettingsScreen
+import com.wfhub.cagatayldzz.ui.screens.MasteryScreen
+import com.wfhub.cagatayldzz.ui.screens.MasteryCategoryScreen
+import com.wfhub.cagatayldzz.ui.screens.OnboardingScreen
+import com.wfhub.cagatayldzz.ui.screens.ThemeScreen
 
 private class Tab(val route: String, val titleKey: String, val icon: ImageVector)
 
@@ -59,6 +63,10 @@ object Routes {
 @Composable
 fun WFHubApp(settings: Settings) {
   WFHubTheme(settings) {
+    if (!settings.onboarded) {
+      OnboardingScreen(settings)
+      return@WFHubTheme
+    }
     val nav = rememberNavController()
     val route by nav.currentBackStackEntryAsState()
     val current = route?.destination?.route
@@ -78,6 +86,7 @@ fun WFHubApp(settings: Settings) {
           }
         }
       },
+      containerColor = androidx.compose.ui.graphics.Color.Transparent,
     ) { padding -> AppNavHost(nav, padding) }
   }
 }
@@ -102,6 +111,11 @@ private fun AppNavHost(nav: NavHostController, padding: PaddingValues) {
     composable("catalogue") { CatalogueScreen(nav) }
     composable("cycles") { CyclesScreen(nav) }
     composable("feedback") { FeedbackScreen(nav) }
+    composable("themes") { ThemeScreen(nav) }
+    composable("mastery") { MasteryScreen(nav) }
+    composable("mastery/{category}", listOf(navArgument("category") { type = text })) {
+      MasteryCategoryScreen(nav, it.arguments?.getString("category").orEmpty())
+    }
     composable("activity/{endpoint}", listOf(navArgument("endpoint") { type = text })) {
       ActivityScreen(nav, it.arguments?.getString("endpoint").orEmpty())
     }

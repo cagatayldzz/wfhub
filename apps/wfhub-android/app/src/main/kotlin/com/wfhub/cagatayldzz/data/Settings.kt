@@ -21,6 +21,34 @@ class Settings(context: Context) {
   /** `system`, `light` or `dark`. */
   var theme by mutableStateOf(prefs.getString("appTheme", "system") ?: "system")
     private set
+  var colorTheme by mutableStateOf(prefs.getString("colorTheme", "standard") ?: "standard")
+    private set
+  var onboarded by mutableStateOf(prefs.getBoolean("onboarded", false))
+    private set
+  var masteryMarks by mutableStateOf(prefs.getStringSet("masteryMarks", emptySet()).orEmpty().toSet())
+    private set
+
+  fun finishOnboarding(name: String, platform: String) {
+    saveProfile(name, platform)
+    onboarded = true
+    prefs.edit().putBoolean("onboarded", true).apply()
+  }
+
+  fun updateColorTheme(value: String) {
+    colorTheme = value
+    prefs.edit().putString("colorTheme", value).apply()
+  }
+
+  fun toggleMastery(id: String) {
+    masteryMarks = if (id in masteryMarks) masteryMarks - id else masteryMarks + id
+    prefs.edit().putStringSet("masteryMarks", masteryMarks).apply()
+  }
+
+  fun cachedMastery(category: String): String? = prefs.getString("mastery.catalogue.$category", null)
+
+  fun cacheMastery(category: String, catalogue: String) {
+    prefs.edit().putString("mastery.catalogue.$category", catalogue).apply()
+  }
 
   /** The language the texts are shown in: the choice, or the first supported language of the device. */
   val languageCode: String

@@ -47,11 +47,14 @@ import uniffi.wfhub_core.itemUrl
 import uniffi.wfhub_core.parseCategory
 import uniffi.wfhub_core.parseItem
 
-/** The Codex tab. (The Mastery Rank checklist of the iOS app is not part of the Android app yet.) */
 @Composable
 fun CodexScreen(nav: NavController) {
   Column(Modifier.padding(16.dp)) {
     ScreenTitle(t("codex"))
+    WFCard(onClick = { nav.navigate("mastery") }) {
+      Text(t("masteryRankChecklist"), fontWeight = FontWeight.Bold)
+      Text(t("warframes"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     WFCard(onClick = { nav.navigate("catalogue") }) {
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))

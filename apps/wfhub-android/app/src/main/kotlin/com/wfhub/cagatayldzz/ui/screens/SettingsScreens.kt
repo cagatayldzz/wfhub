@@ -65,6 +65,7 @@ fun SettingsScreen(nav: NavController) {
     Picker(t("language"), languageChoices.firstOrNull { it.code == settings.language }?.title ?: "English", languageChoices) { settings.updateLanguage(it) }
     val themeChoices = listOf(Choice("system", t("system")), Choice("light", t("light")), Choice("dark", t("dark")))
     Picker(t("appearance"), themeChoices.firstOrNull { it.code == settings.theme }?.title ?: t("system"), themeChoices) { settings.updateTheme(it) }
+    LinkRow(t("theme")) { nav.navigate("themes") }
 
     HorizontalDivider()
     LinkRow(t("feedback")) { nav.navigate("feedback") }
@@ -82,7 +83,7 @@ private fun LinkRow(title: String, onClick: () -> Unit) {
 
 /** A labelled value that opens a menu of choices. */
 @Composable
-private fun Picker(label: String, value: String, choices: List<Choice>, onPick: (String) -> Unit) {
+internal fun Picker(label: String, value: String, choices: List<Choice>, onPick: (String) -> Unit) {
   var open by remember { mutableStateOf(false) }
   Column {
     Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
