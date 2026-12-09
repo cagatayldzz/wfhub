@@ -1,5 +1,10 @@
 package com.wfhub.cagatayldzz.ui.screens
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -69,25 +74,35 @@ fun MasteryScreen(nav: NavController) {
   val updated = load(Unit) { JSONObject(Http.get("$MASTERY_URL/updated.json")).text("updatedAt") }
   DetailScreen(nav, t("masteryRankChecklist")) {
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-      updated.value?.let { date -> item { Text("${t("checklistUpdated")}  $date") } }
+      updated.value?.let { date ->
+        item {
+          Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+            Text(t("checklistUpdated"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            Text(date, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+          }
+        }
+      }
       items(masteryCategories.keys.toList(), key = { it }) { category ->
         val marks = settings.masteryMarks
         val state = load(category) { fetchMastery(category, settings) }
-        WFCard(onClick = { nav.navigate("mastery/$category") }) {
-          Text(td(masteryCategories.getValue(category)), fontWeight = FontWeight.Bold)
+        WFCard(onClick = { nav.navigate("mastery/$category") }, verticalSpacing = 12.dp) {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(td(masteryCategories.getValue(category)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+          }
           state.value?.let { entries ->
             val completed = entries.filter { it.id in marks }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-              Text("${completed.size} / ${entries.size}")
-              Text(tf("masteryPoints", completed.sumOf { it.points }))
+              Text("${completed.size} / ${entries.size}", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+              Text(tf("masteryPoints", completed.sumOf { it.points }), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
             }
             if (entries.isNotEmpty()) LinearProgressIndicator(
-              progress = { completed.size.toFloat() / entries.size }, modifier = Modifier.fillMaxWidth(),
+              progress = { completed.size.toFloat() / entries.size }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary,
             )
           } ?: if (state.loading) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
+            LinearProgressIndicator(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
           } else {
-            Text(t("unableToLoad"))
+            Text(t("unableToLoad"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
           }
         }
       }
@@ -110,31 +125,34 @@ fun MasteryCategoryScreen(nav: NavController, category: String) {
       }
       val grouped = matching.groupBy { it.group }
       val totals = entries.groupBy { it.group }
-      LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item {
-          OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(t("search")) })
-          LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(listOf("all", "remaining", "completed").withIndex().toList()) { (index, key) ->
-              FilterChip(selected = index == filter, onClick = { filter = index }, label = { Text(t(key)) })
-            }
-          }
-        }
-        if (matching.isEmpty()) item { Text(t("noItemsFound")) }
+      LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item { SearchField(query, { query = it }) }
+        item { SegmentedControl(listOf("all", "remaining", "completed").withIndex().map { (i, key) -> i.toString() to t(key) }, filter.toString()) { filter = it.toInt() } }
+        if (matching.isEmpty()) item { Text(t("noItemsFound"), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         for (group in grouped.keys.filterNotNull() + listOf(null)) {
           val rows = grouped[group] ?: continue
           if (group != null) {
             val all = totals.getValue(group)
-            item { Text("${td(group)}  ${all.count { it.id in marks }} / ${all.size}", fontWeight = FontWeight.Bold) }
+            item {
+              Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                Text(td(group), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text("${all.count { it.id in marks }} / ${all.size}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+              }
+            }
           }
           items(rows, key = { it.id }) { entry ->
-            WFCard(onClick = { settings.toggleMastery(entry.id) }) {
+            val done = entry.id in marks
+            WFCard(onClick = { settings.toggleMastery(entry.id) }, padding = 12.dp) {
               Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 entry.image?.let { Artwork(it, Modifier.size(52.dp)) }
-                Column(Modifier.weight(1f)) {
-                  Text(entry.name, fontWeight = FontWeight.Bold)
-                  Text(entry.level?.let { tf("rankAndMastery", it, entry.points) } ?: tf("masteryPoints", entry.points))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                  Text(entry.name, style = MaterialTheme.typography.titleMedium)
+                  Text(entry.level?.let { tf("rankAndMastery", it, entry.points) } ?: tf("masteryPoints", entry.points), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Checkbox(checked = entry.id in marks, onCheckedChange = null)
+                Icon(
+                  if (done) Icons.Filled.CheckCircle else Icons.Outlined.RadioButtonUnchecked, null, Modifier.size(28.dp),
+                  tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
               }
             }
           }

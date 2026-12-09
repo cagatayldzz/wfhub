@@ -71,8 +71,8 @@ import uniffi.wfhub_core.Choice
 import uniffi.wfhub_core.languages
 import uniffi.wfhub_core.platforms
 
-private val WelcomeGold = Color(0xFFE0C773)
-private val WelcomeSurface = Color(0xFF1C1C1E)
+private val WelcomeGold: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val WelcomeSurface: Color @Composable get() = MaterialTheme.colorScheme.surfaceVariant
 
 @Composable
 fun OnboardingScreen(settings: Settings, onComplete: () -> Unit) {
@@ -81,27 +81,17 @@ fun OnboardingScreen(settings: Settings, onComplete: () -> Unit) {
   val focus = LocalFocusManager.current
   var name by rememberSaveable { mutableStateOf(settings.tennoName.takeUnless { it == "Tenno" }.orEmpty()) }
   var platform by rememberSaveable { mutableStateOf(settings.platform) }
-  val view = LocalView.current
-  DisposableEffect(view) {
-    val controller = (view.context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
-    val previousStatus = controller?.isAppearanceLightStatusBars
-    val previousNavigation = controller?.isAppearanceLightNavigationBars
-    controller?.isAppearanceLightStatusBars = false
-    controller?.isAppearanceLightNavigationBars = false
-    onDispose {
-      if (previousStatus != null) controller.isAppearanceLightStatusBars = previousStatus
-      if (previousNavigation != null) controller.isAppearanceLightNavigationBars = previousNavigation
-    }
-  }
   BackHandler(pager.currentPage > 0) {
     focus.clearFocus()
     scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
   }
 
-  MaterialTheme(colorScheme = darkColorScheme(
-    primary = WelcomeGold, onPrimary = Color.Black, background = Color.Black, surface = WelcomeSurface,
-  )) {
-    Surface(Modifier.fillMaxSize(), color = Color.Black, contentColor = Color.White) {
+  // Always the default look, whatever theme was saved (as iOS).
+  val standard = colorThemes.first()
+  val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+  val accent = if (dark) standard.dark else standard.light
+  MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = accent, onPrimary = if (dark) Color.Black else Color.White), typography = MaterialTheme.typography) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
       Column(
         Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -172,7 +162,7 @@ fun OnboardingScreen(settings: Settings, onComplete: () -> Unit) {
                         focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
                       ),
                     )
-                    HorizontalDivider(Modifier.padding(start = 48.dp), color = Color.White.copy(alpha = 0.12f))
+                    HorizontalDivider(Modifier.padding(start = 48.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     val choices = platforms()
                     WelcomeChoice(platform, choices, { platform = it }) { open ->
                       Row(
@@ -196,7 +186,7 @@ fun OnboardingScreen(settings: Settings, onComplete: () -> Unit) {
             val selected = step == pager.currentPage
             Box(
               Modifier.size(width = if (selected) 22.dp else 8.dp, height = 8.dp)
-                .background(if (selected) WelcomeGold else Color(0xFF343437), CircleShape),
+                .background(if (selected) WelcomeGold else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f), CircleShape),
             )
           }
         }
@@ -212,7 +202,7 @@ fun OnboardingScreen(settings: Settings, onComplete: () -> Unit) {
           },
           modifier = Modifier.padding(horizontal = 32.dp).widthIn(max = 280.dp).fillMaxWidth().heightIn(min = 52.dp),
           shape = RoundedCornerShape(12.dp),
-          colors = ButtonDefaults.buttonColors(containerColor = WelcomeGold, contentColor = Color.Black),
+          colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
         ) { Text(t(if (pager.currentPage == 2) "onboardingStart" else "onboardingNext"), fontWeight = FontWeight.SemiBold) }
       }
     }

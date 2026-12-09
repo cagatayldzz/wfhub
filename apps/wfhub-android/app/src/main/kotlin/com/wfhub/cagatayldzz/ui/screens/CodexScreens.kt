@@ -116,26 +116,26 @@ private fun ItemView(item: CodexItem) {
       }
     }
     item.description?.let { description ->
-      item { WFCard { Text(t("description"), fontWeight = FontWeight.Bold); Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+      item { WFCard { Text(t("description"), style = MaterialTheme.typography.titleMedium); Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
     }
-    if (item.stats.isNotEmpty()) item { WFCard { Text(t("information"), fontWeight = FontWeight.Bold); item.stats.forEach { Line(it) } } }
+    if (item.stats.isNotEmpty()) item { WFCard { Text(t("information"), style = MaterialTheme.typography.titleMedium); item.stats.forEach { Line(it) } } }
     if (item.abilities.isNotEmpty()) {
       item {
         WFCard {
-          Text(t("abilities"), fontWeight = FontWeight.Bold)
+          Text(t("abilities"), style = MaterialTheme.typography.titleMedium)
           item.abilities.forEach { ability ->
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
               Artwork(ability.image, Modifier.size(48.dp).clip(RoundedCornerShape(7.dp)).background(WF.artwork))
-              Column {
-                Text(ability.name, fontWeight = FontWeight.Bold)
-                ability.description?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+              Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(ability.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                ability.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
               }
             }
           }
         }
       }
     }
-    if (item.damage.isNotEmpty()) item { WFCard { Text(t("damage"), fontWeight = FontWeight.Bold); item.damage.forEach { Line(it) } } }
+    if (item.damage.isNotEmpty()) item { WFCard { Text(t("damage"), style = MaterialTheme.typography.titleMedium); item.damage.forEach { Line(it) } } }
   }
 }
 
@@ -143,7 +143,7 @@ private fun ItemView(item: CodexItem) {
 @Composable
 private fun Line(line: DetailLine) {
   Row(Modifier.fillMaxWidth().padding(start = (line.depth.toInt() * 12).dp)) {
-    Text(td(line.label), fontWeight = if (line.value == null) FontWeight.Bold else FontWeight.Normal, color = if (line.value == null) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-    line.value?.let { Text(it, fontWeight = FontWeight.SemiBold) }
+    Text(td(line.label), style = MaterialTheme.typography.bodyMedium, fontWeight = if (line.value == null) FontWeight.Bold else FontWeight.Normal, color = if (line.value == null) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+    line.value?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) }
   }
 }
