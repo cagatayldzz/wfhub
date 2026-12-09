@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
@@ -126,6 +127,12 @@ fun SettingsScreen(nav: NavController) {
         SettingsRow(Icons.Outlined.ChatBubbleOutline, t("feedback")) { nav.navigate("feedback") }
         SettingsDivider()
         SettingsRow(Icons.Outlined.PrivacyTip, t("privacyPolicy")) { uri.openUri("$SITE/legal/privacy-policy") }
+        // Shown only where the consent form says people may change their ad choices (as on iOS).
+        if (com.wfhub.cagatayldzz.ads.Ads.privacyOptionsRequired) {
+          val activity = LocalContext.current as? android.app.Activity
+          SettingsDivider()
+          SettingsRow(Icons.Outlined.PrivacyTip, t("privacyOptions")) { activity?.let(com.wfhub.cagatayldzz.ads.Ads::showPrivacyOptions) }
+        }
       }
     }
 

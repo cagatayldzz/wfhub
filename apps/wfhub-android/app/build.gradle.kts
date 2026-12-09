@@ -32,7 +32,17 @@ android {
   }
 
   buildTypes {
+    // Debug builds always use Google's test ads. Release builds read the real AdMob IDs of the Android app from the
+    // environment (CI secrets); without them they fall back to the test IDs, so no real ad unit is ever used by mistake.
+    val testAppId = "ca-app-pub-3940256099942544~3347511713"
+    val testBanner = "ca-app-pub-3940256099942544/9214589741"
+    debug {
+      manifestPlaceholders["admobAppId"] = testAppId
+      buildConfigField("String", "ADMOB_BANNER_ID", "\"$testBanner\"")
+    }
     release {
+      manifestPlaceholders["admobAppId"] = System.getenv("WFHUB_ADMOB_APP_ID") ?: testAppId
+      buildConfigField("String", "ADMOB_BANNER_ID", "\"${System.getenv("WFHUB_ADMOB_BANNER_ID") ?: testBanner}\"")
       signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
       isMinifyEnabled = true
       isShrinkResources = true
@@ -44,7 +54,10 @@ android {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
   }
-  buildFeatures { compose = true }
+  buildFeatures {
+    compose = true
+    buildConfig = true
+  }
 
   sourceSets {
     // UniFFI's Kotlin bindings of the Rust core (made by scripts/app/build-core.sh).
@@ -72,6 +85,8 @@ dependencies {
   implementation("io.coil-kt.coil3:coil-compose:3.3.0")
   implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
   // UniFFI's Kotlin bindings talk to the Rust library through JNA.
+  implementation("com.google.android.gms:play-services-ads:24.7.0")
+  implementation("com.google.android.ump:user-messaging-platform:3.2.0")
   implementation("net.java.dev.jna:jna:5.19.1@aar")
 
   debugImplementation("androidx.compose.ui:ui-tooling")

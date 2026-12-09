@@ -15,6 +15,7 @@ class MainActivity : ComponentActivity() {
     val settings = Settings(applicationContext)
     val previewOnboarding = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
       intent.getBooleanExtra("onboarding", false)
+    com.wfhub.cagatayldzz.ads.Ads.prepare(this)
     setContent { WFHubApp(settings, previewOnboarding) }
   }
 }

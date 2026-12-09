@@ -77,6 +77,9 @@ fun HomeScreen(nav: NavController) {
         item { SectionHeader(t("events"), t("latestEvents")) { nav.navigate(Routes.activity("events")) } }
         items(home.events.size) { EventRow(home.events[it]) }
       }
+      if (com.wfhub.cagatayldzz.ads.Ads.ready) {
+        item { com.wfhub.cagatayldzz.ads.HomeAdBanner(Modifier.padding(top = 24.dp, bottom = 8.dp)) }
+      }
       if (home.news.isNotEmpty()) {
         item { SectionHeader(t("news"), t("latestNews")) { nav.navigate(Routes.activity("news")) } }
         items(home.news.size) { NewsRow(home.news[it], it + 1) { link -> uri.openUri(link) } }
@@ -116,7 +119,7 @@ private fun Banner(image: String?, title: String, subtitle: String?, expiry: Str
     Artwork(image, Modifier.matchParentSize(), ContentScale.Crop, Alignment.CenterStart)
     Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.5f)))
     Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-      Text(title.uppercase(), fontSize = 22.sp, fontWeight = FontWeight.Black, color = themeTitle)
+      Text(title.uppercase(), fontSize = 22.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
       if (!subtitle.isNullOrEmpty()) Text(subtitle, color = Color.White)
       if (expiry != null && expiryUnix(expiry) != null) Countdown(expiry, color = Color.White)
     }

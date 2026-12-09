@@ -2,6 +2,10 @@ package com.wfhub.cagatayldzz.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -49,20 +53,24 @@ import uniffi.wfhub_core.parseItem
 
 @Composable
 fun CodexScreen(nav: NavController) {
-  Column(Modifier.padding(16.dp)) {
+  Column(Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
     ScreenTitle(t("codex"))
-    WFCard(onClick = { nav.navigate("mastery") }) {
-      Text(t("masteryRankChecklist"), fontWeight = FontWeight.Bold)
-      Text(t("warframes"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    WFCard(onClick = { nav.navigate("catalogue") }) {
-      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
-        Column {
-          Text(t("codexCatalogue"), fontWeight = FontWeight.Bold)
-          Text(t("browseCategories"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    CodexMenuCard(Icons.Outlined.Checklist, t("masteryRankChecklist"), t("warframes")) { nav.navigate("mastery") }
+    CodexMenuCard(Icons.Outlined.Book, t("codexCatalogue"), t("browseCategories")) { nav.navigate("catalogue") }
+  }
+}
+
+/** A row of the Codex menu, as iOS's `CodexMenuCard`: icon, title and subtitle, chevron. */
+@Composable
+private fun CodexMenuCard(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+  WFCard(onClick = onClick) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+      Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
+      Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
     }
   }
 }

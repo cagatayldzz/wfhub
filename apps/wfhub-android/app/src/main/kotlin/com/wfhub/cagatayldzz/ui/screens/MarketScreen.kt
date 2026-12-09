@@ -13,9 +13,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Diamond
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,13 +51,9 @@ fun MarketScreen() {
     book.rows(orders)
   }
   val uri = LocalUriHandler.current
-  Column(Modifier.padding(horizontal = 16.dp)) {
+  Column(Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp)) {
     ScreenTitle(t("market"))
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-      listOf("sell", "buy").forEachIndexed { index, kind ->
-        SegmentedButton(selected = type == kind, onClick = { type = kind }, shape = SegmentedButtonDefaults.itemShape(index, 2)) { Text(t(kind)) }
-      }
-    }
+    SegmentedControl(listOf("sell", "buy").map { it to t(it) }, type, Modifier.padding(vertical = 8.dp)) { type = it }
     LoadedContent(state) { rows ->
       LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items(if (type == "sell") rows.sell else rows.buy) { row -> OrderCard(row) { link -> uri.openUri(link) } }
@@ -67,17 +64,23 @@ fun MarketScreen() {
 
 @Composable
 private fun OrderCard(row: OrderRow, open: (String) -> Unit) {
-  WFCard(onClick = row.link?.let { link -> { open(link) } }) {
+  WFCard(onClick = row.link?.let { link -> { open(link) } }, padding = 12.dp) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
       Artwork(row.icon, Modifier.size(76.dp).clip(RoundedCornerShape(10.dp)).background(WF.artwork).padding(8.dp))
-      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(row.name, fontWeight = FontWeight.Bold, maxLines = 2)
-        Text(row.user, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text(row.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+          Icon(Icons.Outlined.AccountCircle, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+          Text(row.user, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
         Text("×${row.quantity}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
-      Column(horizontalAlignment = Alignment.End) {
-        Text("${row.platinum}", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-        Text(t("platinum"), fontSize = 9.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+      Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+          Icon(Icons.Filled.Diamond, contentDescription = null, modifier = Modifier.size(11.dp), tint = MaterialTheme.colorScheme.primary)
+          Text("${row.platinum}", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        }
+        Text(t("platinum"), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
       }
     }
   }

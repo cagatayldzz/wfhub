@@ -18,7 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import com.wfhub.cagatayldzz.data.Settings
@@ -38,6 +41,17 @@ internal class Glow(val color: Color, val dark: Float, val light: Float)
 internal data class ColorTheme(
   val id: String, val title: String, val group: String, val light: Color, val dark: Color,
   val face: Color, val onFace: Color, val titleColor: Color, val glow: Glow?,
+) {
+  /** How far the hue of the gold pictures from the server is turned (degrees) and how much colour they keep, as iOS's `Look.hue` and `saturation`. */
+  val hue: Float get() = pictureTone[id]?.first ?: 0f
+  val saturation: Float get() = pictureTone[id]?.second ?: 1f
+}
+
+private val pictureTone = mapOf(
+  "tau" to (-45f to 1f), "winter" to (150f to 1f), "newYear" to (-45f to 1f), "grineer" to (-20f to 1f), "corpus" to (140f to 1f),
+  "infested" to (75f to 1f), "sentient" to (-140f to 1f), "void" to (-150f to 1f), "duviri" to (0f to 0.6f), "hex" to (125f to 1f),
+  "cetus" to (-23f to 1f), "stalker" to (0f to 0.12f), "murmur" to (0f to 0.3f), "scaldra" to (55f to 1f), "techrot" to (-63f to 1f),
+  "anarchs" to (105f to 1f), "halloween" to (-20f to 1f), "valentine" to (-68f to 1f), "ramadan" to (92f to 1f),
 )
 
 internal val colorThemes = listOf(
@@ -67,8 +81,26 @@ internal val colorThemes = listOf(
 
 internal val LocalColorTheme = compositionLocalOf { colorThemes.first() }
 
-/** The colour of big headings (banners) in the chosen theme. */
-val themeTitle: Color @Composable get() = LocalColorTheme.current.titleColor
+/** The colour filter that tints the gold pictures of the server for the chosen theme (iOS: `hueRotation` and `saturation`); `null` when nothing changes. */
+@Composable
+fun themePictureFilter(): ColorFilter? {
+  val theme = LocalColorTheme.current
+  return remember(theme.id) {
+    if (theme.hue == 0f && theme.saturation == 1f) return@remember null
+    val radians = Math.toRadians(theme.hue.toDouble())
+    val c = Math.cos(radians).toFloat()
+    val n = Math.sin(radians).toFloat()
+    val hue = ColorMatrix(floatArrayOf(
+      0.213f + 0.787f * c - 0.213f * n, 0.715f - 0.715f * c - 0.715f * n, 0.072f - 0.072f * c + 0.928f * n, 0f, 0f,
+      0.213f - 0.213f * c + 0.143f * n, 0.715f + 0.285f * c + 0.140f * n, 0.072f - 0.072f * c - 0.283f * n, 0f, 0f,
+      0.213f - 0.213f * c - 0.787f * n, 0.715f - 0.715f * c + 0.715f * n, 0.072f + 0.928f * c + 0.072f * n, 0f, 0f,
+      0f, 0f, 0f, 1f, 0f,
+    ))
+    hue.timesAssign(ColorMatrix().apply { setToSaturation(theme.saturation) })
+    ColorFilter.colorMatrix(hue)
+  }
+}
+
 
 // iOS system colours: systemBackground, secondarySystemBackground, label, secondaryLabel and separator.
 private val Dark = darkColorScheme(

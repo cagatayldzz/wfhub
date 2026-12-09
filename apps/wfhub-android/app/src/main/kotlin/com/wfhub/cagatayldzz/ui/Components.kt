@@ -29,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -42,7 +44,7 @@ import uniffi.wfhub_core.countdown
 import uniffi.wfhub_core.expiryUnix
 
 @Composable
-fun WFCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+fun WFCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: androidx.compose.ui.unit.Dp = 16.dp, content: @Composable () -> Unit) {
   val shape = RoundedCornerShape(12.dp)
   Column(
     modifier
@@ -51,14 +53,14 @@ fun WFCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content
       .background(MaterialTheme.colorScheme.surfaceVariant)
       .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f), shape)
       .let { if (onClick != null) it.clickable(onClick = onClick) else it }
-      .padding(16.dp),
+      .padding(padding),
     verticalArrangement = Arrangement.spacedBy(6.dp),
   ) { content() }
 }
 
 @Composable
 fun ScreenTitle(text: String, subtitle: String? = null) {
-  Column(Modifier.padding(bottom = 12.dp)) {
+  Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Text(text, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
     if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
   }
@@ -94,8 +96,8 @@ fun Countdown(expiry: String?, modifier: Modifier = Modifier, color: Color = Col
 fun isFuture(expiry: String?): Boolean = expiry?.let { expiryUnix(it) }?.let { it > System.currentTimeMillis() / 1000 } ?: false
 
 @Composable
-fun Artwork(url: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Fit, alignment: Alignment = Alignment.Center) {
-  if (url == null) Box(modifier) else AsyncImage(model = url, contentDescription = null, modifier = modifier, contentScale = contentScale, alignment = alignment)
+fun Artwork(url: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Fit, alignment: Alignment = Alignment.Center, colorFilter: androidx.compose.ui.graphics.ColorFilter? = null) {
+  if (url == null) Box(modifier) else AsyncImage(model = url, contentDescription = null, modifier = modifier, contentScale = contentScale, alignment = alignment, colorFilter = colorFilter)
 }
 
 /** A dark tile with artwork and a title (Codex, categories). */
@@ -135,6 +137,25 @@ fun <T> LoadedContent(state: Loaded<T>, modifier: Modifier = Modifier, content: 
       value != null -> content(value)
       state.error != null -> ErrorView(state.error, state.reload)
       else -> Loading()
+    }
+  }
+}
+
+/** The segmented control of iOS: a grey track with a raised pill under the chosen segment. */
+@Composable
+fun SegmentedControl(options: List<Pair<String, String>>, selected: String, modifier: Modifier = Modifier, onSelect: (String) -> Unit) {
+  val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+  val track = if (dark) Color(0x3D767680) else Color(0x1F767680)
+  val pill = if (dark) Color(0xFF636366) else Color.White
+  Row(modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(track).padding(2.dp)) {
+    options.forEach { (key, label) ->
+      val on = key == selected
+      Box(
+        Modifier.weight(1f).height(32.dp)
+          .then(if (on) Modifier.shadow(2.dp, RoundedCornerShape(7.dp)).background(pill, RoundedCornerShape(7.dp)) else Modifier)
+          .clip(RoundedCornerShape(7.dp)).clickable { onSelect(key) },
+        contentAlignment = Alignment.Center,
+      ) { Text(label, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium) }
     }
   }
 }

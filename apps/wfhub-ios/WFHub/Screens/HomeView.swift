@@ -1,6 +1,6 @@
 import SwiftUI
 
-private var gold: Color { WFStyle.title }
+private var gold: Color { WFStyle.accent }
 
 struct HomeView: View {
   @EnvironmentObject private var ads: AdsManager
