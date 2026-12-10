@@ -1,109 +1,27 @@
 import { Page } from "../components/Shell";
 import { Button, cx, Eyebrow, WRAP } from "../components/ui";
+import { pathFor, useLang, useT } from "../i18n";
 
 const IOS = "https://apps.apple.com/app/id6738619973";
 
-const features = [
-  {
-    img: "activities/sortie.png",
-    title: "Sorties & Archon Hunts",
-    text: "Daily and weekly missions with their modifiers, always current.",
-  },
-  {
-    img: "activities/fissures.png",
-    title: "Void Fissures",
-    text: "Filter by tier and mission type to find the run you want.",
-  },
-  {
-    img: "activities/cycles.png",
-    title: "World cycles",
-    text: "Day and night for every open world, with time left.",
-  },
-  {
-    img: "activities/void-trader.png",
-    title: "Baro Ki'Teer",
-    text: "When he lands, where, and everything he brings.",
-  },
-  {
-    img: "activities/nightwave.png",
-    title: "Nightwave",
-    text: "Every act and its standing, so no rank goes to waste.",
-  },
-  {
-    img: "activities/market.png",
-    title: "Market orders",
-    text: "Latest buy and sell orders for any item, at a glance.",
-  },
+const FEATURE_IMGS = [
+  "activities/sortie.png",
+  "activities/fissures.png",
+  "activities/cycles.png",
+  "activities/void-trader.png",
+  "activities/nightwave.png",
+  "activities/market.png",
 ];
 
-const showcase = [
-  { img: "activities/cycles.png", t: "Cetus", s: "Night in", time: "42m" },
-  {
-    img: "activities/void-trader.png",
-    t: "Baro Ki'Teer",
-    s: "Arrives at Kronia Relay",
-    time: "2d 4h",
-  },
-  {
-    img: "activities/sortie.png",
-    t: "Sortie",
-    s: "3 missions · Corrupted",
-    time: "11h",
-  },
-  {
-    img: "activities/nightwave.png",
-    t: "Nightwave",
-    s: "Act 3 · Week 2",
-    time: "5d",
-  },
+// The showcase: the image, the name and the time stay the same in every language, the line below the name is translated.
+const SHOWCASE = [
+  { img: "activities/cycles.png", t: "Cetus", time: "42m" },
+  { img: "activities/void-trader.png", t: "Baro Ki'Teer", time: "2d 4h" },
+  { img: "activities/sortie.png", t: "Sortie", time: "11h" },
+  { img: "activities/nightwave.png", t: "Nightwave", time: "5d" },
 ];
 
-const steps = [
-  { t: "Open", p: "Live activities load instantly, no account needed." },
-  { t: "Browse", p: "Search the Codex: warframes, weapons, mods and more." },
-  { t: "Price", p: "Check current market orders before you trade." },
-  { t: "Stay ahead", p: "Know what resets next and plan your session." },
-];
-
-const faqs = [
-  [
-    "Is WFHub free?",
-    "Yes. The app is free to use and its code is open source. It shows ads; the privacy policy explains what they involve.",
-  ],
-  [
-    "Which platforms are supported?",
-    "WFHub is available on the App Store for iPhone and iPad.",
-  ],
-  [
-    "Which languages does it support?",
-    "15 languages, including the Codex catalogue.",
-  ],
-  [
-    "Is it affiliated with Digital Extremes?",
-    "No. WFHub is independent and not endorsed by Digital Extremes. Warframe is their trademark.",
-  ],
-  [
-    "Where does the data come from?",
-    "Live world state from the game and the community-maintained WFCD catalogue.",
-  ],
-];
-
-const stats = [
-  ["17+", "live activities"],
-  ["14", "languages"],
-  ["MIT", "open source"],
-  ["0", "accounts needed"],
-];
-
-const principles = [
-  ["Free to use", "Install it and go: there is no account to create."],
-  ["Open code", "A Rust core and a native SwiftUI app. Read it on GitHub."],
-  [
-    "Privacy you can read",
-    "What is collected, and your choices for ads, are in the privacy policy.",
-  ],
-  ["Fast everywhere", "A native app on a Rust core keeps everything snappy."],
-];
+const STAT_VALUES = ["17+", "15", "MIT", "0"];
 
 // What the sections of the page share.
 const SECTION = "py-24 tablet:py-[72px] mobile:py-14";
@@ -115,6 +33,8 @@ const LINK =
   "mt-4 inline-flex gap-1.5 font-medium text-accent-hi hover:underline hover:underline-offset-4";
 
 export default function Home() {
+  const t = useT().home;
+  const { lang } = useLang();
   return (
     <Page
       home
@@ -122,52 +42,54 @@ export default function Home() {
         <a
           className="group text-ink mobile:px-3 mobile:py-2 mobile:text-[13px] block bg-accent px-4 py-[9px] text-center text-[14px] font-medium"
           href={IOS}>
-          WFHub is now live on iOS
+          {t.banner}
           <span className="ml-1.5 opacity-75 group-hover:opacity-100">
-            Download →
+            {t.bannerCta}
           </span>
         </a>
       }>
       <main className={WRAP}>
         <section className="tablet:pt-14 tablet:pb-10 mobile:pt-9 mobile:pb-8 flex flex-col items-center pt-[72px] pb-14 text-center">
           <span className="text-accent-hi before:bg-accent inline-flex items-center gap-2 rounded-[99px] bg-[rgba(240,170,66,.1)] px-3.5 py-1.5 text-[13px] font-medium shadow-[inset_0_0_0_1px_rgba(240,170,66,.35)] before:size-1.5 before:rounded-[50%] before:content-['']">
-            Now on iOS
+            {t.badge}
           </span>
-          <h1 className="mobile:mt-5 mobile:text-[clamp(34px,10vw,44px)] micro:text-[32px] mt-6 mb-0 max-w-[18ch] text-[clamp(40px,5.6vw,72px)] leading-[1.04] font-bold tracking-[-.03em]">
-            Every Warframe activity,{" "}
-            <em className="text-accent-hi not-italic">
-              one tap away.
-            </em>
+          <h1 className="mobile:mt-5 mobile:text-[clamp(34px,10vw,44px)] micro:text-[32px] mt-6 mb-0 max-w-[18ch] text-[clamp(40px,5.6vw,72px)] leading-[1.04] font-bold tracking-[-.03em] text-balance [&:lang(ja,ko,zh,th)]:max-w-[30ch]">
+            {t.h1a}{" "}
+            <em className="text-accent-hi not-italic">{t.h1b}</em>
           </h1>
           <p className="text-soft mobile:mt-[18px] mobile:text-[16px] mt-6 max-w-[56ch] text-[18px] leading-7">
-            Live activities, the full Codex catalogue and the latest market
-            orders. The companion app built for Tenno who don’t want to alt-tab.
+            {t.lead}
           </p>
           <div className="mobile:mt-[26px] mobile:w-full mobile:flex-col mobile:gap-2.5 mt-8 flex flex-wrap justify-center gap-3">
             <Button
               size="hero"
               className="mobile:w-full tiny:w-full"
               href={IOS}>
-              Get the iOS app
+              {t.getIos}
             </Button>
             <Button
               variant="ghost"
               size="hero"
               className="mobile:w-full tiny:w-full"
               href="#features">
-              See what’s inside ↓
+              {t.seeInside}
             </Button>
           </div>
+          <a
+            className="text-accent-hi mt-4 text-[15px] font-medium hover:underline hover:underline-offset-4"
+            href={pathFor("android", lang)}>
+            {t.androidLink}
+          </a>
           <p className="text-steel mt-4 mb-3.5 text-[14px] before:text-[#34c784] before:content-['✓_']">
-            Free · For iPhone and iPad
+            {t.free}
           </p>
           <div className="bg-line mobile:mt-10 mobile:grid-cols-2 mobile:rounded-2xl mt-14 grid w-full max-w-[880px] grid-cols-4 gap-px overflow-hidden rounded-[20px] shadow-[0_0_0_1px_var(--color-line)]">
-            {stats.map(([value, label]) => (
+            {t.stats.map((label, i) => (
               <div
                 className="mobile:px-2 mobile:py-[18px] bg-[rgba(15,42,55,.85)] px-3 py-[22px]"
                 key={label}>
                 <b className="micro:text-[24px] block text-[clamp(24px,3vw,32px)] leading-none font-medium tracking-[-.02em]">
-                  {value}
+                  {STAT_VALUES[i]}
                 </b>
                 <span className="text-steel mobile:text-[13px] text-[14px]">
                   {label}
@@ -188,7 +110,7 @@ export default function Home() {
                 </b>
               </div>
               <div className="bg-line tablet:grid-cols-1 grid grid-cols-2 gap-px">
-                {showcase.map((r) => (
+                {SHOWCASE.map((r, i) => (
                   <div
                     className="mobile:gap-3 mobile:px-4 mobile:py-3.5 flex items-center gap-3.5 bg-[#0c2330] px-[22px] py-[18px]"
                     key={r.t}>
@@ -199,7 +121,9 @@ export default function Home() {
                     />
                     <div>
                       <h4 className="m-0 text-[15px] font-medium">{r.t}</h4>
-                      <p className="text-steel m-0 mt-0.5 text-[13px]">{r.s}</p>
+                      <p className="text-steel m-0 mt-0.5 text-[13px]">
+                        {t.showcase[i]}
+                      </p>
                     </div>
                     <time className="text-accent-hi ml-auto text-[14px] font-medium tabular-nums">
                       {r.time}
@@ -213,7 +137,7 @@ export default function Home() {
 
         <section className="mobile:pt-6 pt-10 pb-2 text-center">
           <p className="text-steel m-0 mb-5 text-[13px] font-medium">
-            Built with
+            {t.builtWith}
           </p>
           <ul className="mobile:gap-x-7 mobile:gap-y-2 m-0 flex list-none flex-wrap justify-center gap-x-11 gap-y-3 p-0">
             {["Rust", "SwiftUI", "Cloudflare", "WFCD"].map((n) => (
@@ -229,24 +153,22 @@ export default function Home() {
         <section className={SECTION} id="features">
           <div className={HEAD}>
             <Eyebrow tone="section" className="mb-3">
-              Live
+              {t.live}
             </Eyebrow>
-            <h2 className={H2}>Everything that’s happening, right now.</h2>
-            <p className={LEAD}>
-              Real-time world state, organised the way you actually play.
-            </p>
+            <h2 className={H2}>{t.liveH2}</h2>
+            <p className={LEAD}>{t.liveLead}</p>
             <a className={LINK} href={IOS}>
-              Explore the app →
+              {t.liveLink}
             </a>
           </div>
           <div className="tablet:grid-cols-2 mobile:grid-cols-1 mobile:gap-3.5 grid grid-cols-3 gap-5">
-            {features.map((f) => (
+            {t.features.map((f, i) => (
               <article
                 className="bg-panel overflow-hidden rounded-[20px] shadow-[inset_0_0_0_1px_var(--color-line),0_12px_40px_rgba(0,0,0,.25)] [transition:transform_.2s,box-shadow_.2s] hover:[transform:translateY(-4px)] hover:shadow-[inset_0_0_0_1px_rgba(240,170,66,.5),0_18px_50px_rgba(0,0,0,.4)]"
                 key={f.title}>
                 <img
                   className="tablet:aspect-[16/10] tablet:p-[22px] mobile:aspect-[21/9] mobile:p-4 aspect-[584/420] w-full bg-[radial-gradient(circle_at_50%_40%,#16384a,#0a1d27)] object-contain p-7"
-                  src={"/public/" + f.img}
+                  src={"/public/" + FEATURE_IMGS[i]}
                   alt=""
                   loading="lazy"
                 />
@@ -264,12 +186,12 @@ export default function Home() {
         <section className={SECTION} id="how">
           <div className={HEAD}>
             <Eyebrow tone="section" className="mb-3">
-              How it works
+              {t.how}
             </Eyebrow>
-            <h2 className={H2}>From launch to plan in seconds.</h2>
+            <h2 className={H2}>{t.howH2}</h2>
           </div>
           <ol className="tablet:grid-cols-2 mobile:grid-cols-1 m-0 grid list-none grid-cols-4 gap-5 p-0">
-            {steps.map((s, i) => (
+            {t.steps.map((s, i) => (
               <li
                 className="bg-panel mobile:px-5 mobile:py-[22px] rounded-[20px] px-6 py-7 shadow-[inset_0_0_0_1px_var(--color-line)]"
                 key={s.t}>
@@ -286,20 +208,20 @@ export default function Home() {
         <section className={SECTION} id="open">
           <div className={HEAD}>
             <Eyebrow tone="section" className="mb-3">
-              Open source
+              {t.open}
             </Eyebrow>
-            <h2 className={H2}>Free, independent, community-built.</h2>
+            <h2 className={H2}>{t.openH2}</h2>
             <a className={LINK} href="https://github.com/cagatayldzz/wfhub">
-              Explore the code →
+              {t.openLink}
             </a>
           </div>
           <div className="mobile:grid-cols-1 grid grid-cols-2 gap-5">
-            {principles.map(([title, text]) => (
+            {t.principles.map((item) => (
               <div
                 className="mobile:p-5 rounded-[20px] bg-[rgba(15,42,55,.6)] px-[26px] py-6 shadow-[inset_0_0_0_1px_var(--color-line)]"
-                key={title}>
-                <h3 className="m-0 mb-1.5 text-[17px] font-medium">{title}</h3>
-                <p className="text-steel m-0">{text}</p>
+                key={item.t}>
+                <h3 className="m-0 mb-1.5 text-[17px] font-medium">{item.t}</h3>
+                <p className="text-steel m-0">{item.p}</p>
               </div>
             ))}
           </div>
@@ -308,12 +230,12 @@ export default function Home() {
         <section className={SECTION} id="faq">
           <div className={cx(HEAD, "mx-auto text-center")}>
             <Eyebrow tone="section" className="mb-3">
-              FAQ
+              {t.faq}
             </Eyebrow>
-            <h2 className={H2}>Good to know.</h2>
+            <h2 className={H2}>{t.faqH2}</h2>
           </div>
           <div className="mx-auto max-w-[800px]">
-            {faqs.map(([q, a]) => (
+            {t.faqs.map(({ q, a }) => (
               <details className="group border-line border-b py-5" key={q}>
                 <summary className="after:text-accent flex cursor-pointer list-none justify-between gap-4 text-[16px] font-medium after:text-[24px] after:leading-none after:content-['+'] group-open:after:content-['−'] [&::-webkit-details-marker]:hidden">
                   {q}
@@ -325,18 +247,18 @@ export default function Home() {
         </section>
 
         <section className="tablet:px-5 tablet:py-12 mobile:mt-6 mobile:mb-4 mobile:rounded-[20px] mx-auto mt-12 mb-6 rounded-3xl px-6 py-16 text-center shadow-[inset_0_0_0_1px_var(--color-line)] [background:radial-gradient(600px_300px_at_50%_0%,rgba(240,170,66,.18),transparent_70%),var(--color-panel)]">
-          <h2 className="mx-auto my-0 max-w-[18ch] text-[clamp(28px,3.6vw,40px)] leading-[1.15] font-medium tracking-[-.02em]">
-            Your Tenno toolkit is waiting.
+          <h2 className="mx-auto my-0 max-w-[18ch] text-[clamp(28px,3.6vw,40px)] leading-[1.15] font-medium tracking-[-.02em] text-balance [&:lang(ja,ko,zh,th)]:max-w-[30ch]">
+            {t.ctaH2}
           </h2>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Button className="tiny:w-full" href={IOS}>
-              Get the iOS app
+              {t.getIos}
             </Button>
             <Button
               variant="ghost"
               className="tiny:w-full"
               href="https://github.com/cagatayldzz/wfhub">
-              View on GitHub
+              {t.ctaGithub}
             </Button>
           </div>
         </section>

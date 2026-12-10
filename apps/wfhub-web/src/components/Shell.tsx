@@ -1,18 +1,20 @@
 import type { ReactNode } from "react";
 
+import { LANGS, type Lang, pathFor, useLang, useT } from "../i18n";
 import { Button, cx, WRAP } from "./ui";
 
 const IOS = "https://apps.apple.com/app/id6738619973";
 const GITHUB = "https://github.com/cagatayldzz/wfhub";
 
 function Brand({ home, footer }: { home?: boolean; footer?: boolean }) {
+  const { lang } = useLang();
   return (
     <a
       className={cx(
         "flex items-center gap-3 font-semibold",
         footer ? "text-[15px]" : cx("text-[17px]", home && "mobile:text-[16px]")
       )}
-      href="/">
+      href={pathFor("home", lang)}>
       <img
         className={cx(
           "size-9 rounded-lg shadow-[0_0_0_1px_var(--color-line)]",
@@ -26,11 +28,38 @@ function Brand({ home, footer }: { home?: boolean; footer?: boolean }) {
   );
 }
 
+/** The language switch: a menu that opens the same page in another language. */
+function LanguageSelect({ className }: { className?: string }) {
+  const { lang, page } = useLang();
+  const t = useT();
+  return (
+    <select
+      aria-label={t.nav.language}
+      className={cx(
+        "text-steel hover:text-fg bg-transparent rounded-md py-2 pr-1 pl-2 text-[14px] font-medium shadow-[inset_0_0_0_1px_var(--color-line)] [transition:color_.15s]",
+        className
+      )}
+      value={lang}
+      onChange={(e) => {
+        location.href = pathFor(page ?? "home", e.target.value as Lang);
+      }}>
+      {LANGS.map(({ code, name }) => (
+        <option className="bg-panel text-fg" key={code} value={code}>
+          {name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /**
  * `home` is the home page: its header sticks to the top, and its small-screen
  * rules are tighter.
  */
 function Header({ home = false }: { home?: boolean }) {
+  const { lang } = useLang();
+  const t = useT();
+  const base = pathFor("home", lang);
   const link = cx(
     "text-steel hover:text-fg rounded-md px-3.5 py-2 text-[14px] font-medium [transition:color_.15s]",
     home ? "mobile:hidden" : "tiny:hidden"
@@ -47,20 +76,24 @@ function Header({ home = false }: { home?: boolean }) {
       <nav className="flex items-center gap-2">
         {home && (
           <>
-            <a className={link} href="/#features">
-              Features
+            <a className={link} href={`${base}#features`}>
+              {t.nav.features}
             </a>
-            <a className={link} href="/#how">
-              How it works
+            <a className={link} href={`${base}#how`}>
+              {t.nav.how}
             </a>
-            <a className={link} href="/#faq">
-              FAQ
+            <a className={link} href={`${base}#faq`}>
+              {t.nav.faq}
             </a>
           </>
         )}
-        <a className={link} href={GITHUB}>
-          GitHub
+        <a className={link} href={pathFor("android", lang)}>
+          {t.nav.android}
         </a>
+        <a className={link} href={GITHUB}>
+          {t.nav.github}
+        </a>
+        <LanguageSelect className={home ? "mobile:max-w-[104px]" : undefined} />
         <Button
           size="small"
           className={
@@ -69,7 +102,7 @@ function Header({ home = false }: { home?: boolean }) {
               : undefined
           }
           href={IOS}>
-          Get the iOS app
+          {t.nav.getIos}
         </Button>
       </nav>
     </header>
@@ -81,62 +114,76 @@ const FOOT_HEAD =
   "m-0 mb-3.5 text-[13px] font-medium text-steel";
 
 function Footer({ home = false }: { home?: boolean }) {
+  const { lang } = useLang();
+  const t = useT();
+  const base = pathFor("home", lang);
   return (
     <footer className={WRAP}>
       <div
         className={cx(
-          "border-line tablet:grid-cols-2 narrow:grid-cols-1 mt-12 grid grid-cols-[2fr_repeat(3,1fr)] gap-8 border-t pt-14 pb-8",
+          "border-line tablet:grid-cols-2 narrow:grid-cols-1 mt-12 grid grid-cols-[2fr_repeat(4,1fr)] gap-8 border-t pt-14 pb-8",
           home && "mobile:gap-7 mobile:pt-10 mobile:pb-6"
         )}>
         <div>
           <Brand home={home} footer />
           <p className="text-steel m-0 mt-3 max-w-[34ch] text-[14px]">
-            Activity &amp; market tracker for Warframe. Free and open source.
+            {t.footer.tagline}
           </p>
         </div>
         <div>
-          <h5 className={FOOT_HEAD}>Product</h5>
-          <a className={FOOT_LINK} href="/#features">
-            Features
+          <h5 className={FOOT_HEAD}>{t.footer.product}</h5>
+          <a className={FOOT_LINK} href={`${base}#features`}>
+            {t.nav.features}
           </a>
-          <a className={FOOT_LINK} href="/#how">
-            How it works
+          <a className={FOOT_LINK} href={`${base}#how`}>
+            {t.nav.how}
           </a>
-          <a className={FOOT_LINK} href="/#faq">
-            FAQ
+          <a className={FOOT_LINK} href={`${base}#faq`}>
+            {t.nav.faq}
           </a>
           <a className={FOOT_LINK} href={IOS}>
-            iOS app
+            {t.footer.iosApp}
+          </a>
+          <a className={FOOT_LINK} href={pathFor("android", lang)}>
+            {t.footer.androidTest}
           </a>
         </div>
         <div>
-          <h5 className={FOOT_HEAD}>Project</h5>
+          <h5 className={FOOT_HEAD}>{t.footer.project}</h5>
           <a className={FOOT_LINK} href={GITHUB}>
-            GitHub
+            {t.nav.github}
           </a>
         </div>
         <div>
-          <h5 className={FOOT_HEAD}>Legal</h5>
+          <h5 className={FOOT_HEAD}>{t.footer.legal}</h5>
           <a className={FOOT_LINK} href="/legal/contact">
-            Contact
+            {t.footer.contact}
           </a>
           <a className={FOOT_LINK} href="/legal/privacy-policy">
-            Privacy
+            {t.footer.privacy}
           </a>
           <a className={FOOT_LINK} href="/legal/privacy-choices">
-            Privacy choices
+            {t.footer.privacyChoices}
           </a>
           <a className={FOOT_LINK} href="/legal/terms-of-service">
-            Terms
+            {t.footer.terms}
           </a>
+        </div>
+        <div>
+          <h5 className={FOOT_HEAD}>{t.footer.languages}</h5>
+          {LANGS.map(({ code, name }) => (
+            <a
+              className={FOOT_LINK}
+              hrefLang={code}
+              href={pathFor("home", code)}
+              key={code}>
+              {name}
+            </a>
+          ))}
         </div>
       </div>
       <div className="text-steel flex flex-wrap justify-between gap-x-8 gap-y-4 pt-2 pb-12 text-[14px]">
-        <span className="max-w-[640px]">
-          WFHub is an independent community project. Warframe is a trademark of
-          Digital Extremes. WFHub is not affiliated with or endorsed by Digital
-          Extremes.
-        </span>
+        <span className="max-w-[640px]">{t.footer.disclaimer}</span>
       </div>
     </footer>
   );

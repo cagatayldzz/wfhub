@@ -10,6 +10,7 @@
 
     "dev": "bun run --cwd apps/wfhub-web dev",
     "web": "bash scripts/web/cloudflare.sh local",
+    "web:dev": "bun run --cwd apps/wfhub-web dev",
     "update": "bash scripts/web/update.sh",
 
     "api:test": "bash scripts/dev/rust.sh api-test",

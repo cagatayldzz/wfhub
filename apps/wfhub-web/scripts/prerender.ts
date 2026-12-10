@@ -20,6 +20,20 @@ const escape = (text: string) =>
 // React puts the image preloads of a page in front of its markup: they belong in the head.
 const PRELOAD = /<link rel="preload" as="image"[^>]*\/?>/g;
 
+// The translations of a page, linked from each of them (`hreflang`) so search engines show the right language.
+const ORIGIN = "https://wfhub.cagatayldzz.com";
+const alternates = (route: (typeof routes)[number]) => {
+  if (!route.page) return "";
+  const same = routes.filter((other) => other.page === route.page);
+  const link = (lang: string, path: string) =>
+    `<link rel="alternate" hreflang="${lang}" href="${ORIGIN}${path === "/" ? "" : path}" />`;
+  const english = same.find((other) => other.lang === "en");
+  return (
+    same.map((other) => link(other.lang, other.path)).join("") +
+    (english ? link("x-default", english.path) : "")
+  );
+};
+
 for (const route of [...routes, notFound]) {
   const markup = render(route);
   const preloads = markup.match(PRELOAD)?.join("") ?? "";
@@ -28,7 +42,8 @@ for (const route of [...routes, notFound]) {
       EMPTY,
       `<div id="root" class="contents">${markup.replace(PRELOAD, "")}</div>`
     )
-    .replace("</head>", `${preloads}</head>`)
+    .replace('<html lang="en"', `<html lang="${route.lang}"`)
+    .replace("</head>", `${preloads}${alternates(route)}</head>`)
     .replace(/<title>.*?<\/title>/, `<title>${escape(route.title)}</title>`)
     .replace(
       /(<meta name="description" content=")[^"]*(")/,
