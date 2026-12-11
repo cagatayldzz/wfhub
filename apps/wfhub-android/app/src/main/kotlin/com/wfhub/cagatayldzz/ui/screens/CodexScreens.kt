@@ -1,6 +1,7 @@
 package com.wfhub.cagatayldzz.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -116,7 +117,7 @@ private fun ItemView(item: CodexItem) {
       }
     }
     item.description?.let { description ->
-      item { WFCard { Text(t("description"), style = MaterialTheme.typography.titleMedium); Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+      item { WFCard { Text(t("description"), style = MaterialTheme.typography.titleMedium); SelectionContainer { Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
     }
     if (item.stats.isNotEmpty()) item { WFCard { Text(t("information"), style = MaterialTheme.typography.titleMedium); item.stats.forEach { Line(it) } } }
     if (item.abilities.isNotEmpty()) {

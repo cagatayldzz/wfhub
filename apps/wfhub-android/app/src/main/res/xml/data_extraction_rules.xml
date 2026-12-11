@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer: cloud backup and device transfer carry only the preferences (name, platform, language, theme, mastery marks). -->
+<data-extraction-rules>
+  <cloud-backup>
+    <include domain="sharedpref" path="wfhub.xml" />
+  </cloud-backup>
+  <device-transfer>
+    <include domain="sharedpref" path="wfhub.xml" />
+  </device-transfer>
+</data-extraction-rules>

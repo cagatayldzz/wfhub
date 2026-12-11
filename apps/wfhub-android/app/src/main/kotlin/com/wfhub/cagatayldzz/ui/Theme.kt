@@ -172,6 +172,7 @@ fun WFHubTheme(settings: Settings, content: @Composable () -> Unit) {
           selected.glow?.let { glow ->
             Box(Modifier.fillMaxWidth().height(280.dp).background(Brush.verticalGradient(listOf(glow.color.copy(alpha = if (dark) glow.dark else glow.light), Color.Transparent))))
           }
+          ParticleField(selected.id, dark)
           content()
         }
       }
