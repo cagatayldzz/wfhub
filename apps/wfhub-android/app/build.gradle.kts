@@ -75,6 +75,8 @@ dependencies {
   implementation(platform("androidx.compose:compose-bom:2025.10.01"))
   implementation("androidx.core:core-ktx:1.17.0")
   implementation("androidx.activity:activity-compose:1.11.0")
+  // play-services-basement (via play-services-ads) pulls in fragment 1.1.0, which Play Console flags as outdated; pin a newer one.
+  implementation("androidx.fragment:fragment:1.8.9")
   implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
   implementation("androidx.navigation:navigation-compose:2.9.5")
   implementation("androidx.compose.ui:ui")
