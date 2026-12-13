@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-bun install --cwd apps/wfhub-web --frozen-lockfile || bun install --cwd apps/wfhub-web
+bun install --cwd apps/wfhub-web --frozen-lockfile
 bun run --cwd apps/wfhub-web build
 
 rm -rf dist/site

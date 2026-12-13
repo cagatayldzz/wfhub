@@ -31,6 +31,8 @@ To use Android Studio instead, run `bash scripts/app/build-core.sh android` once
 
 ## Website and API
 
+Use the Bun version in the root `package.json` and the Node.js version in `.node-version`. GitHub Actions and Cloudflare Workers Builds read these pins from the repository root. Keep any Cloudflare `BUN_VERSION` or `NODE_VERSION` build overrides aligned with them. The site build installs dependencies with `--frozen-lockfile`. When changing dependencies, run `bun install --cwd apps/wfhub-web` and commit the updated `bun.lock` with the manifest.
+
 The website is in `apps/wfhub-web` (Vite and Tailwind; images in `public/`) and the API in `apps/wfhub-api` (Rust; data in `data/`). Run `bun run web` from the repository root and open `http://localhost:3000`: it builds the site, merges it with the API's data, documentation, status and feedback pages into `dist/site` (`scripts/web/build-site.sh`) and runs it with the Worker in Wrangler and a local D1 database. `bun run dev` is the Vite dev server of the website alone, with hot reload; it is fully static and has no API. A push to `main` deploys it: Cloudflare runs `bun run cf:build` (checks the committed Worker, builds the site) and `bun run cf:deploy` (pending D1 migrations, then the Worker and the site); nothing in it compiles Rust. Run `bun run catalogue:fetch` and `bun run catalogue:export` to refresh the Codex catalogue files in `apps/wfhub-api/data/catalogue`.
 
 The privacy and terms pages are drafts and require review before publication. See the [API README](../apps/wfhub-api/README.md) for configuration and dataset details.
