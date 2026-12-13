@@ -133,7 +133,7 @@ fun HomeScreen(nav: NavController) {
 }
 
 @Composable
-private fun Banner(image: String?, title: String, subtitle: String?, expiry: String?, height: Dp = 80.dp, onClick: () -> Unit) {
+private fun Banner(image: String?, title: String, subtitle: String?, expiry: String?, height: Dp = 110.dp, onClick: () -> Unit) {
   Box(Modifier.padding(vertical = 6.dp).fillMaxWidth().height(height).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
     Artwork(image, Modifier.matchParentSize(), ContentScale.Crop, Alignment.CenterStart)
     Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.5f)))

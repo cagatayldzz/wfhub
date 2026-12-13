@@ -189,7 +189,7 @@ private struct ImageBanner: View {
   let title: String
   let subtitle: String?
   let expiry: String?
-  var height: CGFloat = 80
+  var height: CGFloat = 110
   var imageAlignment: Alignment = .center
   var body: some View {
     ZStack(alignment: .leading) {
