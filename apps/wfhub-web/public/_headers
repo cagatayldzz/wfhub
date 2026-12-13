@@ -1,4 +1,19 @@
-# Cloudflare serves these files itself, so a long cache costs no Worker requests.
-# Everything is cached for one year (the bundles have hashed names).
+# Revalidate pages and other stable URLs on use.
 /*
+  Cache-Control: no-cache
+
+# Stable image names can change with a deployment.
+/*.png
+  ! Cache-Control
+  Cache-Control: public, max-age=300
+/*.jpg
+  ! Cache-Control
+  Cache-Control: public, max-age=300
+/*.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=300
+
+# Vite reserves /_app/ for content-hashed build assets.
+/_app/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
