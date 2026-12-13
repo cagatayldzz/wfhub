@@ -5,11 +5,13 @@ struct CyclesView: View {
   @AppStorage("platform") private var platform = "pc"
   @State private var cycles: [String: [String: Any]] = [:]
   @State private var failed: Set<String> = []
+  @State private var stale = false
   @State private var loading = true
 
   var body: some View {
     ScrollView {
       LazyVStack(spacing: 10) {
+        if stale { Text(t("showingLastKnownData")).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading) }
         ForEach(routes) { route in
           WFCard {
             VStack(alignment: .leading, spacing: 8) {
@@ -44,13 +46,22 @@ struct CyclesView: View {
     let selected = platform
     var results: [String: [String: Any]] = [:]
     var errors: Set<String> = []
+    var anyStale = false
     for route in routes {
-      guard !Task.isCancelled, let url = URL(string: activityUrl(platform: selected, endpoint: route.endpoint)) else { return }
-      if let value = try? await API.fetch(url) as? [String: Any] { results[route.endpoint] = value } else { errors.insert(route.endpoint) }
+      guard !Task.isCancelled else { return }
+      if let answer = try? await WorldState.get(platform: selected, endpoint: route.endpoint),
+        let value = try? JSONSerialization.jsonObject(with: Data(answer.text.utf8)) as? [String: Any]
+      {
+        results[route.endpoint] = value
+        anyStale = anyStale || answer.stale
+      } else {
+        errors.insert(route.endpoint)
+      }
     }
     guard !Task.isCancelled, platform == selected else { return }
     cycles.merge(results) { _, new in new }
     failed = errors
+    stale = anyStale
     loading = false
   }
 }

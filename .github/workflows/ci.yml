@@ -1,0 +1,171 @@
+name: CI
+
+# Checks for every pull request and push to main. Nothing here uses a secret (the release scripts, which do, run on a developer's
+# machine), the token is read-only, and `pull_request` (not `pull_request_target`) means a fork's code never runs with ours.
+# Make the `CI` job the one required check of the branch: it fails when any job below it fails, is cancelled or is skipped.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Pinned to the toolchains the apps are released with.
+  RUST_VERSION: "1.100.1"
+  NDK_VERSION: "28.2.13676358"
+  GRADLE_VERSION: "8.14.3"
+  CARGO_NDK_VERSION: "4.1.2"
+  BUN_VERSION: "1.4.5"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust (API and shared core)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt --target wasm32-unknown-unknown
+          rustup default "$RUST_VERSION"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            apps/wfhub-api/target
+            apps/wfhub-api/worker/target
+            crates/target
+          key: rust-${{ env.RUST_VERSION }}-${{ hashFiles('apps/wfhub-api/Cargo.lock', 'apps/wfhub-api/worker/Cargo.lock', 'crates/Cargo.lock') }}
+          restore-keys: rust-${{ env.RUST_VERSION }}-
+      - name: Format (shared core)
+        run: cargo fmt --manifest-path crates/Cargo.toml --check
+      - name: Tests (API parser, shared core, and the two together)
+        run: bash scripts/dev/rust.sh test
+      - name: The Worker compiles to WASM
+        run: cargo check --manifest-path apps/wfhub-api/worker/Cargo.toml --target wasm32-unknown-unknown --release --locked
+
+  worker:
+    name: API Worker (tunnel tests, committed build is current)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+      - name: The committed Worker build matches its sources
+        run: bash scripts/api/check-worker.sh
+      - name: Socket tunnel and conditional write tests
+        working-directory: apps/wfhub-api/worker
+        run: node --import ./tests/register.mjs --test tests/
+
+  web:
+    name: Web (types)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun install --cwd apps/wfhub-web --frozen-lockfile
+      - run: bun run --cwd apps/wfhub-web typecheck
+
+  android:
+    name: Android (core, compile, unit tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Toolchain
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+          rustup default "$RUST_VERSION"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;$NDK_VERSION" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-ndk
+            crates/target
+          key: android-rust-${{ env.RUST_VERSION }}-${{ env.CARGO_NDK_VERSION }}-${{ hashFiles('crates/Cargo.lock') }}
+      - name: cargo-ndk
+        run: command -v cargo-ndk >/dev/null || cargo install cargo-ndk --version "$CARGO_NDK_VERSION" --locked
+      - name: Rust core and bindings
+        run: bash scripts/app/build-core.sh android
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+      - name: Compile and unit tests
+        working-directory: apps/wfhub-android
+        run: gradle --no-daemon :app:compileDebugKotlin :app:testDebugUnitTest
+
+  ios:
+    name: iOS (core and simulator build)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target aarch64-apple-ios,aarch64-apple-ios-sim
+          rustup default "$RUST_VERSION"
+          brew install xcodegen
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            crates/target
+          key: ios-rust-${{ env.RUST_VERSION }}-${{ hashFiles('crates/Cargo.lock') }}
+      - name: Rust core and bindings
+        run: bash scripts/app/build-core.sh ios
+      - name: Build for the simulator (no signing)
+        working-directory: apps/wfhub-ios
+        run: |
+          xcodegen generate
+          xcodebuild -project WFHub.xcodeproj -scheme WFHub -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug CODE_SIGNING_ALLOWED=NO build
+
+  # The one required check.
+  ci:
+    name: CI
+    if: always()
+    needs: [rust, worker, web, android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done

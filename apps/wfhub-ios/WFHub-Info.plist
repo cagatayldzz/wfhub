@@ -26,6 +26,8 @@
 	<string>Your permission allows Google and its partners to use data across apps and websites to provide and measure personalized ads.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>WFHubWorldStateProvider</key>
+	<string>legacy</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>SKAdNetworkItems</key>

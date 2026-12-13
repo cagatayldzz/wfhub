@@ -108,6 +108,7 @@
 "shield" = "Shield";
 "simaris" = "Simaris";
 "someContentFailedToLoad" = "Some content could not be loaded.";
+"showingLastKnownData" = "Showing the last data that loaded.";
 "sprintSpeed" = "Sprint Speed";
 "stamina" = "Stamina";
 "starchart" = "Starchart";

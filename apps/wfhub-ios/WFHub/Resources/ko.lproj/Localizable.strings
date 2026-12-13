@@ -106,6 +106,7 @@
 "shield" = "보호막";
 "simaris" = "Simaris";
 "someContentFailedToLoad" = "일부 콘텐츠를 불러오지 못했습니다.";
+"showingLastKnownData" = "마지막으로 불러온 데이터를 표시하고 있습니다.";
 "sprintSpeed" = "달리기 속도";
 "stamina" = "스태미나";
 "starchart" = "스타차트";

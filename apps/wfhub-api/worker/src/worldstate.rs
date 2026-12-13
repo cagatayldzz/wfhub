@@ -3,8 +3,12 @@
 //! that `tunnel.js` reaches with a CONNECT tunnel. The raw state is kept in D1 (table `worldstate`), so all data centres share
 //! one fetch, and in the Cache API (5 minutes) in front of it. When the proxy or the game fails the last copy is still
 //! answered, flagged by `x-worldstate-stale`. The state is parsed with `wfhub_api::worldstate` and the names of
-//! `/data/worldstate`. Nothing in an answer depends on the clock (the client counts down from `activation` and `expiry`), so the parsed
-//! answer is cached too (1 minute); the `x-worldstate-age` header says how old the copy it comes from is.
+//! `/data/worldstate`. Some of an answer depends on the clock (the cycles' phases, which fissures and alerts are still running), so the
+//! parsed answer is cached for at most a minute and never past the next moment something in it starts or ends
+//! (`wfhub_api::worldstate::valid_until_for`); the `x-worldstate-age` header says how old the copy it comes from is.
+//!
+//! A refresh only replaces the stored state when it is not older than it (`upsert_worldstate.sql`), so refreshes that finish out of order
+//! cannot go back in time, and a failed refresh leaves the last good copy as it was.
 
 use wfhub_api::routes::Reply;
 use wfhub_api::worldstate::{self, Names, PLATFORMS};
@@ -13,13 +17,12 @@ use worker::*;
 
 /// How long a copy is used before the game is asked again.
 const FRESH_SECONDS: i64 = 300;
-/// How long a parsed answer is reused: nothing in it depends on the clock, and parsing (the 170 KB state, the name tables) is
-/// what makes a request slow.
-const ANSWER_SECONDS: i64 = 60;
 /// A copy older than this is flagged as stale (and is not answered while the game is asked: the answer waits for it).
 pub const STALE_AFTER_SECONDS: i64 = 30 * 60;
-/// How long a parsed answer is kept in the cache: after `ANSWER_SECONDS` it is answered once more and made again in the background.
+/// How long a parsed answer is kept in the cache. It is only *sent* while it is valid (see `reusable`).
 const ANSWER_KEEP_SECONDS: i64 = 300;
+/// The conditional write of a refreshed state (see the file).
+const UPSERT: &str = include_str!("upsert_worldstate.sql");
 /// How long a refresh in the background blocks another one in the same data centre.
 const GUARD_SECONDS: i64 = 20;
 
@@ -45,20 +48,58 @@ fn now() -> i64 {
   (Date::now().as_millis() / 1000) as i64
 }
 
-async fn cache_copy(platform: &str, at: i64, body: &str) {
-  let left = FRESH_SECONDS - (now() - at);
+/// A stored game state: when it was fetched and the game's own clock at that time (both seconds), and the raw state.
+#[derive(Clone)]
+struct Snapshot {
+  fetched_at: i64,
+  state_time: i64,
+  body: String,
+}
+
+/// The game's clock of the copy in the cache of this data centre (`None` when there is none).
+async fn cached_state_time(platform: &str) -> Option<i64> {
+  let mut response = Cache::default().get(cache_key(platform), false).await.ok().flatten()?;
+  let text = response.text().await.ok()?;
+  let (head, _) = text.split_once('\n')?;
+  head.split(' ').nth(1)?.parse().ok()
+}
+
+/// Keeps a copy in the cache, unless the cache holds a newer state already (a refresh that was slow must not put an old state back).
+async fn cache_copy(platform: &str, snapshot: &Snapshot) {
+  let left = FRESH_SECONDS - (now() - snapshot.fetched_at);
   if left <= 0 {
     return;
   }
-  if let Ok(response) = Response::ok(format!("{at}\n{body}"))
+  if cached_state_time(platform).await.is_some_and(|cached| cached > snapshot.state_time) {
+    return;
+  }
+  if let Ok(response) = Response::ok(format!("{} {}\n{}", snapshot.fetched_at, snapshot.state_time, snapshot.body))
     && response.headers().set("cache-control", &format!("public, max-age={left}")).is_ok()
   {
     let _ = Cache::default().put(cache_key(platform), response).await;
   }
 }
 
-/// Asks the game (through the proxy) for the raw state of a platform and keeps it in D1.
-async fn refresh(env: &Env, platform: &str) -> StateResult<(i64, String)> {
+/// The state stored in D1 for a platform.
+async fn read_snapshot(env: &Env, platform: &str) -> StateResult<Option<Snapshot>> {
+  let db = env.d1("DB").map_err(|_| "worldstate database binding unavailable")?;
+  let row = db
+    .prepare("SELECT fetched_at, state_time, body FROM worldstate WHERE platform = ?1")
+    .bind(&[JsValue::from_str(platform)])
+    .map_err(|_| "worldstate select bind failed")?
+    .first::<serde_json::Value>(None)
+    .await
+    .map_err(|_| "worldstate select failed")?;
+  Ok(row.map(|row| Snapshot {
+    fetched_at: row["fetched_at"].as_i64().unwrap_or(0),
+    state_time: row["state_time"].as_i64().unwrap_or(0),
+    body: row["body"].as_str().unwrap_or_default().to_string(),
+  }))
+}
+
+/// Asks the game (through the proxy) for the raw state of a platform and keeps it in D1, unless D1 holds a newer one: the snapshot
+/// that is accepted (the new one, or the newer one that was already there) is returned.
+async fn refresh(env: &Env, platform: &str) -> StateResult<Snapshot> {
   // Optional: the game answers a raw socket directly; the proxy is the fallback.
   let proxy = env.secret("WORLDSTATE_PROXY").map(|secret| secret.to_string()).unwrap_or_default();
   let host = match platform {
@@ -68,24 +109,31 @@ async fn refresh(env: &Env, platform: &str) -> StateResult<(i64, String)> {
     "swi" => "api-swi",
     _ => return Err("unknown platform"),
   };
-  let text = fetch_via_proxy(&proxy, &format!("{host}.warframe.com"), "/cdn/worldState.php").await.map_err(|_| "game transport failed")?.as_string().unwrap_or_default();
+  let text = fetch_via_proxy(&proxy, &format!("{host}.warframe.com"), "/cdn/worldState.php")
+    .await
+    .map_err(|_| "game transport failed")?
+    .as_string()
+    .unwrap_or_default();
   let state = serde_json::from_str::<serde_json::Value>(&text).map_err(|_| "the game's answer is not JSON")?;
-  let time = state.get("Time").and_then(serde_json::Value::as_i64).ok_or("the game's answer is not a worldState")?;
-  // Stored compact (one line), which also keeps the cached copy's `{at}\n{body}` format unambiguous.
-  let body = state.to_string();
-  let at = now();
+  let state_time = state.get("Time").and_then(serde_json::Value::as_i64).ok_or("the game's answer is not a worldState")?;
+  // Stored compact (one line), which also keeps the cached copy's `{at} {state_time}\n{body}` format unambiguous.
+  let snapshot = Snapshot { fetched_at: now(), state_time, body: state.to_string() };
   let db = env.d1("DB").map_err(|_| "worldstate database binding unavailable")?;
   let number = |value: i64| JsValue::from_f64(value as f64);
-  db.prepare(
-    "INSERT INTO worldstate (platform, state_time, fetched_at, body) VALUES (?1, ?2, ?3, ?4)
-     ON CONFLICT(platform) DO UPDATE SET state_time = excluded.state_time, fetched_at = excluded.fetched_at, body = excluded.body",
-  )
-  .bind(&[JsValue::from_str(platform), number(time), number(at), JsValue::from_str(&body)])
-  .map_err(|_| "worldstate upsert bind failed")?
-  .run()
-  .await
-  .map_err(|_| "worldstate upsert failed")?;
-  Ok((at, body))
+  let result = db
+    .prepare(UPSERT)
+    .bind(&[JsValue::from_str(platform), number(snapshot.state_time), number(snapshot.fetched_at), JsValue::from_str(&snapshot.body)])
+    .map_err(|_| "worldstate upsert bind failed")?
+    .run()
+    .await
+    .map_err(|_| "worldstate upsert failed")?;
+  // No row changed: a newer state is stored (another refresh finished first). That one is what is answered and cached.
+  let changed = result.meta().ok().flatten().and_then(|meta| meta.changes).unwrap_or(1);
+  if changed == 0 {
+    console_log!("worldstate refresh ({platform}) is older than the stored state: kept the stored one");
+    return Ok(read_snapshot(env, platform).await?.unwrap_or(snapshot));
+  }
+  Ok(snapshot)
 }
 
 /// Only one request per data centre refreshes something at a time: others keep answering what they have.
@@ -103,51 +151,45 @@ async fn take_guard(key: &str) -> bool {
   true
 }
 
-/// The raw state of a platform and when it was fetched (seconds since the epoch): from the cache, else from D1 when it is
-/// fresh, else from the game. A copy that is only a little old (and `ctx` to run it after the answer) is answered at once while
-/// the game is asked in the background, so nobody waits for the game; with none (or a very old one) the game is asked here, and
-/// if it cannot be reached the last copy is returned: the error only when there is none.
-async fn stored_state(env: &Env, platform: &'static str, ctx: Option<&Context>) -> StateResult<(i64, String)> {
+/// The raw state of a platform: from the cache, else from D1 when it is fresh, else from the game. A copy that is only a little old
+/// (and `ctx` to run it after the answer) is answered at once while the game is asked in the background, so nobody waits for the
+/// game; with none (or a very old one) the game is asked here, and if it cannot be reached the last copy is returned: the error only
+/// when there is none.
+async fn stored_state(env: &Env, platform: &'static str, ctx: Option<&Context>) -> StateResult<Snapshot> {
   if let Some(mut response) = Cache::default().get(cache_key(platform), false).await.ok().flatten()
     && let Ok(text) = response.text().await
-    && let Some((at, body)) = text.split_once('\n')
-    && let Ok(at) = at.parse()
+    && let Some((head, body)) = text.split_once('\n')
+    && let mut times = head.split(' ')
+    && let Some(Ok(fetched_at)) = times.next().map(str::parse::<i64>)
   {
-    return Ok((at, body.to_string()));
+    let state_time = times.next().and_then(|time| time.parse().ok()).unwrap_or(0);
+    return Ok(Snapshot { fetched_at, state_time, body: body.to_string() });
   }
-  let db = env.d1("DB").map_err(|_| "worldstate database binding unavailable")?;
-  let row = db
-    .prepare("SELECT fetched_at, body FROM worldstate WHERE platform = ?1")
-    .bind(&[JsValue::from_str(platform)])
-    .map_err(|_| "worldstate select bind failed")?
-    .first::<serde_json::Value>(None)
-    .await
-    .map_err(|_| "worldstate select failed")?;
-  let last = row.map(|row| (row["fetched_at"].as_i64().unwrap_or(0), row["body"].as_str().unwrap_or_default().to_string()));
-  if let Some((at, body)) = &last
-    && now() - at < FRESH_SECONDS
+  let last = read_snapshot(env, platform).await?;
+  if let Some(snapshot) = &last
+    && now() - snapshot.fetched_at < FRESH_SECONDS
   {
-    cache_copy(platform, *at, body).await;
-    return Ok(last.unwrap());
+    cache_copy(platform, snapshot).await;
+    return Ok(snapshot.clone());
   }
-  if let (Some((at, _)), Some(ctx)) = (&last, ctx)
-    && now() - at < STALE_AFTER_SECONDS
+  if let (Some(snapshot), Some(ctx)) = (&last, ctx)
+    && now() - snapshot.fetched_at < STALE_AFTER_SECONDS
   {
     if take_guard(&cache_key(platform)).await {
       let env = env.clone();
       ctx.wait_until(async move {
         match refresh(&env, platform).await {
-          Ok((at, body)) => cache_copy(platform, at, &body).await,
+          Ok(snapshot) => cache_copy(platform, &snapshot).await,
           Err(reason) => console_error!("worldstate refresh failed ({platform}): {reason}"),
         }
       });
     }
-    return Ok(last.unwrap());
+    return Ok(snapshot.clone());
   }
   match refresh(env, platform).await {
-    Ok((at, body)) => {
-      cache_copy(platform, at, &body).await;
-      Ok((at, body))
+    Ok(snapshot) => {
+      cache_copy(platform, &snapshot).await;
+      Ok(snapshot)
     }
     Err(reason) => {
       if last.is_some() {
@@ -175,7 +217,7 @@ pub async fn keep_fresh(env: &Env, max_age: i64) {
       continue;
     }
     match refresh(env, platform).await {
-      Ok((at, body)) => cache_copy(platform, at, &body).await,
+      Ok(snapshot) => cache_copy(platform, &snapshot).await,
       Err(reason) => console_error!("worldstate refresh failed ({platform}): {reason}"),
     }
   }
@@ -198,30 +240,43 @@ fn answer_key(platform: &str, section: Option<&str>) -> String {
   format!("https://worldstate.invalid/answer/{platform}/{}", section.unwrap_or("all"))
 }
 
-fn answer_cache_control(age: i64) -> &'static str {
-  if age > STALE_AFTER_SECONDS { "public, max-age=10" } else { "public, max-age=60, stale-while-revalidate=240" }
+/// What a request is answered with. `max_age` is the seconds the answer may be cached by others (never past the next moment
+/// something in it changes).
+pub struct Answered {
+  pub reply: Reply,
+  /// Seconds since the game state was fetched (`None` for a 404).
+  pub age: Option<i64>,
+  pub max_age: i64,
 }
 
-/// A parsed answer from the cache: when the copy it comes from was fetched, when it was made, and the text.
-async fn cached_answer(key: &str) -> Option<(i64, i64, String)> {
+/// A parsed answer from the cache: when the copy it comes from was fetched, when it was made, until when it is valid (ms), and the text.
+struct CachedAnswer {
+  fetched_at: i64,
+  made_at: i64,
+  valid_until: i64,
+  body: String,
+}
+
+async fn cached_answer(key: &str) -> Option<CachedAnswer> {
   let mut response = Cache::default().get(key.to_string(), false).await.ok().flatten()?;
   let text = response.text().await.ok()?;
   let (head, body) = text.split_once('\n')?;
   let mut times = head.split(' ').map(str::parse::<i64>);
-  let fetched_at = times.next()?.ok()?;
-  let made_at = times.next().and_then(|time| time.ok()).unwrap_or(0);
-  Some((fetched_at, made_at, body.to_string()))
+  Some(CachedAnswer { fetched_at: times.next()?.ok()?, made_at: times.next()?.ok()?, valid_until: times.next()?.ok()?, body: body.to_string() })
+}
+
+fn reply(body: String, age: i64, max_age: i64) -> Answered {
+  // A copy of the game state that is too old is only worth a few seconds: the next request tries the game again.
+  let max_age = if age > STALE_AFTER_SECONDS { max_age.min(10) } else { max_age };
+  Answered { reply: Reply::json(200, body, "no-store") /* the real value is set from `max_age` */, age: Some(age), max_age }
 }
 
 /// Parses the state into the answer for a route, and keeps it in the cache.
-async fn make_answer(env: &Env, platform: &'static str, section: Option<&'static str>, ctx: Option<&Context>) -> StateResult<(Reply, Option<i64>)> {
-  let now = now();
-  let (fetched_at, text) = stored_state(env, platform, ctx).await?;
-  let state = serde_json::from_str::<serde_json::Value>(&text).map_err(|_| "stored state is not JSON")?;
-  let tables = crate::asset(env, "/data/worldstate/tables.json")
-    .await
-    .map_err(|_| "name tables fetch failed")?
-    .ok_or("name tables are missing")?;
+async fn make_answer(env: &Env, platform: &'static str, section: Option<&'static str>, ctx: Option<&Context>) -> StateResult<Answered> {
+  let now_ms = Date::now().as_millis() as i64;
+  let snapshot = stored_state(env, platform, ctx).await?;
+  let state = serde_json::from_str::<serde_json::Value>(&snapshot.body).map_err(|_| "stored state is not JSON")?;
+  let tables = crate::asset(env, "/data/worldstate/tables.json").await.map_err(|_| "name tables fetch failed")?.ok_or("name tables are missing")?;
   let mut shards = Vec::new();
   for shard in worldstate::shards_needed(&state) {
     if let Some(text) = crate::asset(env, &format!("/data/worldstate/names/{shard}.json")).await.map_err(|_| "name shard fetch failed")? {
@@ -229,44 +284,36 @@ async fn make_answer(env: &Env, platform: &'static str, section: Option<&'static
     }
   }
   let names = Names::new(&tables, &shards).map_err(|_| "name tables are not valid")?;
-  let body = match section {
-    Some(section) => worldstate::parse_section(&state, section, now * 1000, &names),
-    None => Some(worldstate::parse_all(&state, now * 1000, &names)),
+  let value = match section {
+    Some(section) => worldstate::parse_section(&state, section, now_ms, &names),
+    None => Some(worldstate::parse_all(&state, now_ms, &names)),
   };
-  let Some(body) = body else { return Ok((wfhub_api::routes::not_found(), None)) };
-  let age = (now - fetched_at).max(0);
-  let body = body.to_string();
-  if let Ok(response) = Response::ok(format!("{fetched_at} {now}\n{body}"))
+  let Some(value) = value else { return Ok(Answered { reply: wfhub_api::routes::not_found(), age: None, max_age: 0 }) };
+  // A cycle the state has no anchor for is `null`: no phase is made up for it, the request fails (clients fall back) instead.
+  if section.is_some() && value.is_null() {
+    return Err("the state has no anchor for this cycle");
+  }
+  let age = (now_ms / 1000 - snapshot.fetched_at).max(0);
+  let valid_until = worldstate::valid_until_for(&state, section, &value, now_ms);
+  let body = value.to_string();
+  if let Ok(response) = Response::ok(format!("{} {now_ms} {valid_until}\n{body}", snapshot.fetched_at))
     && response.headers().set("cache-control", &format!("public, max-age={ANSWER_KEEP_SECONDS}")).is_ok()
   {
     let _ = Cache::default().put(answer_key(platform, section), response).await;
   }
-  Ok((Reply::json(200, body, answer_cache_control(age)), Some(age)))
+  Ok(reply(body, age, worldstate::max_age_seconds(now_ms, valid_until)))
 }
 
 /// `GET /api/worldstate/{platform}[/{section}].json`: the parsed state and the age of the copy it comes from (seconds).
-/// An answer older than `ANSWER_SECONDS` is still sent at once (when `ctx` can run work after the response) and made again in the
-/// background, so only the first request after a quiet time (`ANSWER_KEEP_SECONDS`) waits for the parsing.
-pub async fn game_state(env: &Env, platform: &'static str, section: Option<&'static str>, ctx: Option<&Context>) -> StateResult<(Reply, Option<i64>)> {
-  let now = now();
-  let key = answer_key(platform, section);
-  if let Some((fetched_at, made_at, body)) = cached_answer(&key).await {
-    let age = (now - fetched_at).max(0);
-    let fresh = now - made_at < ANSWER_SECONDS;
-    if fresh {
-      return Ok((Reply::json(200, body, answer_cache_control(age)), Some(age)));
-    }
-    if let Some(ctx) = ctx {
-      if take_guard(&key).await {
-        let env = env.clone();
-        ctx.wait_until(async move {
-          if let Err(error) = make_answer(&env, platform, section, None).await {
-            console_error!("worldstate answer failed ({platform}): {error}");
-          }
-        });
-      }
-      return Ok((Reply::json(200, body, answer_cache_control(age)), Some(age)));
-    }
+/// A cached answer is sent only while it is valid: up to a minute after it was made and not past the next moment a cycle changes
+/// phase or something in it starts or ends (a phase from a minute ago would be wrong). Past that it is made again before answering.
+pub async fn game_state(env: &Env, platform: &'static str, section: Option<&'static str>, ctx: Option<&Context>) -> StateResult<Answered> {
+  let now_ms = Date::now().as_millis() as i64;
+  if let Some(cached) = cached_answer(&answer_key(platform, section)).await
+    && worldstate::reusable(now_ms, cached.made_at, cached.valid_until)
+  {
+    let age = (now_ms / 1000 - cached.fetched_at).max(0);
+    return Ok(reply(cached.body, age, worldstate::max_age_seconds(now_ms, cached.valid_until)));
   }
   make_answer(env, platform, section, ctx).await
 }

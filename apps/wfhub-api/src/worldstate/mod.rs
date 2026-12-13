@@ -13,9 +13,11 @@ mod cycles;
 mod missions;
 mod names;
 mod store;
+mod ttl;
 mod value;
 
 pub use names::{Names, SHARDS, collect_paths, desc_key, humanize, normalize, shard_of, shards_needed};
+pub use ttl::{MAX_REUSE_MS, MIN_REUSE_MS, max_age_seconds, reusable, snapshot_replaces, valid_until, valid_until_for};
 pub use value::{eta, iso, ms};
 
 use serde_json::{Map, Value, json};

@@ -50,7 +50,8 @@ pub struct HomeBanner {
   pub image: Option<String>,
 }
 
-/// Everything the Home screen shows. `failed` lists the keys that could not be loaded (the screen offers a retry).
+/// Everything the Home screen shows. `failed` lists the keys that could not be loaded in the last refresh (the screen offers a retry).
+/// `stale` is the part of `failed` whose value is the one of an earlier refresh, kept by [`merge_home`] (the screen says so).
 #[derive(Clone, Debug, Default, uniffi::Record)]
 pub struct HomeState {
   pub nightwave: Option<NightwaveSummary>,
@@ -60,6 +61,7 @@ pub struct HomeState {
   pub news: Vec<NewsCard>,
   pub banners: Vec<HomeBanner>,
   pub failed: Vec<String>,
+  pub stale: Vec<String>,
 }
 
 fn owned(value: &Json, key: &str) -> Option<String> {
@@ -173,6 +175,46 @@ pub fn parse_home(responses: Vec<HomeResponse>, language: String) -> HomeState {
   state
 }
 
+/// The keys whose answer depends on the platform (the site's banners do not).
+const PLATFORM_KEYS: [&str; 5] = ["nightwave", "voidTrader", "events", "alerts", "news"];
+
+/// Puts the result of a refresh over what the screen shows, section by section. A section that failed keeps the value of the earlier
+/// refresh (and is listed in `stale`) instead of disappearing; a section that succeeded replaces it, even when it is empty (nothing is
+/// running right now is an answer); and nothing of another platform is kept: after a platform change only the new refresh counts.
+#[uniffi::export]
+pub fn merge_home(previous: HomeState, refreshed: HomeState, previous_platform: String, platform: String) -> HomeState {
+  let mut merged = refreshed.clone();
+  merged.stale = Vec::new();
+  for key in &refreshed.failed {
+    let platform_bound = PLATFORM_KEYS.contains(&key.as_str());
+    if platform_bound && previous_platform != platform {
+      continue;
+    }
+    let kept = match key.as_str() {
+      "nightwave" => previous.nightwave.clone().map(|value| merged.nightwave = Some(value)).is_some(),
+      "voidTrader" => previous.trader.clone().map(|value| merged.trader = Some(value)).is_some(),
+      "events" => keep(&previous.events, &mut merged.events),
+      "alerts" => keep(&previous.alerts, &mut merged.alerts),
+      "news" => keep(&previous.news, &mut merged.news),
+      "banners" => keep(&previous.banners, &mut merged.banners),
+      _ => false,
+    };
+    if kept {
+      merged.stale.push(key.clone());
+    }
+  }
+  merged
+}
+
+/// Copies `from` into `to` when there is something to keep.
+fn keep<T: Clone>(from: &[T], to: &mut Vec<T>) -> bool {
+  if from.is_empty() {
+    return false;
+  }
+  *to = from.to_vec();
+  true
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -203,5 +245,90 @@ mod tests {
     assert_eq!(state.banners.len(), 1);
     assert_eq!(state.banners[0].link, "https://x.y/tr/");
     assert_eq!(state.failed, vec!["voidTrader"]);
+  }
+
+  fn loaded(platform_marker: &str) -> HomeState {
+    parse_home(
+      vec![
+        response("nightwave", &format!(r#"{{"season":{platform_marker},"expiry":"2030-01-01T00:00:00.000Z"}}"#)),
+        response("voidTrader", r#"{"location":"Kronia Relay","expiry":"2030-01-01T00:00:00.000Z"}"#),
+        response("events", r#"[{"description":"Op","node":"Mars"}]"#),
+        response("alerts", r#"[{"mission":{"node":"X","reward":{"items":["Forma"]}}}]"#),
+        response("news", r#"[{"date":"2025","message":"new"}]"#),
+        response("banners", r#"[{"title":"Site","link":"https://x.y/"}]"#),
+      ],
+      "en".into(),
+    )
+  }
+
+  fn failing(keys: &[&str], empty: &[&str]) -> HomeState {
+    let mut state = parse_home(
+      ["nightwave", "voidTrader", "events", "alerts", "news", "banners"]
+        .iter()
+        .map(|key| {
+          if keys.contains(key) {
+            HomeResponse { key: (*key).into(), body: None }
+          } else if empty.contains(key) {
+            response(key, if matches!(*key, "nightwave" | "voidTrader") { "{}" } else { "[]" })
+          } else {
+            response(key, if matches!(*key, "nightwave" | "voidTrader") { r#"{"season":9}"# } else { "[]" })
+          }
+        })
+        .collect(),
+      "en".into(),
+    );
+    state.stale.clear();
+    state
+  }
+
+  #[test]
+  fn a_failed_section_keeps_its_value_and_says_so() {
+    let first = loaded("4");
+    assert!(first.failed.is_empty() && first.stale.is_empty());
+    let merged = merge_home(first.clone(), failing(&["events", "nightwave"], &[]), "pc".into(), "pc".into());
+    assert_eq!(merged.events.len(), 1, "events keep the last good value");
+    assert_eq!(merged.nightwave.as_ref().unwrap().season, Some(4));
+    let mut stale = merged.stale.clone();
+    stale.sort();
+    assert_eq!(stale, ["events", "nightwave"]);
+    assert_eq!(merged.failed.len(), 2, "the screen still offers a retry");
+    // The sections that did refresh are the new ones.
+    assert_eq!(merged.trader.as_ref().unwrap().location, None);
+    assert!(merged.alerts.is_empty());
+  }
+
+  #[test]
+  fn an_empty_success_clears_and_is_not_stale() {
+    let merged = merge_home(loaded("4"), failing(&[], &["events", "alerts", "news", "banners", "voidTrader"]), "pc".into(), "pc".into());
+    assert!(merged.events.is_empty() && merged.alerts.is_empty() && merged.news.is_empty() && merged.banners.is_empty());
+    assert!(merged.failed.is_empty() && merged.stale.is_empty());
+  }
+
+  #[test]
+  fn nothing_of_another_platform_is_kept() {
+    let merged =
+      merge_home(loaded("4"), failing(&["events", "alerts", "nightwave", "voidTrader", "news", "banners"], &[]), "pc".into(), "xb1".into());
+    assert!(merged.events.is_empty() && merged.alerts.is_empty() && merged.news.is_empty());
+    assert!(merged.nightwave.is_none() && merged.trader.is_none());
+    // The banners come from the site and do not depend on the platform.
+    assert_eq!(merged.banners.len(), 1);
+    assert_eq!(merged.stale, ["banners"]);
+    assert_eq!(merged.failed.len(), 6);
+  }
+
+  #[test]
+  fn a_section_that_never_loaded_is_not_stale() {
+    let merged = merge_home(HomeState::default(), failing(&["events"], &[]), "pc".into(), "pc".into());
+    assert!(merged.events.is_empty() && merged.stale.is_empty());
+    assert_eq!(merged.failed, ["events"]);
+    // A kept value survives a second failed refresh.
+    let first = merge_home(loaded("4"), failing(&["events"], &[]), "pc".into(), "pc".into());
+    let second = merge_home(first, failing(&["events"], &[]), "pc".into(), "pc".into());
+    assert_eq!(second.events.len(), 1);
+    assert_eq!(second.stale, ["events"]);
+    // And a later success replaces it and clears the mark.
+    let third = merge_home(second, loaded("5"), "pc".into(), "pc".into());
+    assert!(third.stale.is_empty() && third.failed.is_empty());
+    assert_eq!(third.nightwave.unwrap().season, Some(5));
   }
 }

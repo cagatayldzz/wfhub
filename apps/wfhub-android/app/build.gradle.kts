@@ -17,6 +17,12 @@ android {
     versionName = "1.0"
     // The Rust core (libwfhub_core.so) is built by `bash scripts/app/build-core.sh android` into src/main/jniLibs.
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+    // Where the live game state comes from: "legacy" (api.warframestat.us, the default) or "wfhub" (the first-party API, with the legacy
+    // provider as its fallback). The rollout is opt-in: build with `WFHUB_WORLDSTATE_PROVIDER=wfhub` (or `-Pwfhub.worldstate=wfhub`);
+    // rolling back is building without it. A device can be switched without a build, see `Settings.worldStateProvider`.
+    val worldState = (System.getenv("WFHUB_WORLDSTATE_PROVIDER") ?: project.findProperty("wfhub.worldstate") as String? ?: "legacy").lowercase()
+    require(worldState == "legacy" || worldState == "wfhub") { "WFHUB_WORLDSTATE_PROVIDER must be legacy or wfhub" }
+    buildConfigField("String", "WORLDSTATE_PROVIDER", "\"$worldState\"")
   }
 
   signingConfigs {

@@ -1,14 +1,18 @@
 //! Every address the clients call. Changing a path of the WFHub API breaks released apps, see `docs/data-and-integrations.md`.
 
-const SITE: &str = "https://wfhub.cagatayldzz.com";
-const WORLD_STATE: &str = "https://api.warframestat.us";
+pub(crate) const SITE: &str = "https://wfhub.cagatayldzz.com";
+pub(crate) const WORLD_STATE: &str = "https://api.warframestat.us";
 const MARKET: &str = "https://api.warframe.market/v2";
 
 /// One request of the Home screen. `key` identifies the answer in `parse_home`.
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct HomeRequest {
   pub key: String,
+  /// The legacy address (kept so a client that does not route can still use it).
   pub url: String,
+  /// The world state section this request is for; `None` for requests that are not (the site's banners). Fetch it with a
+  /// `WorldStateRouter` (`plan`), which knows the first-party address and the fallback.
+  pub endpoint: Option<String>,
 }
 
 /// Supported platform codes. Unknown codes fall back to `pc` so a stale preference can not build a broken address.
@@ -19,6 +23,8 @@ fn platform_code(platform: &str) -> &str {
 pub(crate) const PLATFORMS: &[(&str, &str)] = &[("pc", "PC"), ("xb1", "Xbox"), ("swi", "Nintendo Switch"), ("ps4", "PlayStation")];
 
 #[uniffi::export]
+/// The legacy (api.warframestat.us) address of a section: what a rollback to the old provider uses. See `WorldStateRouter` for the
+/// provider selection of the apps.
 pub fn activity_url(platform: String, endpoint: String) -> String {
   format!("{WORLD_STATE}/{}/{endpoint}/", platform_code(&platform))
 }
@@ -53,8 +59,8 @@ pub fn market_items_url() -> String {
 pub fn home_requests(platform: String) -> Vec<HomeRequest> {
   ["nightwave", "voidTrader", "events", "alerts", "news"]
     .iter()
-    .map(|key| HomeRequest { key: (*key).into(), url: activity_url(platform.clone(), (*key).into()) })
-    .chain([HomeRequest { key: "banners".into(), url: format!("{SITE}/api/events.json") }])
+    .map(|key| HomeRequest { key: (*key).into(), url: activity_url(platform.clone(), (*key).into()), endpoint: Some((*key).into()) })
+    .chain([HomeRequest { key: "banners".into(), url: format!("{SITE}/api/events.json"), endpoint: None }])
     .collect()
 }
 

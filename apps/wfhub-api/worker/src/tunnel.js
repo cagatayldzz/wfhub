@@ -3,7 +3,9 @@
 // The game's server answers 403 to Cloudflare's `fetch` addresses; a raw socket it accepts, and the proxy's addresses too.
 import { connect } from "cloudflare:sockets";
 
-const MAX_BYTES = 3_000_000;
+const MAX_BYTES = 3_000_000; // compressed bytes read from the socket
+const MAX_BODY_BYTES = 12_000_000; // bytes after gzip
+const MAX_HEAD_BYTES = 16_384;
 const TIMEOUT_MS = 20_000;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -27,8 +29,8 @@ function concat(parts) {
   return out;
 }
 
-/** Reads until `done(bytesSoFar)` says it is enough or the stream ends; returns everything read. */
-async function readWhile(reader, done) {
+/** Reads until `done(bytesSoFar)` says it is enough or the stream ends; returns everything read. Bounded by `limit`. */
+async function readWhile(reader, done, limit = MAX_BYTES) {
   const parts = [];
   let size = 0;
   for (;;) {
@@ -36,98 +38,206 @@ async function readWhile(reader, done) {
     if (value) {
       parts.push(value);
       size += value.length;
-      if (size > MAX_BYTES) throw new Error("answer too large");
+      if (size > limit) throw new Error("answer too large");
     }
     const all = concat(parts);
     if (ended || done(all)) return all;
   }
 }
 
-function unchunk(body) {
+/** Decodes a chunked body; the terminating chunk must be there (a truncated answer is an error, not a short body). */
+export function unchunk(body) {
   const parts = [];
+  let total = 0;
   let at = 0;
   for (;;) {
     const lineEnd = indexOfBytes(body, "\r\n", at);
     if (lineEnd < 0) throw new Error("bad chunked body");
-    const size = parseInt(decoder.decode(body.slice(at, lineEnd)).split(";")[0], 16);
-    if (Number.isNaN(size)) throw new Error("bad chunk size");
+    const sizeText = decoder.decode(body.slice(at, lineEnd)).split(";")[0].trim();
+    if (!/^[0-9a-fA-F]{1,8}$/.test(sizeText)) throw new Error("bad chunk size");
+    const size = parseInt(sizeText, 16);
     if (size === 0) return concat(parts);
-    parts.push(body.slice(lineEnd + 2, lineEnd + 2 + size));
-    at = lineEnd + 2 + size + 2;
+    total += size;
+    if (total > MAX_BYTES) throw new Error("answer too large");
+    const start = lineEnd + 2;
+    if (start + size + 2 > body.length) throw new Error("truncated chunk");
+    if (body[start + size] !== 13 || body[start + size + 1] !== 10) throw new Error("bad chunk end");
+    parts.push(body.slice(start, start + size));
+    at = start + size + 2;
   }
 }
 
-/** GET over an open TLS socket, then decode chunked and gzip. */
-async function get(socket, tls, host, path) {
-  const writer = tls.writable.getWriter();
-  const reader = tls.readable.getReader();
-  await writer.write(
-    encoder.encode(`GET ${path} HTTP/1.1\r\nHost: ${host}\r\nAccept-Encoding: gzip\r\nAccept: application/json\r\nConnection: close\r\n\r\n`),
-  );
-  const raw = await readWhile(reader, () => false);
-  socket.close().catch(() => {});
-
+/** Splits a raw HTTP/1.1 answer into status, headers and the (still encoded) body; validates the framing. */
+export function parseHead(raw) {
   const split = indexOfBytes(raw, "\r\n\r\n");
-  if (split < 0) throw new Error(`game answer: no headers (${raw.length} bytes: ${JSON.stringify(decoder.decode(raw.slice(0, 120)))})`);
+  if (split < 0) throw new Error(`game answer: no headers (${raw.length} bytes)`);
+  if (split > MAX_HEAD_BYTES) throw new Error("game answer: headers too large");
   const head = decoder.decode(raw.slice(0, split)).split("\r\n");
-  const status = Number(head[0].split(" ")[1]);
-  const headers = Object.fromEntries(head.slice(1).map((line) => [line.slice(0, line.indexOf(":")).toLowerCase(), line.slice(line.indexOf(":") + 1).trim()]));
-  let body = raw.slice(split + 4);
-  if (status !== 200) throw new Error(`game answered ${status}`);
-  if ((headers["transfer-encoding"] || "").includes("chunked")) body = unchunk(body);
-  if (headers["content-encoding"] === "gzip") {
-    body = new Uint8Array(await new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+  const match = /^HTTP\/1\.[01] (\d{3})(?: |$)/.exec(head[0]);
+  if (!match) throw new Error("game answer: bad status line");
+  const headers = {};
+  for (const line of head.slice(1)) {
+    const colon = line.indexOf(":");
+    if (colon <= 0) throw new Error("game answer: bad header line");
+    headers[line.slice(0, colon).toLowerCase()] = line.slice(colon + 1).trim();
   }
+  return { status: Number(match[1]), headers, body: raw.slice(split + 4) };
+}
+
+/** gunzip with a bound on the decompressed size: a small compressed body must not expand without limit. */
+async function gunzip(body) {
+  const stream = new Blob([body]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const reader = stream.getReader();
+  const parts = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > MAX_BODY_BYTES) throw new Error("answer too large after decompression");
+      parts.push(value);
+    }
+  } catch (error) {
+    await reader.cancel().catch(() => {});
+    throw error;
+  }
+  return concat(parts);
+}
+
+/** The text of a raw answer: status, framing (chunked or Content-Length) and gzip checked. */
+export async function decodeAnswer(raw) {
+  const { status, headers, body: rest } = parseHead(raw);
+  if (status !== 200) throw new Error(`game answered ${status}`);
+  let body = rest;
+  if ((headers["transfer-encoding"] || "").toLowerCase().includes("chunked")) {
+    body = unchunk(rest);
+  } else if (headers["content-length"] !== undefined) {
+    if (!/^\d+$/.test(headers["content-length"])) throw new Error("bad content-length");
+    const length = Number(headers["content-length"]);
+    if (length > MAX_BYTES) throw new Error("answer too large");
+    if (rest.length < length) throw new Error("truncated body");
+    body = rest.slice(0, length);
+  }
+  const encoding = (headers["content-encoding"] || "").toLowerCase();
+  if (encoding === "gzip") body = await gunzip(body);
+  else if (encoding && encoding !== "identity") throw new Error("unsupported content-encoding");
   return decoder.decode(body);
 }
 
-/** Straight to the game with a raw TLS socket: its server answers 403 to Workers' `fetch`, but not to a socket. */
-async function runDirect(host, path) {
-  const socket = connect({ hostname: host, port: 443 }, { secureTransport: "on", allowHalfOpen: false });
-  return get(socket, socket, host, path);
+/** Everything opened for one request, closed on every exit (success, error or timeout). */
+class Resources {
+  constructor() {
+    this.sockets = new Set();
+    this.locks = [];
+    this.closed = false;
+  }
+  socket(socket) {
+    this.sockets.add(socket);
+    return socket;
+  }
+  lock(streamLock) {
+    this.locks.push(streamLock);
+    return streamLock;
+  }
+  async close() {
+    if (this.closed) return;
+    this.closed = true;
+    for (const lock of this.locks) {
+      try {
+        if (typeof lock.cancel === "function") await lock.cancel().catch(() => {});
+        else if (typeof lock.abort === "function") await lock.abort().catch(() => {});
+      } catch {}
+      try {
+        lock.releaseLock();
+      } catch {}
+    }
+    for (const socket of this.sockets) await socket.close().catch(() => {});
+  }
 }
 
-async function runViaProxy(proxyUrl, host, path) {
+/** GET over an open TLS stream pair; the reader and writer are registered in `resources` so they are released on any exit. */
+async function get(resources, tls, host, path) {
+  const writer = resources.lock(tls.writable.getWriter());
+  const reader = resources.lock(tls.readable.getReader());
+  await writer.write(
+    encoder.encode(`GET ${path} HTTP/1.1\r\nHost: ${host}\r\nAccept-Encoding: gzip\r\nAccept: application/json\r\nConnection: close\r\n\r\n`),
+  );
+  return decodeAnswer(await readWhile(reader, () => false));
+}
+
+/** Straight to the game with a raw TLS socket: its server answers 403 to Workers' `fetch`, but not to a socket. */
+async function runDirect(resources, host, path) {
+  const socket = resources.socket(connect({ hostname: host, port: 443 }, { secureTransport: "on", allowHalfOpen: false }));
+  return get(resources, socket, host, path);
+}
+
+async function runViaProxy(resources, proxyUrl, host, path) {
   const proxy = new URL(proxyUrl);
-  const socket = connect({ hostname: proxy.hostname, port: Number(proxy.port || 80) }, { secureTransport: "starttls", allowHalfOpen: false });
+  const socket = resources.socket(connect({ hostname: proxy.hostname, port: Number(proxy.port || 80) }, { secureTransport: "starttls", allowHalfOpen: false }));
   const writer = socket.writable.getWriter();
   const reader = socket.readable.getReader();
-
-  const credentials = btoa(`${decodeURIComponent(proxy.username)}:${decodeURIComponent(proxy.password)}`);
-  await writer.write(
-    encoder.encode(`CONNECT ${host}:443 HTTP/1.1\r\nHost: ${host}:443\r\nProxy-Authorization: Basic ${credentials}\r\nProxy-Connection: keep-alive\r\n\r\n`),
-  );
-  const reply = decoder.decode(await readWhile(reader, (bytes) => indexOfBytes(bytes, "\r\n\r\n") >= 0));
-  const statusLine = reply.split("\r\n")[0];
-  if (!/^HTTP\/1\.[01] 200/.test(statusLine)) throw new Error(`proxy CONNECT: ${statusLine.slice(0, 80) || "no answer"}`);
-
-  writer.releaseLock();
-  reader.releaseLock();
-  return get(socket, socket.startTls({ expectedServerHostname: host }), host, path);
+  let released = false;
+  try {
+    const credentials = btoa(`${decodeURIComponent(proxy.username)}:${decodeURIComponent(proxy.password)}`);
+    await writer.write(
+      encoder.encode(`CONNECT ${host}:443 HTTP/1.1\r\nHost: ${host}:443\r\nProxy-Authorization: Basic ${credentials}\r\nProxy-Connection: keep-alive\r\n\r\n`),
+    );
+    const reply = decoder.decode(await readWhile(reader, (bytes) => indexOfBytes(bytes, "\r\n\r\n") >= 0, MAX_HEAD_BYTES));
+    const statusLine = reply.split("\r\n")[0];
+    if (!/^HTTP\/1\.[01] 200/.test(statusLine)) throw new Error(`proxy CONNECT: ${statusLine.slice(0, 80) || "no answer"}`);
+    writer.releaseLock();
+    reader.releaseLock();
+    released = true;
+  } finally {
+    if (!released) {
+      await reader.cancel().catch(() => {});
+      try {
+        reader.releaseLock();
+      } catch {}
+      try {
+        writer.releaseLock();
+      } catch {}
+    }
+  }
+  return get(resources, resources.socket(socket.startTls({ expectedServerHostname: host })), host, path);
 }
 
-async function run(proxyUrl, host, path) {
+/** Direct first, then the proxy, each with its own resources (so a failed attempt leaves nothing open). */
+async function attempt(resources, proxyUrl, host, path) {
   try {
-    return await runDirect(host, path);
+    return await runDirect(resources, host, path);
   } catch (direct) {
-    if (!proxyUrl) throw direct;
+    if (!proxyUrl || resources.closed) throw direct;
+    await resources.close();
+    resources.closed = false;
+    resources.sockets.clear();
+    resources.locks.length = 0;
     try {
-      return await runViaProxy(proxyUrl, host, path);
+      return await runViaProxy(resources, proxyUrl, host, path);
     } catch (proxied) {
       throw new Error(`direct: ${direct.message}; proxy: ${proxied.message}`);
     }
   }
 }
 
-/** The body of `https://{host}{path}`: with a raw socket, else through the proxy at `proxyUrl` (http://user:password@host:port; may be empty). */
-export async function fetch_via_proxy(proxyUrl, host, path) {
+/** The body of `https://{host}{path}`: with a raw socket, else through the proxy at `proxyUrl` (http://user:password@host:port; may be empty).
+ * A timeout closes the sockets (which rejects the pending reads), so nothing keeps running or stays open after an answer or an error. */
+export async function fetch_via_proxy(proxyUrl, host, path, timeoutMs = TIMEOUT_MS) {
+  const resources = new Resources();
   let timer;
   const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error("timed out")), TIMEOUT_MS);
+    timer = setTimeout(() => {
+      reject(new Error("timed out"));
+      resources.close();
+    }, timeoutMs);
   });
+  const work = attempt(resources, proxyUrl, host, path);
+  work.catch(() => {}); // an attempt that loses the race must not become an unhandled rejection
   try {
-    return await Promise.race([run(proxyUrl, host, path), timeout]);
+    return await Promise.race([work, timeout]);
   } finally {
     clearTimeout(timer);
+    await resources.close();
   }
 }

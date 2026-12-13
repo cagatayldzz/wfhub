@@ -106,6 +106,7 @@
 "shield" = "Bouclier";
 "simaris" = "Simaris";
 "someContentFailedToLoad" = "Certains contenus n'ont pas pu être chargés.";
+"showingLastKnownData" = "Affichage des dernières données chargées.";
 "sprintSpeed" = "Vitesse de sprint";
 "stamina" = "Endurance";
 "starchart" = "Carte stellaire";

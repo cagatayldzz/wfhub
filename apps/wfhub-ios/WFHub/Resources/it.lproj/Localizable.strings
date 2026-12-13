@@ -106,6 +106,7 @@
 "shield" = "Scudo";
 "simaris" = "Simaris";
 "someContentFailedToLoad" = "Impossibile caricare alcuni contenuti.";
+"showingLastKnownData" = "Vengono mostrati gli ultimi dati caricati.";
 "sprintSpeed" = "Velocità di scatto";
 "stamina" = "Resistenza";
 "starchart" = "Mappa stellare";

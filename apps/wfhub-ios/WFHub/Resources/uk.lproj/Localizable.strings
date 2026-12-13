@@ -106,6 +106,7 @@
 "shield" = "Щит";
 "simaris" = "Simaris";
 "someContentFailedToLoad" = "Не вдалося завантажити частину вмісту.";
+"showingLastKnownData" = "Показано останні завантажені дані.";
 "sprintSpeed" = "Швидкість спринту";
 "stamina" = "Витривалість";
 "starchart" = "Зоряна карта";

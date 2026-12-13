@@ -5,6 +5,7 @@ struct DataScreen: View {
   let kind: RouteKind
   @AppStorage("platform") private var platform = "pc"
   @State private var data: Any?
+  @State private var stale = false
   @State private var error: String?
   @State private var search = ""
   @State private var tier = "All"
@@ -13,7 +14,7 @@ struct DataScreen: View {
 
   private var url: URL? {
     switch kind {
-    case .activity: return URL(string: activityUrl(platform: platform, endpoint: route.endpoint))
+    case .activity: return nil  // asked through `WorldState` (provider and fallback)
     case .category: return URL(string: categoryUrl(category: route.endpoint))
     }
   }
@@ -30,6 +31,9 @@ struct DataScreen: View {
         }
       } else if let data {
         VStack(spacing: 0) {
+          if stale {
+            Text(t("showingLastKnownData")).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 16).padding(.vertical, 6)
+          }
           if isFissures { tierFilter }
           ScrollView {
             if let items = data as? [[String: Any]] {
@@ -118,10 +122,20 @@ struct DataScreen: View {
 
   private func load() async {
     let selectedPlatform = platform
-    guard let url else { error = "Invalid address"; return }
     do {
-      let result = try await API.fetch(url)
+      let result: Any
+      var isStale = false
+      switch kind {
+      case .activity:
+        let answer = try await WorldState.get(platform: selectedPlatform, endpoint: route.endpoint)
+        result = try JSONSerialization.jsonObject(with: Data(answer.text.utf8))
+        isStale = answer.stale
+      case .category:
+        guard let url else { error = "Invalid address"; return }
+        result = try await API.fetch(url)
+      }
       guard !Task.isCancelled, selectedPlatform == platform else { return }
+      stale = isStale
       if route.endpoint == "news", let news = result as? [[String: Any]] {
         data = news.sorted { ($0["date"] as? String ?? "") > ($1["date"] as? String ?? "") }
       } else if route.endpoint == "flashSales", let sales = result as? [[String: Any]] {
@@ -208,6 +222,30 @@ enum API {
 
   static func fetch(_ url: URL) async throws -> Any {
     try JSONSerialization.jsonObject(with: try await fetchData(url))
+  }
+
+  /// One answer, whatever it is: `status` is nil when there was none (timeout, no network). `stale` is the first-party API's flag that
+  /// its copy of the game state is old. `data` is only there for a 2xx status.
+  struct Reply {
+    var status: Int?
+    var data: Data?
+    var stale = false
+    var error: Error?
+    var cancelled = false
+  }
+
+  static func request(_ url: URL) async -> Reply {
+    var request = URLRequest(url: url)
+    request.timeoutInterval = 30
+    request.setValue("application/json", forHTTPHeaderField: "Accept")
+    do {
+      let (data, response) = try await URLSession.shared.data(for: request)
+      guard let http = response as? HTTPURLResponse else { return Reply(error: URLError(.badServerResponse)) }
+      let stale = http.value(forHTTPHeaderField: "x-worldstate-stale") == "1"
+      return Reply(status: http.statusCode, data: (200..<300).contains(http.statusCode) ? data : nil, stale: stale)
+    } catch {
+      return Reply(error: error, cancelled: Task.isCancelled || (error as? URLError)?.code == .cancelled)
+    }
   }
 
   /// The body as text, for the Rust core (it parses the JSON).

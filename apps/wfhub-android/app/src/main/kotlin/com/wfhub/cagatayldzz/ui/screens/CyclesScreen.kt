@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.wfhub.cagatayldzz.data.Http
+import com.wfhub.cagatayldzz.data.WorldState
 import com.wfhub.cagatayldzz.data.load
 import com.wfhub.cagatayldzz.ui.*
 import kotlinx.coroutines.async
@@ -26,7 +26,6 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 import uniffi.wfhub_core.CycleState
 import uniffi.wfhub_core.Route
-import uniffi.wfhub_core.activityUrl
 import uniffi.wfhub_core.cycleRoutes
 import uniffi.wfhub_core.expiryUnix
 import uniffi.wfhub_core.parseCycle
@@ -38,8 +37,8 @@ fun CyclesScreen(nav: NavController) {
     coroutineScope {
       cycleRoutes().map { route ->
         async {
-          val body = Http.getOrNull(activityUrl(settings.platform, route.endpoint))
-          route to body?.let { runCatching { parseCycle(it) }.getOrNull() }
+          val answer = WorldState.getOrNull(settings.platform, route.endpoint)
+          Triple(route, answer?.let { runCatching { parseCycle(it.body) }.getOrNull() }, answer?.stale == true)
         }
       }.awaitAll()
     }
@@ -47,6 +46,9 @@ fun CyclesScreen(nav: NavController) {
   DetailScreen(nav, t("cycles")) {
     LoadedContent(state) { cycles ->
       LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (cycles.any { it.third }) {
+          item { Text(t("showingLastKnownData"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
         items(cycles) { (route, cycle) -> CycleCard(route, cycle) }
         if (cycles.any { it.second == null }) {
           item { Button(onClick = state.reload) { Text(t("retry")) } }

@@ -109,7 +109,8 @@ same JSON shapes as warframe-status. The parser is pure Rust (`src/worldstate/`,
 ### The path of a request
 
 ```text
-request ─▶ 1. parsed answer in the Cache API (60 s)         hit: answered, nothing is parsed
+request ─▶ 1. parsed answer in the Cache API (≤ 60 s, and         hit: answered, nothing is parsed
+              │      never past the next transition)
               │ miss
               ▼
            2. raw state in the Cache API (5 min)            hit: parse it
@@ -118,16 +119,30 @@ request ─▶ 1. parsed answer in the Cache API (60 s)         hit: answered, n
            3. raw state in D1, table `worldstate`           younger than 5 min: parse it
               │ older or missing                            (one copy shared by all data centres)
               ▼
-           4. the game, through the proxy                   store it in D1 and in the cache, parse it
-              │ proxy or game fails
+           4. the game, through the proxy                   store it in D1 (only if not older than the stored
+              │ proxy or game fails                         state) and in the cache, parse it
               ▼
            5. the last copy in D1, flagged `x-worldstate-stale`; `503` with a `reason` only when there is none
 ```
 
 Headers: `x-worldstate-age` is the age of the copy (seconds since it was fetched from the game); `x-worldstate-stale: 1` means it is over 30 minutes old.
 
-**Nothing in an answer depends on the clock**: no `eta`, `timeLeft`, `expired`, `active`, `timestamp` or countdown strings. The client counts down from
-`activation` and `expiry`. That is why a parsed answer can be cached and the same for every request until the game's state changes.
+**Some of an answer depends on the clock**: the phase of a cycle, which fissures and alerts are still running. So a parsed answer is reused for at most a minute
+**and never past the next moment something in it starts or ends** (`worldstate::valid_until_for`: the earliest `activation`/`expiry` ahead in the answer, and the
+exact moment a cycle changes phase, which can be up to a minute after the rounded `expiry` it shows). `Cache-Control: max-age` of the response follows the same
+bound, and there is no `stale-while-revalidate`: an answer past its transition is made again before it is sent. There is no `eta`, `timeLeft` or `expired` string:
+the client counts down from `activation` and `expiry`.
+
+A cycle that needs an anchor from the state (Cetus, Cambion, Zariman: the end of the Cetus bounties) is never made up when the state has none: the section
+answers `503` (`null` in the whole-state answer), and the apps fall back to another provider.
+
+**Refreshes cannot go back in time.** Two refreshes can finish out of order (the cron, two data centres). D1 only takes a state when its game clock (`Time`) is
+newer, or equal with a later fetch (`worker/src/upsert_worldstate.sql`); when it keeps the stored one, that one is answered and cached. A failed refresh never touches
+the stored state.
+
+**The socket tunnel** (`worker/src/tunnel.js`) closes its sockets and releases its stream locks on every exit, including the timeout; it checks the HTTP framing
+(status line, headers, chunked or `Content-Length`, truncated bodies) and bounds both the compressed (3 MB) and the decompressed (12 MB) size. Its tests:
+`cd apps/wfhub-api/worker && node --import ./tests/register.mjs --test tests/` (also the conditional write, run on SQLite).
 
 ### The proxy
 

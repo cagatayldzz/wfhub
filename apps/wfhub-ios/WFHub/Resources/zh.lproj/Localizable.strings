@@ -106,6 +106,7 @@
 "shield" = "护盾";
 "simaris" = "Simaris";
 "someContentFailedToLoad" = "部分内容无法加载。";
+"showingLastKnownData" = "正在显示最近一次加载的数据。";
 "sprintSpeed" = "冲刺速度";
 "stamina" = "耐力";
 "starchart" = "星图";

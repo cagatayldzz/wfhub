@@ -159,7 +159,14 @@ fn status_comparison_finds_what_differs() {
   theirs["sortie"] = serde_json::json!({ "id": "s2" });
   theirs["fissures"] = serde_json::Value::Null;
   let found = differences(&mine, &theirs, now);
-  assert_eq!(found, ["news: 1 only in WFHub, 0 only in Warframe Status", "sortie: 1 only in WFHub, 1 only in Warframe Status", "fissures: missing in Warframe Status"]);
+  assert_eq!(
+    found,
+    [
+      "news: 1 only in WFHub, 0 only in Warframe Status",
+      "sortie: 1 only in WFHub, 1 only in Warframe Status",
+      "fissures: missing in Warframe Status"
+    ]
+  );
   theirs["timestamp"] = serde_json::json!("2026-11-23T09:00:00.000Z");
   assert_eq!(differences(&mine, &theirs, now), ["timestamp: 95 min apart, Warframe Status is behind"]);
 }
@@ -184,4 +191,111 @@ fn status_comparison_ignores_how_the_two_write_the_same_thing() {
   // A running invasion that is missing is still found.
   let theirs = state("nightwave1804464000000", serde_json::json!([{ "id": "i1" }, { "id": "i3", "completed": false }]));
   assert_eq!(differences(&mine, &theirs, now), ["invasions: 0 only in WFHub, 1 only in Warframe Status"]);
+}
+
+const CYCLES: [&str; 5] = ["cetusCycle", "cambionCycle", "vallisCycle", "earthCycle", "duviriCycle"];
+
+#[test]
+fn cycle_answers_are_valid_until_their_next_transition() {
+  use wfhub_api::worldstate::{MAX_REUSE_MS, valid_until_for};
+  let raw = raw("pc");
+  let names = names_for(&raw);
+  let start = now(&raw);
+  for name in CYCLES {
+    let mut at = start;
+    let mut flips = 0;
+    let mut state = parse_section(&raw, name, at, &names).unwrap()["state"].as_str().unwrap().to_string();
+    while at < start + 12 * 3_600_000 {
+      let answer = parse_section(&raw, name, at, &names).unwrap();
+      let horizon = valid_until_for(&raw, Some(name), &answer, at);
+      assert!(horizon > at && horizon <= at + MAX_REUSE_MS, "{name} at {at}: {horizon}");
+      assert_eq!(answer["state"].as_str().unwrap(), state, "{name}: the phase changed before the previous answer said it would ({at})");
+      // The cached answer would be sent until the horizon: up to (a second before) it, nothing may have changed.
+      let before = parse_section(&raw, name, horizon - 1500, &names).unwrap_or_default();
+      assert_eq!(before["state"].as_str().unwrap(), state, "{name}: wrong phase inside the validity ({at} -> {horizon})");
+      at = horizon;
+      let next = parse_section(&raw, name, at, &names).unwrap();
+      if next["state"].as_str().unwrap() != state {
+        flips += 1;
+        state = next["state"].as_str().unwrap().to_string();
+      }
+    }
+    assert!(flips >= 2, "{name} changed phase {flips} times in 12 hours");
+  }
+}
+
+#[test]
+fn a_cycle_flips_exactly_at_its_horizon() {
+  use wfhub_api::worldstate::valid_until_for;
+  let raw = raw("pc");
+  let names = names_for(&raw);
+  // These need no anchor from the state: a phase is right until the horizon (to the millisecond) and the next one starts there.
+  for name in ["earthCycle", "vallisCycle", "duviriCycle"] {
+    for offset in [0, 1_234_567, 3_600_000, 7_199_999] {
+      let at = now(&raw) + offset;
+      let answer = parse_section(&raw, name, at, &names).unwrap();
+      let horizon = valid_until_for(&raw, Some(name), &answer, at);
+      if horizon - at >= 60_000 {
+        continue; // the maximum reuse was reached before the transition
+      }
+      let (before, after) = (parse_section(&raw, name, horizon - 1, &names).unwrap(), parse_section(&raw, name, horizon, &names).unwrap());
+      assert_eq!(before["state"], answer["state"], "{name} at {at}");
+      assert_ne!(after["state"], answer["state"], "{name} at {at}");
+    }
+  }
+}
+
+#[test]
+fn missing_anchors_do_not_make_up_a_cycle() {
+  let mut raw = raw("pc");
+  let names = names_for(&raw);
+  let now = now(&raw);
+  raw["SyndicateMissions"] = serde_json::json!([]);
+  for name in ["cetusCycle", "cambionCycle", "zarimanCycle"] {
+    assert!(parse_section(&raw, name, now, &names).unwrap().is_null(), "{name}");
+  }
+  // A zero or negative Expiry is as good as none.
+  raw["SyndicateMissions"] = serde_json::json!([{ "Tag": "CetusSyndicate", "Expiry": { "$date": { "$numberLong": "0" } } }]);
+  assert!(parse_section(&raw, "cetusCycle", now, &names).unwrap().is_null());
+  // Cycles that need no anchor still answer.
+  for name in ["earthCycle", "vallisCycle", "duviriCycle"] {
+    assert!(parse_section(&raw, name, now, &names).unwrap()["state"].is_string(), "{name}");
+  }
+  let all = parse_all(&raw, now, &names);
+  assert!(all["cetusCycle"].is_null());
+  assert!(all["fissures"].is_array());
+}
+
+#[test]
+fn reuse_is_bounded_by_the_next_transition() {
+  use wfhub_api::worldstate::{MAX_REUSE_MS, MIN_REUSE_MS, max_age_seconds, reusable, valid_until};
+  let now = 1_794_730_453_000;
+  let answer = |expiry: i64| serde_json::json!([{ "expiry": wfhub_api::worldstate::iso(expiry) }]);
+  assert_eq!(valid_until(&answer(now + 20_000), now), now + 20_000);
+  assert_eq!(valid_until(&answer(now + 600_000), now), now + MAX_REUSE_MS);
+  assert_eq!(valid_until(&answer(now - 5_000), now), now + MAX_REUSE_MS, "a past expiry is not a horizon");
+  assert_eq!(valid_until(&answer(now + 1000), now), now + MIN_REUSE_MS);
+  assert_eq!(valid_until(&serde_json::Value::Null, now), now + MAX_REUSE_MS);
+  // The earliest nested activation or expiry wins.
+  let nested = serde_json::json!({ "a": [{ "activation": wfhub_api::worldstate::iso(now + 40_000) }], "b": { "expiry": wfhub_api::worldstate::iso(now + 15_000) } });
+  assert_eq!(valid_until(&nested, now), now + 15_000);
+
+  assert!(reusable(now + 10_000, now, now + 20_000));
+  assert!(!reusable(now + 20_000, now, now + 20_000), "not past the transition");
+  assert!(!reusable(now + MAX_REUSE_MS, now, now + 120_000), "not past the maximum");
+  assert!(!reusable(now - 1, now, now + 20_000), "not from the future");
+  assert_eq!(max_age_seconds(now, now + 20_500), 20);
+  assert_eq!(max_age_seconds(now, now + 600_000), 60);
+  assert_eq!(max_age_seconds(now + 5, now), 0);
+}
+
+#[test]
+fn an_older_refresh_cannot_replace_a_newer_snapshot() {
+  use wfhub_api::worldstate::snapshot_replaces;
+  assert!(snapshot_replaces(None, 100, 1000));
+  assert!(snapshot_replaces(Some((100, 1000)), 101, 900), "newer game clock wins even if fetched earlier");
+  assert!(!snapshot_replaces(Some((100, 1000)), 99, 2000), "an older game clock never wins, however late it finished");
+  assert!(snapshot_replaces(Some((100, 1000)), 100, 1000));
+  assert!(snapshot_replaces(Some((100, 1000)), 100, 1001), "the same state fetched later refreshes the age");
+  assert!(!snapshot_replaces(Some((100, 1000)), 100, 999));
 }

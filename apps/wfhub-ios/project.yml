@@ -34,6 +34,9 @@ targets:
         SKAdNetworkItems:
           - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
         ITSAppUsesNonExemptEncryption: false
+        # Where the live game state comes from: `legacy` (api.warframestat.us) or `wfhub` (the first-party API, with the legacy provider as
+        # its fallback). Opt-in rollout: change it to `wfhub` once the compatibility tests pass (`bun run core:test`); back to `legacy` to roll back.
+        WFHubWorldStateProvider: legacy
         # Lets Core Animation (the theme particles) run at the full rate of ProMotion iPhones (120 Hz) instead of 60.
         CADisableMinimumFrameDurationOnPhone: true
         CFBundleShortVersionString: $(MARKETING_VERSION)

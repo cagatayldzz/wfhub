@@ -106,6 +106,7 @@
 "shield" = "Tarcza";
 "simaris" = "Simaris";
 "someContentFailedToLoad" = "Nie udało się wczytać części treści.";
+"showingLastKnownData" = "Wyświetlane są ostatnio wczytane dane.";
 "sprintSpeed" = "Prędkość sprintu";
 "stamina" = "Wytrzymałość";
 "starchart" = "Mapa gwiezdna";

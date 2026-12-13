@@ -100,6 +100,19 @@ install() {
     }
     END { if (count == 1) print selected }
   ')"
+  if [ -z "$simulator" ] && ! printf '%s\n' "$booted" | grep -q '(Booted)'; then
+    # Nothing is running: boot the requested simulator, or else the first available iPhone.
+    simulator="${1:-}"
+    if [ -z "$simulator" ]; then
+      simulator="$(xcrun simctl list devices available | awk '/^-- / { ios = ($2 == "iOS") } ios && /iPhone/ { d = $(NF - 1); gsub(/[()]/, "", d); print d; exit }')"
+    fi
+    if [ -n "$simulator" ]; then
+      echo "No simulator is running; booting $simulator"
+      xcrun simctl boot "$simulator"
+      open -a Simulator 2>/dev/null || true
+      xcrun simctl bootstatus "$simulator" -b >/dev/null
+    fi
+  fi
   if [ -z "$simulator" ]; then
     echo "Open one iOS simulator, or pass a booted simulator's UDID to ios:install." >&2
     printf '%s\n' "$booted" >&2

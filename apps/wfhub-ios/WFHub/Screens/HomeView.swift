@@ -7,8 +7,10 @@ struct HomeView: View {
   @AppStorage("tennoName") private var name = "Tenno"
   @AppStorage("platform") private var platform = "pc"
   @Environment(\.locale) private var locale
-  @State private var data = HomeState(nightwave: nil, trader: nil, events: [], alerts: [], news: [], banners: [], failed: [])
+  @State private var data = HomeState(nightwave: nil, trader: nil, events: [], alerts: [], news: [], banners: [], failed: [], stale: [])
   @State private var loading = true
+  /// The platform `data` was loaded for: a section that fails to refresh keeps its last value, but never one of another platform.
+  @State private var loadedPlatform = ""
 
   private func route(_ endpoint: String, fallback: String) -> Route {
     activityRoute(endpoint: endpoint, fallback: fallback)
@@ -92,6 +94,7 @@ struct HomeView: View {
         if !data.failed.isEmpty {
           VStack(spacing: 8) {
             Text(t("someContentFailedToLoad")).font(.footnote).foregroundStyle(.secondary)
+            if !data.stale.isEmpty { Text(t("showingLastKnownData")).font(.caption).foregroundStyle(.secondary) }
             Button(t("retry")) { Task { await load() } }
           }.frame(maxWidth: .infinity).padding(.bottom, 24)
         }
@@ -149,6 +152,10 @@ struct HomeView: View {
     let responses = await withTaskGroup(of: HomeResponse.self, returning: [HomeResponse].self) { group in
       for request in homeRequests(platform: selectedPlatform) {
         group.addTask {
+          // The game state goes through the provider router (first party, fallback); the site's banners are a plain request.
+          if let endpoint = request.endpoint {
+            return HomeResponse(key: request.key, body: try? await WorldState.get(platform: selectedPlatform, endpoint: endpoint).text)
+          }
           guard let url = URL(string: request.url) else { return HomeResponse(key: request.key, body: nil) }
           return HomeResponse(key: request.key, body: try? await API.fetchText(url))
         }
@@ -158,7 +165,9 @@ struct HomeView: View {
       return responses
     }
     guard !Task.isCancelled, platform == selectedPlatform else { return }
-    data = parseHome(responses: responses, language: language)
+    let refreshed = parseHome(responses: responses, language: language)
+    data = mergeHome(previous: data, refreshed: refreshed, previousPlatform: loadedPlatform.isEmpty ? selectedPlatform : loadedPlatform, platform: selectedPlatform)
+    loadedPlatform = selectedPlatform
     loading = false
   }
 }
@@ -180,7 +189,7 @@ private struct ImageBanner: View {
   let title: String
   let subtitle: String?
   let expiry: String?
-  var height: CGFloat = 110
+  var height: CGFloat = 80
   var imageAlignment: Alignment = .center
   var body: some View {
     ZStack(alignment: .leading) {

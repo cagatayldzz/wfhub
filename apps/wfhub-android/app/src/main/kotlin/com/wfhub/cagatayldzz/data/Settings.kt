@@ -11,6 +11,11 @@ import uniffi.wfhub_core.resolveLanguage
 class Settings(context: Context) {
   private val prefs = context.getSharedPreferences("wfhub", Context.MODE_PRIVATE)
 
+  init {
+    // Switches the game state provider on this device without a build: `adb shell` can write `worldStateProvider` (`wfhub` or `legacy`).
+    WorldState.configure(prefs.getString("worldStateProvider", null))
+  }
+
   var tennoName by mutableStateOf(prefs.getString("tennoName", "Tenno") ?: "Tenno")
     private set
   var platform by mutableStateOf(prefs.getString("platform", "pc") ?: "pc")

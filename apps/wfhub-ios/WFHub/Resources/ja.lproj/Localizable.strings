@@ -106,6 +106,7 @@
 "shield" = "シールド";
 "simaris" = "Simaris";
 "someContentFailedToLoad" = "一部のコンテンツを読み込めませんでした。";
+"showingLastKnownData" = "最後に読み込めたデータを表示しています。";
 "sprintSpeed" = "スプリント速度";
 "stamina" = "スタミナ";
 "starchart" = "スターチャート";

@@ -106,6 +106,7 @@
 "shield" = "โล่";
 "simaris" = "Simaris";
 "someContentFailedToLoad" = "โหลดเนื้อหาบางส่วนไม่สำเร็จ";
+"showingLastKnownData" = "กำลังแสดงข้อมูลล่าสุดที่โหลดได้";
 "sprintSpeed" = "ความเร็วในการวิ่ง";
 "stamina" = "ความทนทาน";
 "starchart" = "แผนที่ดาว";

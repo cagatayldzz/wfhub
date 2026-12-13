@@ -10,8 +10,7 @@ use wfhub_api::routes::Reply;
 use worker::wasm_bindgen::JsValue;
 use worker::*;
 
-pub const SERVICES: [(&str, &str); 3] =
-  [("api", "WFHub API"), ("warframestat", "Warframe Status API"), ("compare", "Same data in both APIs")];
+pub const SERVICES: [(&str, &str); 3] = [("api", "WFHub API"), ("warframestat", "Warframe Status API"), ("compare", "Same data in both APIs")];
 
 const WARFRAMESTAT_URL: &str = "https://api.warframestat.us/pc";
 const TIMEOUT_MS: u32 = 10_000;
@@ -38,7 +37,7 @@ fn has_data(state: &serde_json::Value) -> std::result::Result<(), String> {
 /// `Ok(())` when this API answers with game data that is not stale: the same answer `/api/worldstate/pc.json` gives.
 async fn check_api(env: &Env) -> std::result::Result<serde_json::Value, String> {
   let (reply, age) = match crate::worldstate::game_state(env, "pc", None, None).await {
-    Ok(answer) => answer,
+    Ok(answer) => (answer.reply, answer.age),
     Err(reason) => {
       console_error!("worldstate status check failed (pc): {reason}");
       return Err("worldstate answered 503".into());

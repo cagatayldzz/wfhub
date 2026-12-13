@@ -26,6 +26,35 @@ object Http {
     }
   }
 
+  /**
+   * One answer, whatever it is: `status` is `null` when there was none (timeout, no network). `stale` is the first-party API's flag that its
+   * copy of the game state is old. `body` is only there for a 2xx status.
+   */
+  class Answer(val status: Int?, val body: String?, val stale: Boolean, val error: Exception?) {
+    fun failure(): Exception = error ?: StatusException(status ?: -1)
+  }
+
+  suspend fun request(url: String): Answer = withContext(Dispatchers.IO) {
+    try {
+      val connection = URL(url).openConnection() as HttpURLConnection
+      try {
+        connection.connectTimeout = TIMEOUT_MS
+        connection.readTimeout = TIMEOUT_MS
+        connection.setRequestProperty("Accept", "application/json")
+        val status = connection.responseCode
+        val stale = connection.getHeaderField("x-worldstate-stale") == "1"
+        if (status in 200..299) Answer(status, connection.inputStream.bufferedReader().use { it.readText() }, stale, null)
+        else Answer(status, null, stale, StatusException(status))
+      } finally {
+        connection.disconnect()
+      }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Answer(null, null, false, e)
+    }
+  }
+
   /** `get`, but a failure is `null` (one failed request must not fail a whole screen). */
   suspend fun getOrNull(url: String): String? =
     try {

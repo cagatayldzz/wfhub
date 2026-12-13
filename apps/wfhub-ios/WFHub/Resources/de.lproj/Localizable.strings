@@ -106,6 +106,7 @@
 "shield" = "Schild";
 "simaris" = "Simaris";
 "someContentFailedToLoad" = "Einige Inhalte konnten nicht geladen werden.";
+"showingLastKnownData" = "Es werden die zuletzt geladenen Daten angezeigt.";
 "sprintSpeed" = "Sprintgeschwindigkeit";
 "stamina" = "Ausdauer";
 "starchart" = "Sternenkarte";

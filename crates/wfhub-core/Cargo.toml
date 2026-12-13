@@ -16,6 +16,10 @@ serde_json = { version = "1", features = ["preserve_order"] }
 uniffi = { workspace = true }
 thiserror = "2"
 
+[dev-dependencies]
+# The compatibility tests run the API's parser on its real game-state fixtures and feed the answers to this crate's readers.
+wfhub-api = { path = "../../apps/wfhub-api", default-features = false }
+
 [lints.rust]
 unsafe_code = "deny"
 

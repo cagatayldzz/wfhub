@@ -42,7 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.wfhub.cagatayldzz.data.Http
+import com.wfhub.cagatayldzz.data.WorldState
 import com.wfhub.cagatayldzz.data.load
 import com.wfhub.cagatayldzz.ui.*
 import org.json.JSONArray
@@ -52,7 +52,6 @@ import uniffi.wfhub_core.BuildProgress
 import uniffi.wfhub_core.PageHero
 import uniffi.wfhub_core.SubRow
 import uniffi.wfhub_core.activityRoute
-import uniffi.wfhub_core.activityUrl
 import uniffi.wfhub_core.expiryUnix
 import uniffi.wfhub_core.filterEntries
 import uniffi.wfhub_core.parseActivity
@@ -61,7 +60,7 @@ import uniffi.wfhub_core.publicUrl
 /** One flash sale of the raw answer (the core's entries do not carry the prices). */
 private class FlashSale(val item: String, val discount: Int, val platinum: Int, val credits: Int, val expiry: String?)
 
-private class ActivityData(val page: ActivityPage, val sales: List<FlashSale>)
+private class ActivityData(val page: ActivityPage, val sales: List<FlashSale>, val stale: Boolean)
 
 private fun flashSales(body: String): List<FlashSale> = runCatching {
   val array = JSONArray(body)
@@ -76,8 +75,9 @@ fun ActivityScreen(nav: NavController, endpoint: String) {
   val settings = LocalSettings.current
   val route = activityRoute(endpoint, endpoint)
   val state = load(settings.platform to endpoint, refreshSeconds = 60) {
-    val body = Http.get(activityUrl(settings.platform, endpoint))
-    ActivityData(parseActivity(endpoint, body), if (endpoint == "flashSales") flashSales(body) else emptyList())
+    val answer = WorldState.get(settings.platform, endpoint)
+    val body = answer.body
+    ActivityData(parseActivity(endpoint, body), if (endpoint == "flashSales") flashSales(body) else emptyList(), answer.stale)
   }
   DetailScreen(nav, td(route.title)) { LoadedContent(state) { data -> ActivityPageView(endpoint, data) } }
 }
@@ -90,6 +90,7 @@ private fun ActivityPageView(endpoint: String, data: ActivityData) {
   val entries = filterEntries(page.entries, query, tier)
   val sales = data.sales.filter { query.isEmpty() || it.item.contains(query, ignoreCase = true) }
   LazyColumn(contentPadding = PaddingValues(if (page.hero != null) 0.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    if (data.stale) item { Text(t("showingLastKnownData"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp)) }
     page.hero?.let { hero -> item { Hero(hero) } }
     if (page.progress.isNotEmpty()) item { Text(t("constructionProgressDescription"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp)) }
     items(page.progress) { ProgressCard(it) }

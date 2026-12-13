@@ -106,6 +106,7 @@
 "shield" = "Kalkan";
 "simaris" = "Simaris";
 "someContentFailedToLoad" = "Bazı içerikler yüklenemedi.";
+"showingLastKnownData" = "Yüklenebilen son veriler gösteriliyor.";
 "sprintSpeed" = "Sprint Hızı";
 "stamina" = "Dayanıklılık";
 "starchart" = "Yıldız Haritası";

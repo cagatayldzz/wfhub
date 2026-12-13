@@ -82,7 +82,7 @@ async fn fetch(req: Request, env: Env, ctx: Context) -> Result<Response> {
     return Response::redirect_with_status(url.join(to)?, 308);
   }
   if let Ok(Route::WorldState { platform, section }) = route(&method, url.path()) {
-    let (reply, age) = match worldstate::game_state(&env, platform, section, Some(&ctx)).await {
+    let answered = match worldstate::game_state(&env, platform, section, Some(&ctx)).await {
       Ok(answer) => answer,
       Err(reason) => {
         let (reply, request_id) = worldstate::unavailable(platform, section, reason);
@@ -92,7 +92,12 @@ async fn fetch(req: Request, env: Env, ctx: Context) -> Result<Response> {
         return Ok(response);
       }
     };
-    let response = respond(reply, head, true)?;
+    let (age, max_age) = (answered.age, answered.max_age);
+    let response = respond(answered.reply, head, true)?;
+    if age.is_some() {
+      // Never cached past the next moment something in the answer changes (a cycle's phase, a fissure ending).
+      response.headers().set("cache-control", &if max_age > 0 { format!("public, max-age={max_age}") } else { "no-store".to_string() })?;
+    }
     if let Some(age) = age {
       response.headers().set("x-worldstate-age", &age.to_string())?;
       if age > worldstate::STALE_AFTER_SECONDS {

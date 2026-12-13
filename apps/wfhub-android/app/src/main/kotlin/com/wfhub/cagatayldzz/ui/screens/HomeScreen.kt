@@ -18,6 +18,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.wfhub.cagatayldzz.data.Http
+import com.wfhub.cagatayldzz.data.WorldState
 import com.wfhub.cagatayldzz.data.load
 import com.wfhub.cagatayldzz.ui.*
 import kotlinx.coroutines.async
@@ -39,6 +41,8 @@ import uniffi.wfhub_core.AlertCard
 import uniffi.wfhub_core.EventCard
 import uniffi.wfhub_core.HomeBanner
 import uniffi.wfhub_core.HomeResponse
+import uniffi.wfhub_core.HomeState
+import uniffi.wfhub_core.mergeHome
 import uniffi.wfhub_core.NewsCard
 import uniffi.wfhub_core.categoryImageUrl
 import uniffi.wfhub_core.expiryUnix
@@ -50,11 +54,25 @@ import uniffi.wfhub_core.publicUrl
 fun HomeScreen(nav: NavController) {
   val settings = LocalSettings.current
   val language = settings.languageCode
+  // What the screen showed last, with its platform: a section that fails to refresh keeps its last good value (marked stale), but
+  // nothing of another platform is kept.
+  val last = remember { arrayOfNulls<Pair<String, HomeState>>(1) }
   val state = load(settings.platform to language, refreshSeconds = 60) {
+    val platform = settings.platform
     val responses = coroutineScope {
-      homeRequests(settings.platform).map { request -> async { HomeResponse(request.key, Http.getOrNull(request.url)) } }.awaitAll()
+      homeRequests(platform).map { request ->
+        async {
+          val endpoint = request.endpoint
+          // The game state goes through the provider router (first party, fallback); the site's banners are a plain request.
+          val body = if (endpoint != null) WorldState.getOrNull(platform, endpoint)?.body else Http.getOrNull(request.url)
+          HomeResponse(request.key, body)
+        }
+      }.awaitAll()
     }
-    parseHome(responses, language)
+    val refreshed = parseHome(responses, language)
+    val merged = last[0]?.let { (previousPlatform, previous) -> mergeHome(previous, refreshed, previousPlatform, platform) } ?: refreshed
+    last[0] = platform to merged
+    merged
   }
   val uri = LocalUriHandler.current
 
@@ -105,6 +123,7 @@ fun HomeScreen(nav: NavController) {
         item {
           Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(t("someContentFailedToLoad"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (home.stale.isNotEmpty()) Text(t("showingLastKnownData"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             Button(onClick = state.reload) { Text(t("retry")) }
           }
         }
@@ -114,7 +133,7 @@ fun HomeScreen(nav: NavController) {
 }
 
 @Composable
-private fun Banner(image: String?, title: String, subtitle: String?, expiry: String?, height: Dp = 110.dp, onClick: () -> Unit) {
+private fun Banner(image: String?, title: String, subtitle: String?, expiry: String?, height: Dp = 80.dp, onClick: () -> Unit) {
   Box(Modifier.padding(vertical = 6.dp).fillMaxWidth().height(height).clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
     Artwork(image, Modifier.matchParentSize(), ContentScale.Crop, Alignment.CenterStart)
     Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.5f)))
