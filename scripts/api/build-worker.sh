@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../apps/wfhub-api/worker"
 
 rustup target add wasm32-unknown-unknown >/dev/null 2>&1 || true
-worker-build --version 2>/dev/null | grep -q "^worker-build 0.8\." || cargo install worker-build --version "^0.8" --locked --force
+worker-build --version 2>/dev/null | grep -Eq '^(worker-build )?0\.8\.' || cargo install worker-build --version "^0.8" --locked --force
 worker-build --release
 rm -rf dist
 mkdir dist

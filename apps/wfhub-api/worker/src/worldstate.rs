@@ -8,7 +8,6 @@
 
 use wfhub_api::routes::Reply;
 use wfhub_api::worldstate::{self, Names, PLATFORMS};
-use worker::js_sys;
 use worker::wasm_bindgen::{self, JsValue, prelude::wasm_bindgen};
 use worker::*;
 
@@ -34,13 +33,13 @@ fn cache_key(platform: &str) -> String {
   format!("https://worldstate.invalid/{platform}")
 }
 
-fn db_error(error: impl std::fmt::Display) -> String {
-  format!("database: {error}")
+#[wasm_bindgen]
+extern "C" {
+  #[wasm_bindgen(js_namespace = crypto, js_name = randomUUID)]
+  fn random_uuid() -> String;
 }
 
-fn js_error(error: JsValue) -> String {
-  error.as_string().or_else(|| js_sys::Reflect::get(&error, &"message".into()).ok().and_then(|message| message.as_string())).unwrap_or_else(|| "unknown error".into())
-}
+type StateResult<T> = std::result::Result<T, &'static str>;
 
 fn now() -> i64 {
   (Date::now().as_millis() / 1000) as i64
@@ -59,7 +58,7 @@ async fn cache_copy(platform: &str, at: i64, body: &str) {
 }
 
 /// Asks the game (through the proxy) for the raw state of a platform and keeps it in D1.
-async fn refresh(env: &Env, platform: &str) -> std::result::Result<(i64, String), String> {
+async fn refresh(env: &Env, platform: &str) -> StateResult<(i64, String)> {
   // Optional: the game answers a raw socket directly; the proxy is the fallback.
   let proxy = env.secret("WORLDSTATE_PROXY").map(|secret| secret.to_string()).unwrap_or_default();
   let host = match platform {
@@ -67,25 +66,25 @@ async fn refresh(env: &Env, platform: &str) -> std::result::Result<(i64, String)
     "xb1" => "api-xb1",
     "ps4" => "api-ps4",
     "swi" => "api-swi",
-    _ => return Err(format!("unknown platform {platform}")),
+    _ => return Err("unknown platform"),
   };
-  let text = fetch_via_proxy(&proxy, &format!("{host}.warframe.com"), "/cdn/worldState.php").await.map_err(js_error)?.as_string().unwrap_or_default();
-  let state = serde_json::from_str::<serde_json::Value>(&text).map_err(|_| "the game's answer is not JSON".to_string())?;
+  let text = fetch_via_proxy(&proxy, &format!("{host}.warframe.com"), "/cdn/worldState.php").await.map_err(|_| "game transport failed")?.as_string().unwrap_or_default();
+  let state = serde_json::from_str::<serde_json::Value>(&text).map_err(|_| "the game's answer is not JSON")?;
   let time = state.get("Time").and_then(serde_json::Value::as_i64).ok_or("the game's answer is not a worldState")?;
   // Stored compact (one line), which also keeps the cached copy's `{at}\n{body}` format unambiguous.
   let body = state.to_string();
   let at = now();
-  let db = env.d1("DB").map_err(db_error)?;
+  let db = env.d1("DB").map_err(|_| "worldstate database binding unavailable")?;
   let number = |value: i64| JsValue::from_f64(value as f64);
   db.prepare(
     "INSERT INTO worldstate (platform, state_time, fetched_at, body) VALUES (?1, ?2, ?3, ?4)
      ON CONFLICT(platform) DO UPDATE SET state_time = excluded.state_time, fetched_at = excluded.fetched_at, body = excluded.body",
   )
   .bind(&[JsValue::from_str(platform), number(time), number(at), JsValue::from_str(&body)])
-  .map_err(db_error)?
+  .map_err(|_| "worldstate upsert bind failed")?
   .run()
   .await
-  .map_err(db_error)?;
+  .map_err(|_| "worldstate upsert failed")?;
   Ok((at, body))
 }
 
@@ -108,7 +107,7 @@ async fn take_guard(key: &str) -> bool {
 /// fresh, else from the game. A copy that is only a little old (and `ctx` to run it after the answer) is answered at once while
 /// the game is asked in the background, so nobody waits for the game; with none (or a very old one) the game is asked here, and
 /// if it cannot be reached the last copy is returned: the error only when there is none.
-async fn stored_state(env: &Env, platform: &'static str, ctx: Option<&Context>) -> std::result::Result<(i64, String), String> {
+async fn stored_state(env: &Env, platform: &'static str, ctx: Option<&Context>) -> StateResult<(i64, String)> {
   if let Some(mut response) = Cache::default().get(cache_key(platform), false).await.ok().flatten()
     && let Ok(text) = response.text().await
     && let Some((at, body)) = text.split_once('\n')
@@ -116,14 +115,14 @@ async fn stored_state(env: &Env, platform: &'static str, ctx: Option<&Context>) 
   {
     return Ok((at, body.to_string()));
   }
-  let db = env.d1("DB").map_err(db_error)?;
+  let db = env.d1("DB").map_err(|_| "worldstate database binding unavailable")?;
   let row = db
     .prepare("SELECT fetched_at, body FROM worldstate WHERE platform = ?1")
     .bind(&[JsValue::from_str(platform)])
-    .map_err(db_error)?
+    .map_err(|_| "worldstate select bind failed")?
     .first::<serde_json::Value>(None)
     .await
-    .map_err(db_error)?;
+    .map_err(|_| "worldstate select failed")?;
   let last = row.map(|row| (row["fetched_at"].as_i64().unwrap_or(0), row["body"].as_str().unwrap_or_default().to_string()));
   if let Some((at, body)) = &last
     && now() - at < FRESH_SECONDS
@@ -151,7 +150,9 @@ async fn stored_state(env: &Env, platform: &'static str, ctx: Option<&Context>) 
       Ok((at, body))
     }
     Err(reason) => {
-      console_error!("worldstate refresh failed ({platform}): {reason}");
+      if last.is_some() {
+        console_error!("worldstate refresh failed ({platform}): {reason}");
+      }
       last.ok_or(reason)
     }
   }
@@ -180,9 +181,17 @@ pub async fn keep_fresh(env: &Env, max_age: i64) {
   }
 }
 
-/// The answer when there is no state to parse, and the age of what there is (none here).
-pub fn unavailable(reason: &str) -> (Reply, Option<i64>) {
-  (Reply::json(503, serde_json::json!({ "error": "Game state unavailable", "reason": reason }).to_string(), "no-store"), None)
+/// Make a public error response and log only the fixed diagnostic from the failing operation.
+pub fn unavailable(platform: &str, section: Option<&str>, reason: &'static str) -> (Reply, String) {
+  let request_id = random_uuid();
+  let section = section.unwrap_or("all");
+  console_error!("worldstate failed platform={platform} section={section} request_id={request_id}: {reason}");
+  let body = serde_json::json!({
+    "error": "Game state unavailable",
+    "code": "worldstate_unavailable",
+    "requestId": request_id,
+  });
+  (Reply::json(503, body.to_string(), "no-store"), request_id)
 }
 
 fn answer_key(platform: &str, section: Option<&str>) -> String {
@@ -205,21 +214,21 @@ async fn cached_answer(key: &str) -> Option<(i64, i64, String)> {
 }
 
 /// Parses the state into the answer for a route, and keeps it in the cache.
-async fn make_answer(env: &Env, platform: &'static str, section: Option<&'static str>, ctx: Option<&Context>) -> Result<(Reply, Option<i64>)> {
+async fn make_answer(env: &Env, platform: &'static str, section: Option<&'static str>, ctx: Option<&Context>) -> StateResult<(Reply, Option<i64>)> {
   let now = now();
-  let (fetched_at, text) = match stored_state(env, platform, ctx).await {
-    Ok(state) => state,
-    Err(reason) => return Ok(unavailable(&reason)),
-  };
-  let Ok(state) = serde_json::from_str::<serde_json::Value>(&text) else { return Ok(unavailable("stored state is not JSON")) };
-  let Some(tables) = crate::asset(env, "/data/worldstate/tables.json").await? else { return Ok(unavailable("name tables are missing")) };
+  let (fetched_at, text) = stored_state(env, platform, ctx).await?;
+  let state = serde_json::from_str::<serde_json::Value>(&text).map_err(|_| "stored state is not JSON")?;
+  let tables = crate::asset(env, "/data/worldstate/tables.json")
+    .await
+    .map_err(|_| "name tables fetch failed")?
+    .ok_or("name tables are missing")?;
   let mut shards = Vec::new();
   for shard in worldstate::shards_needed(&state) {
-    if let Some(text) = crate::asset(env, &format!("/data/worldstate/names/{shard}.json")).await? {
+    if let Some(text) = crate::asset(env, &format!("/data/worldstate/names/{shard}.json")).await.map_err(|_| "name shard fetch failed")? {
       shards.push(text);
     }
   }
-  let Ok(names) = Names::new(&tables, &shards) else { return Ok(unavailable("name tables are not valid")) };
+  let names = Names::new(&tables, &shards).map_err(|_| "name tables are not valid")?;
   let body = match section {
     Some(section) => worldstate::parse_section(&state, section, now * 1000, &names),
     None => Some(worldstate::parse_all(&state, now * 1000, &names)),
@@ -238,7 +247,7 @@ async fn make_answer(env: &Env, platform: &'static str, section: Option<&'static
 /// `GET /api/worldstate/{platform}[/{section}].json`: the parsed state and the age of the copy it comes from (seconds).
 /// An answer older than `ANSWER_SECONDS` is still sent at once (when `ctx` can run work after the response) and made again in the
 /// background, so only the first request after a quiet time (`ANSWER_KEEP_SECONDS`) waits for the parsing.
-pub async fn game_state(env: &Env, platform: &'static str, section: Option<&'static str>, ctx: Option<&Context>) -> Result<(Reply, Option<i64>)> {
+pub async fn game_state(env: &Env, platform: &'static str, section: Option<&'static str>, ctx: Option<&Context>) -> StateResult<(Reply, Option<i64>)> {
   let now = now();
   let key = answer_key(platform, section);
   if let Some((fetched_at, made_at, body)) = cached_answer(&key).await {

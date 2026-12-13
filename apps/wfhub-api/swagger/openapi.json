@@ -270,7 +270,7 @@
             "description": "Unknown platform or section"
           },
           "503": {
-            "description": "The game state is not available and there is no copy"
+            "$ref": "#/components/responses/WorldStateUnavailable"
           }
         }
       }
@@ -346,13 +346,37 @@
             "description": "Unknown platform or section"
           },
           "503": {
-            "description": "The game state is not available and there is no copy"
+            "$ref": "#/components/responses/WorldStateUnavailable"
           }
         }
       }
     }
   },
   "components": {
+    "responses": {
+      "WorldStateUnavailable": {
+        "description": "Game state is unavailable.",
+        "headers": {
+          "X-Request-Id": {
+            "description": "Correlation ID for the failed request.",
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["error", "code", "requestId"],
+              "properties": {
+                "error": { "type": "string", "example": "Game state unavailable" },
+                "code": { "type": "string", "enum": ["worldstate_unavailable"] },
+                "requestId": { "type": "string", "format": "uuid" }
+              }
+            }
+          }
+        }
+      }
+    },
     "parameters": {
       "Category": {
         "name": "category",

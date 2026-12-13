@@ -84,7 +84,13 @@ async fn fetch(req: Request, env: Env, ctx: Context) -> Result<Response> {
   if let Ok(Route::WorldState { platform, section }) = route(&method, url.path()) {
     let (reply, age) = match worldstate::game_state(&env, platform, section, Some(&ctx)).await {
       Ok(answer) => answer,
-      Err(error) => worldstate::unavailable(&error.to_string()),
+      Err(reason) => {
+        let (reply, request_id) = worldstate::unavailable(platform, section, reason);
+        let response = respond(reply, head, true)?;
+        response.headers().set("x-request-id", &request_id)?;
+        response.headers().set("access-control-expose-headers", "x-request-id")?;
+        return Ok(response);
+      }
     };
     let response = respond(reply, head, true)?;
     if let Some(age) = age {
