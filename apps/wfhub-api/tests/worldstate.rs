@@ -169,6 +169,26 @@ fn status_comparison_finds_what_differs() {
   );
   theirs["timestamp"] = serde_json::json!("2026-11-23T09:00:00.000Z");
   assert_eq!(differences(&mine, &theirs, now), ["timestamp: 95 min apart, Warframe Status is behind"]);
+  assert!(!wfhub_api::status::clocks_agree(&mine, &theirs));
+  assert!(wfhub_api::status::clocks_agree(&mine, &mine));
+}
+
+#[test]
+fn status_comparison_ignores_what_just_ended_or_just_came_out() {
+  use wfhub_api::status::differences;
+  let now = 1_795_430_113; // 2026-11-23T10:35:13Z
+  let mine = serde_json::json!({
+    "timestamp": "2026-11-23T10:35:13.000Z", "news": [], "events": [], "alerts": [], "sortie": {}, "archonHunt": {}, "voidTrader": {},
+    "nightwave": {}, "invasions": [], "fissures": [],
+  });
+  let mut theirs = mine.clone();
+  // A fissure that ended 12 minutes ago (api.warframestat.us keeps it a while) and a news item from 5 minutes ago.
+  theirs["fissures"] = serde_json::json!([{ "id": "old", "expiry": "2026-11-23T10:23:00.000Z" }]);
+  theirs["news"] = serde_json::json!([{ "id": "new", "date": "2026-11-23T10:30:00.000Z" }]);
+  assert!(differences(&mine, &theirs, now).is_empty());
+  // The same news a day later is held against the side that lacks it.
+  theirs["news"] = serde_json::json!([{ "id": "new", "date": "2026-11-22T10:30:00.000Z" }]);
+  assert_eq!(differences(&mine, &theirs, now), ["news: 0 only in WFHub, 1 only in Warframe Status"]);
 }
 
 #[test]

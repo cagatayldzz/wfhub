@@ -2,7 +2,7 @@ name: CI
 
 # Checks for every pull request and push to main. Nothing here uses a secret (the release scripts, which do, run on a developer's
 # machine), the token is read-only, and `pull_request` (not `pull_request_target`) means a fork's code never runs with ours.
-# Make the `CI` job the one required check of the branch: it fails when any job below it fails, is cancelled or is skipped.
+# Make the `All checks passed` job the one required check of the branch: it fails when any job below it fails, is cancelled or is skipped.
 
 on:
   pull_request:
@@ -27,7 +27,7 @@ env:
 
 jobs:
   rust:
-    name: Rust (API and shared core)
+    name: "API: Rust tests and WASM check"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -56,7 +56,7 @@ jobs:
         run: cargo check --manifest-path apps/wfhub-api/worker/Cargo.toml --target wasm32-unknown-unknown --release --locked
 
   worker:
-    name: API Worker (tunnel tests, committed build is current)
+    name: "API: Worker tests and committed build"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -73,7 +73,7 @@ jobs:
         run: node --import ./tests/register.mjs --test tests/
 
   web:
-    name: Web (types)
+    name: "Web: Type check"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -89,8 +89,25 @@ jobs:
       - run: bun install --cwd apps/wfhub-web --frozen-lockfile
       - run: bun run --cwd apps/wfhub-web typecheck
 
+  web-build:
+    name: "Web: Locked build"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun run cf:build
+      - run: git diff --exit-code HEAD -- apps/wfhub-web/bun.lock
+
   android:
-    name: Android (core, compile, unit tests)
+    name: "Android: Build and unit tests"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -128,7 +145,7 @@ jobs:
         run: gradle --no-daemon :app:compileDebugKotlin :app:testDebugUnitTest
 
   ios:
-    name: iOS (core and simulator build)
+    name: "iOS: Simulator build"
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -158,9 +175,9 @@ jobs:
 
   # The one required check.
   ci:
-    name: CI
+    name: "All checks passed"
     if: always()
-    needs: [rust, worker, web, android, ios]
+    needs: [rust, worker, web, web-build, android, ios]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed

@@ -8,9 +8,10 @@ use std::collections::BTreeSet;
 /// The sections compared, those with an `id` per item (or one for the section).
 pub const COMPARED: [&str; 9] = ["news", "events", "alerts", "sortie", "archonHunt", "voidTrader", "nightwave", "invasions", "fissures"];
 
-/// Two copies are made up to ~5 minutes apart (each side caches 5 minutes), so an item that starts or ends within this many
-/// seconds of now can be in one copy and not in the other. Those are left out.
-const EDGE_SECONDS: i64 = 600;
+/// The two copies can be up to `MAX_CLOCK_GAP_SECONDS` apart (and each side caches 5 minutes, and api.warframestat.us keeps an
+/// item for a while after it ended), so an item that starts or ends within this many seconds of now can be in one copy and not
+/// in the other. Those are left out.
+const EDGE_SECONDS: i64 = 20 * 60;
 /// The game's own clocks (`timestamp`) of the two copies may differ by this much.
 const MAX_CLOCK_GAP_SECONDS: i64 = 15 * 60;
 
@@ -46,12 +47,24 @@ fn ids(name: &str, section: &Value, now: i64) -> BTreeSet<String> {
     .into_iter()
     // api.warframestat.us also lists the invasions that are over (`completed`); this API only the running ones.
     .filter(|item| item.get("completed").and_then(Value::as_bool) != Some(true))
+    // api.warframestat.us keeps what has just ended for a while (an event, a fissure); this API drops it at once.
+    .filter(|item| !item.get("expiry").and_then(Value::as_str).and_then(parse_iso).is_some_and(|at| at < now))
     .filter(|item| {
       let near = |key: &str| item.get(key).and_then(Value::as_str).and_then(parse_iso).is_some_and(|at| (at - now).abs() < EDGE_SECONDS);
-      !(near("activation") || near("expiry"))
+      // `date` is when a news item came out: a new one reaches the two APIs at different times.
+      !(near("activation") || near("expiry") || near("date"))
     })
     .filter_map(|item| key(name, item))
     .collect()
+}
+
+/// Whether the game's own clocks of the two copies are close enough to compare them. When not, one copy is old: that is that
+/// API's own problem (its card says so), not a difference in the data.
+pub fn clocks_agree(mine: &Value, theirs: &Value) -> bool {
+  match (mine["timestamp"].as_str().and_then(parse_iso), theirs["timestamp"].as_str().and_then(parse_iso)) {
+    (Some(a), Some(b)) => (a - b).abs() <= MAX_CLOCK_GAP_SECONDS,
+    _ => true,
+  }
 }
 
 /// What differs between the two states, one line each (empty when they agree). `now` is in seconds.

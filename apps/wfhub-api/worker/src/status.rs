@@ -108,9 +108,10 @@ pub async fn run_checks(env: &Env) -> Result<()> {
   let start = Date::now().as_millis();
   let warframestat = check_warframestat().await;
   let warframestat_ms = timed(start);
-  // With no data on one side there is nothing to compare: that is no check at all (the missing API has its own card).
+  // With no data on one side, or a copy that is behind, there is nothing to compare: that is no check at all (the API that is
+  // missing or behind has its own card).
   let compared = match (&api, &warframestat) {
-    (Ok(mine), Ok(theirs)) => Some(match wfhub_api::status::differences(mine, theirs, now()) {
+    (Ok(mine), Ok(theirs)) if wfhub_api::status::clocks_agree(mine, theirs) => Some(match wfhub_api::status::differences(mine, theirs, now()) {
       differences if differences.is_empty() => Ok(()),
       differences => Err(differences.join("; ")),
     }),
