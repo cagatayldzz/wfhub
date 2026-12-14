@@ -89,6 +89,10 @@ fissures, cycles, Baro Ki'Teer and Nightwave are already there, with the time le
 | Website | [Vite](https://vite.dev) and [Tailwind CSS](https://tailwindcss.com): static pages that Cloudflare serves itself | [`apps/wfhub-web`](apps/wfhub-web/README.md) |
 | API | Rust on a Cloudflare Worker (`/api`), with its data and the tool that makes it from the [WFCD](https://github.com/WFCD) sources | [`apps/wfhub-api`](apps/wfhub-api/README.md) |
 
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) checks the API (Rust tests, the Worker build) and the website (types, locked build). It has **no Android or iOS job, on purpose**: the apps are tested on the developer's machine, because `bun run android:release` and `bun run ios:release` run the shared core tests (and the Android unit tests) before they build and upload. Do not add mobile CI jobs.
+
 ## Run from source
 
 The website needs [Bun](https://bun.sh); the API Worker is committed already built, so running everything locally only needs Bun and Node.js (for Wrangler).

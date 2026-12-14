@@ -26,6 +26,8 @@ local archive_path="$1"
 shift
 require_xcodegen
 ok "Tools"
+# The tests run here, on this machine: there is no iOS job in GitHub Actions on purpose (see README, "CI").
+step "Shared core tests" bash "$scripts/../dev/rust.sh" core-test
 step "Rust core and Swift bindings" bash "$scripts/build-core.sh" ios
 
 if [ "${1:-}" = "--no-bump" ]; then

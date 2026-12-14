@@ -65,7 +65,10 @@ install() {
 }
 
 release_bundle() {
+  # The tests run here, on this machine: there is no Android job in GitHub Actions on purpose (see README, "CI").
+  step "Shared core tests" bash "$scripts/../dev/rust.sh" core-test
   step "Rust core and bindings (arm64-v8a, armeabi-v7a, x86_64)" bash "$scripts/build-core.sh" android
+  step "Unit tests" gradle :app:testDebugUnitTest
   step "Release bundle" gradle bundleRelease
 }
 

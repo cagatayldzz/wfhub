@@ -3,6 +3,9 @@ name: CI
 # Checks for every pull request and push to main. Nothing here uses a secret (the release scripts, which do, run on a developer's
 # machine), the token is read-only, and `pull_request` (not `pull_request_target`) means a fork's code never runs with ours.
 # Make the `All checks passed` job the one required check of the branch: it fails when any job below it fails, is cancelled or is skipped.
+#
+# There is NO Android or iOS job here, on purpose, and none must be added: both apps are tested on the developer's machine by
+# `bun run android:release` and `bun run ios:release` (shared core tests, plus the Android unit tests), which is enough.
 
 on:
   pull_request:
@@ -19,9 +22,6 @@ concurrency:
 env:
   # Pinned to the toolchains the apps are released with.
   RUST_VERSION: "1.100.1"
-  NDK_VERSION: "28.2.13676358"
-  GRADLE_VERSION: "8.14.3"
-  CARGO_NDK_VERSION: "4.1.2"
   BUN_VERSION: "1.4.5"
   CARGO_TERM_COLOR: always
 
@@ -106,78 +106,11 @@ jobs:
       - run: bun run cf:build
       - run: git diff --exit-code HEAD -- apps/wfhub-web/bun.lock
 
-  android:
-    name: "Android: Build and unit tests"
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "17"
-      - name: Toolchain
-        run: |
-          rustup toolchain install "$RUST_VERSION" --profile minimal --target aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
-          rustup default "$RUST_VERSION"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;$NDK_VERSION" >/dev/null
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/cargo-ndk
-            crates/target
-          key: android-rust-${{ env.RUST_VERSION }}-${{ env.CARGO_NDK_VERSION }}-${{ hashFiles('crates/Cargo.lock') }}
-      - name: cargo-ndk
-        run: command -v cargo-ndk >/dev/null || cargo install cargo-ndk --version "$CARGO_NDK_VERSION" --locked
-      - name: Rust core and bindings
-        run: bash scripts/app/build-core.sh android
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: ${{ env.GRADLE_VERSION }}
-      - name: Compile and unit tests
-        working-directory: apps/wfhub-android
-        run: gradle --no-daemon :app:compileDebugKotlin :app:testDebugUnitTest
-
-  ios:
-    name: "iOS: Simulator build"
-    runs-on: macos-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - name: Toolchain
-        run: |
-          rustup toolchain install "$RUST_VERSION" --profile minimal --target aarch64-apple-ios,aarch64-apple-ios-sim
-          rustup default "$RUST_VERSION"
-          brew install xcodegen
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            crates/target
-          key: ios-rust-${{ env.RUST_VERSION }}-${{ hashFiles('crates/Cargo.lock') }}
-      - name: Rust core and bindings
-        run: bash scripts/app/build-core.sh ios
-      - name: Build for the simulator (no signing)
-        working-directory: apps/wfhub-ios
-        run: |
-          xcodegen generate
-          xcodebuild -project WFHub.xcodeproj -scheme WFHub -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -configuration Debug CODE_SIGNING_ALLOWED=NO build
-
   # The one required check.
   ci:
     name: "All checks passed"
     if: always()
-    needs: [rust, worker, web, web-build, android, ios]
+    needs: [rust, worker, web, web-build]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed
