@@ -166,3 +166,12 @@
 "themeScaldra" = "Scaldra";
 "themeTechrot" = "Techrot";
 "themeAnarchs" = "Anarchs";
+"ratingTitle" = "WFHub가 마음에 드시나요?";
+"ratingHint" = "별을 눌러 평가해 주세요.";
+"ratingSubmit" = "보내기";
+"ratingCancel" = "취소";
+"ratingThanks" = "의견을 보내 주셔서 감사합니다.";
+"ratingWriteHint" = "리뷰를 작성할 수도 있습니다.";
+"ratingWrite" = "리뷰 작성";
+"ratingStars" = "별 %lld개";
+"rateApp" = "WFHub 평가하기";

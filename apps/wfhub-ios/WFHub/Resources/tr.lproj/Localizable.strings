@@ -166,3 +166,12 @@
 "themeScaldra" = "Scaldra";
 "themeTechrot" = "Techrot";
 "themeAnarchs" = "Anarchs";
+"ratingTitle" = "WFHub'ı beğendiniz mi?";
+"ratingHint" = "Puanlamak için bir yıldıza dokunun.";
+"ratingSubmit" = "Gönder";
+"ratingCancel" = "Vazgeç";
+"ratingThanks" = "Geri bildiriminiz için teşekkürler.";
+"ratingWriteHint" = "İsterseniz bir yorum da yazabilirsiniz.";
+"ratingWrite" = "Yorum yaz";
+"ratingStars" = "%lld yıldız";
+"rateApp" = "WFHub'ı puanla";

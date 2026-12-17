@@ -168,3 +168,12 @@
 "themeScaldra" = "Scaldra";
 "themeTechrot" = "Techrot";
 "themeAnarchs" = "Anarchs";
+"ratingTitle" = "Enjoying WFHub?";
+"ratingHint" = "Tap a star to rate it.";
+"ratingSubmit" = "Submit";
+"ratingCancel" = "Cancel";
+"ratingThanks" = "Thanks for your feedback.";
+"ratingWriteHint" = "You can also write a review.";
+"ratingWrite" = "Write a Review";
+"ratingStars" = "%lld stars";
+"rateApp" = "Rate WFHub";

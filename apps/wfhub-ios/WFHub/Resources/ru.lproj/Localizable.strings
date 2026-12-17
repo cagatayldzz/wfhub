@@ -166,3 +166,12 @@
 "themeScaldra" = "Scaldra";
 "themeTechrot" = "Techrot";
 "themeAnarchs" = "Anarchs";
+"ratingTitle" = "Нравится WFHub?";
+"ratingHint" = "Коснитесь звезды, чтобы оценить.";
+"ratingSubmit" = "Отправить";
+"ratingCancel" = "Отмена";
+"ratingThanks" = "Спасибо за отзыв.";
+"ratingWriteHint" = "Вы также можете написать отзыв.";
+"ratingWrite" = "Написать отзыв";
+"ratingStars" = "Звёзд: %lld";
+"rateApp" = "Оценить WFHub";

@@ -166,3 +166,12 @@
 "themeScaldra" = "Scaldra";
 "themeTechrot" = "Techrot";
 "themeAnarchs" = "Anarchs";
+"ratingTitle" = "ชอบ WFHub ไหม";
+"ratingHint" = "แตะดาวเพื่อให้คะแนน";
+"ratingSubmit" = "ส่ง";
+"ratingCancel" = "ยกเลิก";
+"ratingThanks" = "ขอบคุณสำหรับความคิดเห็น";
+"ratingWriteHint" = "คุณสามารถเขียนรีวิวได้ด้วย";
+"ratingWrite" = "เขียนรีวิว";
+"ratingStars" = "%lld ดาว";
+"rateApp" = "ให้คะแนน WFHub";

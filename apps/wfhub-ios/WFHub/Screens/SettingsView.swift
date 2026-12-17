@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
   @EnvironmentObject private var ads: AdsManager
+  @EnvironmentObject private var rating: RatingCenter
   @AppStorage("tennoName") private var storedName = "Tenno"
   @AppStorage("platform") private var storedPlatform = "pc"
   @AppStorage("appLanguage") private var language = "system"
@@ -101,6 +102,12 @@ struct SettingsView: View {
         }
 
         VStack(spacing: 0) {
+          Button {
+            rating.openByHand()
+          } label: {
+            SettingsLinkRow(icon: "star", title: "rateApp")
+          }
+          Divider().padding(.leading, 60)
           NavigationLink {
             FeedbackView()
           } label: {

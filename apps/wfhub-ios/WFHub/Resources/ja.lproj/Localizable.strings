@@ -166,3 +166,12 @@
 "themeScaldra" = "Scaldra";
 "themeTechrot" = "Techrot";
 "themeAnarchs" = "Anarchs";
+"ratingTitle" = "WFHubを気に入っていただけましたか？";
+"ratingHint" = "星をタップして評価してください。";
+"ratingSubmit" = "送信";
+"ratingCancel" = "キャンセル";
+"ratingThanks" = "フィードバックありがとうございます。";
+"ratingWriteHint" = "レビューを書くこともできます。";
+"ratingWrite" = "レビューを書く";
+"ratingStars" = "星%lld個";
+"rateApp" = "WFHubを評価";

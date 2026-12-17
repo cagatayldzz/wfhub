@@ -166,3 +166,12 @@
 "themeScaldra" = "Scaldra";
 "themeTechrot" = "Techrot";
 "themeAnarchs" = "Anarchs";
+"ratingTitle" = "喜歡 WFHub 嗎？";
+"ratingHint" = "點一下星星來評分。";
+"ratingSubmit" = "送出";
+"ratingCancel" = "取消";
+"ratingThanks" = "感謝你的意見回饋。";
+"ratingWriteHint" = "你也可以撰寫評論。";
+"ratingWrite" = "撰寫評論";
+"ratingStars" = "%lld 顆星";
+"rateApp" = "為 WFHub 評分";
