@@ -11,6 +11,9 @@ import uniffi.wfhub_core.resolveLanguage
 class Settings(context: Context) {
   private val prefs = context.getSharedPreferences("wfhub", Context.MODE_PRIVATE)
 
+  /** The stars window and when it asks. */
+  val rating = Rating(prefs)
+
   init {
     // Switches the game state provider on this device without a build: `adb shell` can write `worldStateProvider` (`wfhub` or `legacy`).
     WorldState.configure(prefs.getString("worldStateProvider", null))

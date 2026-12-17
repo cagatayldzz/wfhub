@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Brightness6
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Language
@@ -126,6 +127,8 @@ fun SettingsScreen(nav: NavController) {
       }
 
       SettingsCard {
+        SettingsRow(Icons.Outlined.StarOutline, t("rateApp")) { settings.rating.openByHand() }
+        SettingsDivider()
         SettingsRow(Icons.Outlined.ChatBubbleOutline, t("feedback")) { nav.navigate("feedback") }
         SettingsDivider()
         SettingsRow(Icons.Outlined.PrivacyTip, t("privacyPolicy")) { uri.openUri("$SITE/legal/privacy-policy") }

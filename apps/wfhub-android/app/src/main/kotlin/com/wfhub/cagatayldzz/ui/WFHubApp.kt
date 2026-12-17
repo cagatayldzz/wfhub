@@ -16,6 +16,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -77,6 +78,13 @@ fun WFHubApp(settings: Settings, previewOnboarding: Boolean = false) {
     val nav = rememberNavController()
     val route by nav.currentBackStackEntryAsState()
     val current = route?.destination?.route
+    // A few seconds into a launch, on the home tab: the stars window when it is time.
+    LaunchedEffect(Unit) {
+      settings.rating.countLaunch()
+      kotlinx.coroutines.delay(4000)
+      if (nav.currentDestination?.route == "home") settings.rating.askIfDue()
+    }
+    if (settings.rating.open) RatingDialog { rated -> settings.rating.close(rated) }
     Scaffold(
       bottomBar = {
         // The tab bar shows on the five main screens; detail screens bring their own back button.
