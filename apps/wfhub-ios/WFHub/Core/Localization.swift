@@ -3,7 +3,7 @@ import Foundation
 // The texts and the language rules live in the Rust core (`crates/wfhub-core`), shared with Android. The `.lproj` files stay in the
 // bundle for SwiftUI's own lookups (`Text("key")`); the core embeds the same files.
 
-private func currentLanguageCode() -> String {
+func currentLanguageCode() -> String {
   let preference = UserDefaults.standard.string(forKey: "appLanguage") ?? "system"
   return preference == "system" ? resolveLanguage(preferred: Locale.preferredLanguages) : preference
 }

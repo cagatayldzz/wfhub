@@ -27,12 +27,21 @@ case "$action" in
     cargo run --release --manifest-path "$api/Cargo.toml" --bin export-catalogue -- \
       "$api/.sources/catalogue" "$api/data/catalogue" "$@"
     ;;
+  export-market-map)
+    cargo run --release --manifest-path "$api/Cargo.toml" --bin export-market-map -- \
+      "$api/.sources/catalogue" "$api/.sources/market/items.json" "$api/data/catalogue" "$api/market-overrides.json" \
+      crates/wfhub-core/data/market-codex.json "$api/market-map-report.md" "$@"
+    ;;
+  export-recipes)
+    cargo run --release --manifest-path "$api/Cargo.toml" --bin export-recipes -- \
+      "$api/.sources/catalogue" "$api/.sources/recipes" "$api/data/recipes" "$@"
+    ;;
   export-worldstate)
     cargo run --release --manifest-path "$api/Cargo.toml" --bin export-worldstate -- \
       "$api/.sources/worldstate" "$api/.sources/catalogue" "$api/data/worldstate" "$@"
     ;;
   *)
-    echo "Usage: bash scripts/dev/rust.sh {format|api-test|core-test|test|export-catalogue|export-worldstate}" >&2
+    echo "Usage: bash scripts/dev/rust.sh {format|api-test|core-test|test|export-catalogue|export-market-map|export-recipes|export-worldstate}" >&2
     exit 2
     ;;
 esac

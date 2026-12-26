@@ -38,6 +38,7 @@ import com.wfhub.cagatayldzz.ui.screens.ActivitiesScreen
 import com.wfhub.cagatayldzz.ui.screens.ActivityScreen
 import com.wfhub.cagatayldzz.ui.screens.CatalogueScreen
 import com.wfhub.cagatayldzz.ui.screens.CategoryScreen
+import com.wfhub.cagatayldzz.ui.screens.ChecklistScreen
 import com.wfhub.cagatayldzz.ui.screens.CodexScreen
 import com.wfhub.cagatayldzz.ui.screens.CyclesScreen
 import com.wfhub.cagatayldzz.ui.screens.FeedbackScreen
@@ -127,6 +128,7 @@ private fun AppNavHost(nav: NavHostController, padding: PaddingValues) {
   val text = NavType.StringType
   NavHost(nav, startDestination = "home", modifier = Modifier.padding(padding)) {
     composable("home") { HomeScreen(nav) }
+    composable("checklist") { ChecklistScreen(nav) }
     composable("activities") { ActivitiesScreen(nav) }
     composable("market") { MarketScreen() }
     composable("codex") { CodexScreen(nav) }

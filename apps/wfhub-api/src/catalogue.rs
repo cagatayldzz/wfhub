@@ -58,6 +58,22 @@ fn encode_component(text: &str) -> String {
   out
 }
 
+/// The link to the image of an item, empty when it has none.
+pub fn image_url(item: &Value) -> String {
+  match item.get("imageName").and_then(Value::as_str) {
+    Some(image) if !image.is_empty() => format!("{IMAGE_BASE}{}", encode_component(image)),
+    _ => String::new(),
+  }
+}
+
+/// The WFCD file name of a category (`arch-gun` -> `Arch-Gun`, `sentinelweapons` -> `SentinelWeapons`).
+pub fn source_name(category: &str) -> String {
+  match category {
+    "sentinelweapons" => "SentinelWeapons".into(),
+    _ => category.split('-').map(|part| part[..1].to_uppercase() + &part[1..]).collect::<Vec<_>>().join("-"),
+  }
+}
+
 /// Builds the catalogue of one category out of its WFCD items. An item without a name, or whose slug is taken, is left out.
 pub fn make(items: &[Value]) -> Catalogue {
   let mut catalogue = Catalogue { list: Vec::new(), buckets: BTreeMap::new() };
@@ -68,10 +84,7 @@ pub fn make(items: &[Value]) -> Catalogue {
     if catalogue.buckets.get(&bucket).is_some_and(|items| items.contains_key(&slug)) {
       continue;
     }
-    let image = match item.get("imageName").and_then(Value::as_str) {
-      Some(image) if !image.is_empty() => format!("{IMAGE_BASE}{}", encode_component(image)),
-      _ => String::new(),
-    };
+    let image = image_url(item);
     let mut detail = Map::new();
     for field in FIELDS {
       let value = match item.get(field) {

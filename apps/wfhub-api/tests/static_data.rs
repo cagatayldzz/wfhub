@@ -49,3 +49,42 @@ fn the_catalogue_lists_match_their_buckets() {
     }
   }
 }
+
+#[test]
+fn the_recipes_have_provenance_and_resolved_components() {
+  let index = json(api().join("data/recipes/index.json"));
+  for field in ["source", "repository", "commit", "license", "fetchedAt"] {
+    assert!(index["provenance"][field].as_str().is_some_and(|text| !text.is_empty()), "provenance.{field}");
+  }
+  for category in CATALOGUE_CATEGORIES {
+    let list = json(api().join(format!("data/recipes/{category}.json")));
+    let list = list.as_array().unwrap_or_else(|| panic!("{category} is not a list"));
+    assert_eq!(index["categories"][category], list.len());
+    for entry in list {
+      let slug = entry["slug"].as_str().unwrap();
+      let bucket = json(api().join(format!("data/recipes/{category}/{}.json", bucket_name(slug).unwrap())));
+      let recipe = &bucket[slug];
+      assert_eq!(recipe["slug"], slug, "{category}/{slug}");
+      for component in recipe["components"].as_array().unwrap() {
+        // What cannot be resolved must be flagged.
+        let resolved = component["name"].is_string() && component["quantity"].as_u64().is_some_and(|count| count > 0);
+        assert!(resolved || !recipe["flags"].as_array().unwrap().is_empty(), "{category}/{slug}: {component}");
+      }
+    }
+  }
+}
+
+#[test]
+fn the_market_links_lead_to_published_entries() {
+  let links = json(api().join("../../crates/wfhub-core/data/market-codex.json"));
+  let mut seen = std::collections::BTreeSet::new();
+  for link in links.as_array().expect("a list of links") {
+    for entry in link["codex"].as_array().expect("a list of entries") {
+      let entry = entry.as_str().unwrap();
+      assert!(seen.insert(entry.to_string()), "{entry} is linked twice");
+      let (category, slug) = entry.split_once('/').unwrap();
+      let bucket = json(api().join(format!("data/catalogue/{category}/{}.json", bucket_name(slug).unwrap())));
+      assert_eq!(bucket[slug]["slug"], slug, "{entry} is not published: run `bun run market:export`");
+    }
+  }
+}

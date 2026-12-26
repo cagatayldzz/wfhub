@@ -36,6 +36,15 @@ class Settings(context: Context) {
   var masteryMarks by mutableStateOf(prefs.getStringSet("masteryMarks", emptySet()).orEmpty().toSet())
     private set
 
+  /** The daily checklist as the core stores it (`objective_list`). */
+  var objectives by mutableStateOf(prefs.getString("objectives", "") ?: "")
+    private set
+
+  fun updateObjectives(value: String) {
+    objectives = value
+    prefs.edit().putString("objectives", value).apply()
+  }
+
   fun finishOnboarding(name: String, platform: String) {
     saveProfile(name, platform)
     onboarded = true

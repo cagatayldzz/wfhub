@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use crate::{CoreError, Json, parse, str_of};
+use crate::{CodexRef, CoreError, Json, codex_for_market_item, market_page, parse, str_of};
 
 const CATALOGUE_TTL: i64 = 3600;
 const ROWS_PER_TYPE: usize = 35;
@@ -11,6 +11,8 @@ pub struct OrderRow {
   pub name: String,
   /// warframe.market page of the item.
   pub link: Option<String>,
+  /// The Codex entry of the item, when the mapping has one.
+  pub codex: Option<CodexRef>,
   pub icon: Option<String>,
   pub user: String,
   pub quantity: i64,
@@ -86,7 +88,8 @@ impl MarketBook {
           let item = str_of(order, "itemId").and_then(|id| catalogue.items.get(id));
           OrderRow {
             name: item.map(|i| i.name.clone()).unwrap_or_else(|| "Item".into()),
-            link: item.filter(|i| !i.slug.is_empty()).map(|i| format!("https://warframe.market/items/{}", i.slug)),
+            link: item.filter(|i| !i.slug.is_empty()).map(|i| market_page(&i.slug)),
+            codex: str_of(order, "itemId").and_then(|id| codex_for_market_item(id.into())),
             icon: item.and_then(|i| i.icon.clone()),
             user: order.pointer("/user/ingameName").and_then(Json::as_str).unwrap_or("–").to_string(),
             quantity: order.get("quantity").and_then(Json::as_i64).unwrap_or(0),
@@ -120,6 +123,7 @@ mod tests {
     assert_eq!(rows.sell[0].name, "Ash Prime");
     assert_eq!(rows.sell[0].link.as_deref(), Some("https://warframe.market/items/ash_prime"));
     assert_eq!((rows.sell[0].platinum, rows.sell[0].quantity), (10, 2));
+    assert_eq!(rows.buy[0].codex, None);
     assert_eq!((rows.buy[0].name.as_str(), rows.buy[0].user.as_str()), ("Item", "–"));
   }
 
