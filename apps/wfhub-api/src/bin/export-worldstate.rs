@@ -2,12 +2,13 @@
 //!
 //! - `<worldstate sources>` has the WFCD `warframe-worldstate-data` files (`scripts/fetch-worldstate.sh`),
 //! - `<catalogue sources>` has the WFCD `warframe-items` files (`scripts/fetch-catalogue.sh`),
-//! - `<output>` (`data/worldstate`) gets `tables.json` and `names/{shard}.json`.
+//! - `<output>` (`data/worldstate`) gets `tables.json`, `names/{shard}.json` and `manifest.json`.
 
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::{env, fs, process};
+use wfhub_api::manifest;
 use wfhub_api::worldstate::{SHARDS, desc_key, normalize, shard_of};
 
 const TABLES: [&str; 8] =
@@ -19,6 +20,7 @@ fn read(path: &Path) -> Result<Value, String> {
 }
 
 fn run(sources: &Path, items: &Path, output: &Path) -> Result<(), String> {
+  let revisions = [Some(manifest::read_revision(items)?), Some(manifest::read_revision(sources)?)];
   let mut tables = Map::new();
   for name in TABLES {
     tables.insert(name.into(), read(&sources.join(format!("{name}.json")))?);
@@ -34,8 +36,12 @@ fn run(sources: &Path, items: &Path, output: &Path) -> Result<(), String> {
 
   // Items first, so a language entry (which is the wording the game shows) wins for the same path.
   let mut count = 0;
-  for entry in fs::read_dir(items).map_err(|error| format!("{}: {error} (run scripts/fetch-catalogue.sh)", items.display()))? {
-    let path = entry.map_err(|error| error.to_string())?.path();
+  // In name order, so the same sources give the same files (the folder's own order depends on the file system).
+  let mut paths = fs::read_dir(items)
+    .and_then(|entries| entries.map(|entry| entry.map(|entry| entry.path())).collect::<Result<Vec<_>, _>>())
+    .map_err(|error| format!("{}: {error} (run scripts/fetch-catalogue.sh)", items.display()))?;
+  paths.sort();
+  for path in paths {
     if path.extension().and_then(|e| e.to_str()) != Some("json") {
       continue;
     }
@@ -65,7 +71,9 @@ fn run(sources: &Path, items: &Path, output: &Path) -> Result<(), String> {
     let map: Map<String, Value> = shard.iter().map(|(key, value)| (key.clone(), Value::String(value.clone()))).collect();
     fs::write(output.join("names").join(format!("{index}.json")), Value::Object(map).to_string()).map_err(|error| error.to_string())?;
   }
+  let written = manifest::write(output, "worldstate", &revisions)?;
   println!("{count} items, {} language entries, {SHARDS} shards", languages.len());
+  println!("content checksum {}", written.content_checksum);
   Ok(())
 }
 

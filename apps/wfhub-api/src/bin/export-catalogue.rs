@@ -1,21 +1,17 @@
 //! Writes the static catalogue: `export-catalogue <sources> <output>` reads `<sources>/<Category>.json` (WFCD files, see
-//! `scripts/fetch-catalogue.sh`) and writes `<output>/<category>.json` and `<output>/<category>/<c>.json`.
+//! `scripts/fetch-catalogue.sh`) and writes `<output>/<category>.json`, `<output>/<category>/<c>.json` and `<output>/manifest.json`.
 
 use serde_json::Value;
 use std::path::Path;
 use std::{env, fs, process};
-use wfhub_api::catalogue::make;
+use wfhub_api::catalogue::{make, source_name};
+use wfhub_api::manifest;
 use wfhub_api::routes::CATALOGUE_CATEGORIES;
 
-/// The WFCD file name of a category (`arch-gun` -> `Arch-Gun`, `sentinelweapons` -> `SentinelWeapons`).
-fn source_name(category: &str) -> String {
-  match category {
-    "sentinelweapons" => "SentinelWeapons".into(),
-    _ => category.split('-').map(|part| part[..1].to_uppercase() + &part[1..]).collect::<Vec<_>>().join("-"),
-  }
-}
-
 fn run(sources: &Path, output: &Path) -> Result<(), String> {
+  let revision = manifest::read_revision(sources)?;
+  // A run that fails halfway must not leave the old manifest behind.
+  let _ = fs::remove_file(output.join(manifest::FILE_NAME));
   for category in CATALOGUE_CATEGORIES {
     let file = sources.join(format!("{}.json", source_name(category)));
     let text = fs::read_to_string(&file).map_err(|error| format!("{}: {error} (run scripts/fetch-catalogue.sh)", file.display()))?;
@@ -30,6 +26,8 @@ fn run(sources: &Path, output: &Path) -> Result<(), String> {
     }
     println!("{category}: {} items", catalogue.list.len());
   }
+  let written = manifest::write(output, "catalogue", &[Some(revision)])?;
+  println!("content checksum {}", written.content_checksum);
   Ok(())
 }
 

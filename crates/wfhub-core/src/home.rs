@@ -5,6 +5,8 @@ use crate::{CoreError, Json, is_web_link, num_of, parse, str_of};
 pub struct HomeResponse {
   pub key: String,
   pub body: Option<String>,
+  /// The answer is an old copy of the game state (`Answer.stale` of the clients' `WorldState`).
+  pub stale: bool,
 }
 
 #[derive(Clone, Debug, uniffi::Record)]
@@ -51,7 +53,8 @@ pub struct HomeBanner {
 }
 
 /// Everything the Home screen shows. `failed` lists the keys that could not be loaded in the last refresh (the screen offers a retry).
-/// `stale` is the part of `failed` whose value is the one of an earlier refresh, kept by [`merge_home`] (the screen says so).
+/// `stale` lists the keys whose value is old, so the screen says so: the provider could only give an old copy of the game state, or the
+/// refresh failed and [`merge_home`] kept the value of an earlier one (then the key is in `failed` too).
 #[derive(Clone, Debug, Default, uniffi::Record)]
 pub struct HomeState {
   pub nightwave: Option<NightwaveSummary>,
@@ -136,7 +139,8 @@ fn banner(item: &Json, language: &str) -> Option<HomeBanner> {
 pub fn parse_home(responses: Vec<HomeResponse>, language: String) -> HomeState {
   let mut state = HomeState::default();
   for key in ["nightwave", "voidTrader", "events", "alerts", "news", "banners"] {
-    let body = responses.iter().find(|r| r.key == key).and_then(|r| r.body.as_deref());
+    let response = responses.iter().find(|r| r.key == key);
+    let body = response.and_then(|r| r.body.as_deref());
     let read = body.map(|body| -> Result<(), CoreError> {
       match key {
         "nightwave" => {
@@ -170,6 +174,8 @@ pub fn parse_home(responses: Vec<HomeResponse>, language: String) -> HomeState {
     });
     if !matches!(read, Some(Ok(()))) {
       state.failed.push(key.to_string());
+    } else if response.is_some_and(|r| r.stale) {
+      state.stale.push(key.to_string());
     }
   }
   state
@@ -184,7 +190,6 @@ const PLATFORM_KEYS: [&str; 5] = ["nightwave", "voidTrader", "events", "alerts",
 #[uniffi::export]
 pub fn merge_home(previous: HomeState, refreshed: HomeState, previous_platform: String, platform: String) -> HomeState {
   let mut merged = refreshed.clone();
-  merged.stale = Vec::new();
   for key in &refreshed.failed {
     let platform_bound = PLATFORM_KEYS.contains(&key.as_str());
     if platform_bound && previous_platform != platform {
@@ -220,7 +225,7 @@ mod tests {
   use super::*;
 
   fn response(key: &str, body: &str) -> HomeResponse {
-    HomeResponse { key: key.into(), body: Some(body.into()) }
+    HomeResponse { key: key.into(), body: Some(body.into()), stale: false }
   }
 
   #[test]
@@ -232,7 +237,7 @@ mod tests {
         response("alerts", r#"[{"tag":"LotusGift","mission":{"node":"X","reward":{"countedItems":[{"count":3,"type":"Credits"}]}}}]"#),
         response("news", r#"[{"date":"2024","message":"old"},{"date":"2025","message":"new","translations":{"tr":"yeni"},"link":"javascript:1"}]"#),
         response("banners", r#"[{"title":"Site","link":"https://x.y/{lang}/"},{"title":"Bad","link":"ftp://x"}]"#),
-        HomeResponse { key: "voidTrader".into(), body: None },
+        HomeResponse { key: "voidTrader".into(), body: None, stale: false },
       ],
       "tr".into(),
     );
@@ -262,12 +267,12 @@ mod tests {
   }
 
   fn failing(keys: &[&str], empty: &[&str]) -> HomeState {
-    let mut state = parse_home(
+    parse_home(
       ["nightwave", "voidTrader", "events", "alerts", "news", "banners"]
         .iter()
         .map(|key| {
           if keys.contains(key) {
-            HomeResponse { key: (*key).into(), body: None }
+            HomeResponse { key: (*key).into(), body: None, stale: false }
           } else if empty.contains(key) {
             response(key, if matches!(*key, "nightwave" | "voidTrader") { "{}" } else { "[]" })
           } else {
@@ -276,9 +281,23 @@ mod tests {
         })
         .collect(),
       "en".into(),
-    );
-    state.stale.clear();
-    state
+    )
+  }
+
+  #[test]
+  fn an_old_copy_from_the_provider_is_labelled() {
+    let mut old = response("events", r#"[{"description":"Op","node":"Mars"}]"#);
+    old.stale = true;
+    let mut broken = response("alerts", "not JSON");
+    broken.stale = true;
+    let state = parse_home(vec![old, broken, response("news", "[]")], "en".into());
+    assert_eq!(state.stale, ["events"], "only a value that is shown can be old");
+    // The label survives the merge, next to the values of earlier refreshes that are kept.
+    let merged = merge_home(loaded("4"), state, "pc".into(), "pc".into());
+    let mut stale = merged.stale.clone();
+    stale.sort();
+    assert_eq!(stale, ["alerts", "banners", "events", "nightwave", "voidTrader"]);
+    assert!(!merged.failed.contains(&"events".to_string()), "old is not failed");
   }
 
   #[test]

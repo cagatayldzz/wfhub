@@ -9,3 +9,9 @@ pub mod worldstate;
 
 #[cfg(feature = "generate")]
 pub mod catalogue;
+#[cfg(feature = "generate")]
+pub mod manifest;
+#[cfg(feature = "generate")]
+pub mod market_map;
+#[cfg(feature = "generate")]
+pub mod recipes;

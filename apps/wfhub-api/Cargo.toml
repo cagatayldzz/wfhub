@@ -6,7 +6,7 @@ publish = false
 license = "MIT"
 
 [features]
-# `generate` makes the static catalogue files from the WFCD sources (`export-catalogue` and the tests). The Worker
+# `generate` makes the static catalogue files from the WFCD sources (`export-catalogue`, `export-recipes` and the tests). The Worker
 # (`worker/`) does not need it.
 default = ["generate"]
 generate = ["dep:unicode-normalization"]
@@ -24,8 +24,19 @@ path = "src/bin/export-catalogue.rs"
 required-features = ["generate"]
 
 [[bin]]
+name = "export-recipes"
+path = "src/bin/export-recipes.rs"
+required-features = ["generate"]
+
+[[bin]]
+name = "export-market-map"
+path = "src/bin/export-market-map.rs"
+required-features = ["generate"]
+
+[[bin]]
 name = "export-worldstate"
 path = "src/bin/export-worldstate.rs"
+required-features = ["generate"]
 
 [lints.rust]
 unsafe_code = "deny"

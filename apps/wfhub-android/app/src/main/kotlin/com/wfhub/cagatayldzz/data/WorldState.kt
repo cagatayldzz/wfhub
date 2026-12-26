@@ -37,7 +37,8 @@ object WorldState {
         Verdict.ACCEPT -> return Answer(answer.body.orEmpty(), candidate.provider, false)
         Verdict.ACCEPT_STALE -> if (staleAnswer == null) staleAnswer = Answer(answer.body.orEmpty(), candidate.provider, true)
         Verdict.FALLBACK -> if (failure == null) failure = answer.failure()
-        Verdict.FAIL -> throw answer.failure()
+        // A stale copy that is already in hand is still better than this error.
+        Verdict.FAIL -> return staleAnswer ?: throw answer.failure()
       }
     }
     return staleAnswer ?: throw (failure ?: IllegalStateException("no provider answered"))

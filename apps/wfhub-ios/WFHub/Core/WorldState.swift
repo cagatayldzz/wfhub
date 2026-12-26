@@ -11,15 +11,6 @@ enum WorldState {
     let stale: Bool
   }
 
-  private struct Failure: LocalizedError {
-    let status: Int?
-    let underlying: Error?
-    var errorDescription: String? {
-      if let underlying { return underlying.localizedDescription }
-      return HTTPURLResponse.localizedString(forStatusCode: status ?? 0)
-    }
-  }
-
   /// `legacy` (api.warframestat.us) unless the app is built for the rollout (`WFHubWorldStateProvider` in Info.plist, set in
   /// project.yml: `wfhub`) or this device was switched (`defaults write ... worldStateProvider wfhub`). Rolling back is the old value.
   private static func configured() -> WorldStateProvider {
@@ -49,9 +40,11 @@ enum WorldState {
           stale = Answer(text: String(decoding: reply.data ?? Data(), as: UTF8.self), provider: candidate.provider, stale: true)
         }
       case .fallback:
-        if failure == nil { failure = Failure(status: reply.status, underlying: reply.error) }
+        if failure == nil { failure = reply.error ?? API.StatusError(status: reply.status ?? 0) }
       case .fail:
-        throw Failure(status: reply.status, underlying: reply.error)
+        // A stale copy that is already in hand is still better than this error.
+        if let stale { return stale }
+        throw reply.error ?? API.StatusError(status: reply.status ?? 0)
       }
     }
     if let stale { return stale }

@@ -100,8 +100,8 @@ fn the_home_screen_reads_the_first_party_answers() {
     let names = names_for(&raw);
     let responses: Vec<HomeResponse> = ["nightwave", "voidTrader", "events", "alerts", "news"]
       .iter()
-      .map(|key| HomeResponse { key: (*key).into(), body: Some(answer(&raw, &names, key)) })
-      .chain([HomeResponse { key: "banners".into(), body: Some("[]".into()) }])
+      .map(|key| HomeResponse { key: (*key).into(), body: Some(answer(&raw, &names, key)), stale: false })
+      .chain([HomeResponse { key: "banners".into(), body: Some("[]".into()), stale: false }])
       .collect();
     let home = parse_home(responses, "en".into());
     assert!(home.failed.is_empty(), "{platform}: {:?}", home.failed);

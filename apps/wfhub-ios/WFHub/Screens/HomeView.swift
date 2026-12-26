@@ -23,6 +23,9 @@ struct HomeView: View {
           .font(.system(size: 28, weight: .heavy))
           .padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 12)
 
+        ChecklistCard()
+          .padding(.horizontal, 16).padding(.vertical, 6)
+
         ForEach(Array(data.banners.enumerated()), id: \.offset) { _, banner in
           if let url = URL(string: banner.link) {
             Link(destination: url) {
@@ -91,10 +94,12 @@ struct HomeView: View {
         }.padding(.horizontal, 16).padding(.bottom, 32)
 
         if loading { ProgressView().frame(maxWidth: .infinity).padding() }
+        if !data.stale.isEmpty {
+          Text(t("showingLastKnownData")).font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.bottom, data.failed.isEmpty ? 24 : 8)
+        }
         if !data.failed.isEmpty {
           VStack(spacing: 8) {
             Text(t("someContentFailedToLoad")).font(.footnote).foregroundStyle(.secondary)
-            if !data.stale.isEmpty { Text(t("showingLastKnownData")).font(.caption).foregroundStyle(.secondary) }
             Button(t("retry")) { Task { await load() } }
           }.frame(maxWidth: .infinity).padding(.bottom, 24)
         }
@@ -154,10 +159,11 @@ struct HomeView: View {
         group.addTask {
           // The game state goes through the provider router (first party, fallback); the site's banners are a plain request.
           if let endpoint = request.endpoint {
-            return HomeResponse(key: request.key, body: try? await WorldState.get(platform: selectedPlatform, endpoint: endpoint).text)
+            let answer = try? await WorldState.get(platform: selectedPlatform, endpoint: endpoint)
+            return HomeResponse(key: request.key, body: answer?.text, stale: answer?.stale ?? false)
           }
-          guard let url = URL(string: request.url) else { return HomeResponse(key: request.key, body: nil) }
-          return HomeResponse(key: request.key, body: try? await API.fetchText(url))
+          guard let url = URL(string: request.url) else { return HomeResponse(key: request.key, body: nil, stale: false) }
+          return HomeResponse(key: request.key, body: try? await API.fetchText(url), stale: false)
         }
       }
       var responses: [HomeResponse] = []

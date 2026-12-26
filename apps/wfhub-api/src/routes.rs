@@ -6,11 +6,15 @@
 //! | `GET /api/` | the Swagger page | `swagger/index.html` |
 //! | `GET /api/swagger/openapi.json` | the OpenAPI description | `swagger/openapi.json` |
 //! | `GET /api/health` | `"ok"` | |
+//! | `GET /api/manifest/{dataset}.json` | the version of a generated dataset | `data/{dataset}/manifest.json` |
 //! | `GET /api/status` | the uptime of the API and of api.warframestat.us | `status_checks` (D1), written by the Worker's cron |
 //! | `GET /api/events.json` | the banners | `data/events.json` |
 //! | `GET /api/mastery/{category}.json` | a mastery checklist snapshot | `data/mastery/{category}.json` |
 //! | `GET /api/{category}.json` | the items of a Codex category | `data/catalogue/{category}.json` |
 //! | `GET /api/{category}/{slug}.json` | one item | `data/catalogue/{category}/{first character}.json` |
+//! | `GET /api/recipes.json` | provenance, counts and flagged problems of the recipes | `data/recipes/index.json` |
+//! | `GET /api/recipes/{category}.json` | the craftable items of a category | `data/recipes/{category}.json` |
+//! | `GET /api/recipes/{category}/{slug}.json` | one recipe | `data/recipes/{category}/{first character}.json` |
 //! | `GET /api/worldstate/{platform}.json` | every worldState section | the game's `worldState.php` (kept in D1), parsed by `worldstate` |
 //! | `GET /api/worldstate/{platform}/{section}.json` | one section | same |
 //! | `POST /api/feedback` | stores feedback (D1) | `feedback` |
@@ -44,6 +48,9 @@ pub const CATALOGUE_CATEGORIES: [&str; 24] = [
   "skins",
   "warframes",
 ];
+
+/// The generated datasets, each with a manifest (`data/{name}/manifest.json`).
+pub const DATASETS: [&str; 2] = ["catalogue", "worldstate"];
 
 /// The mastery snapshots (`data/mastery/{name}.json`).
 pub const MASTERY_CATEGORIES: [&str; 25] = [
@@ -116,7 +123,7 @@ pub enum Route {
     content_type: &'static str,
     cache: &'static str,
   },
-  /// One item out of the bucket file that holds it.
+  /// One item (or recipe) out of the bucket file that holds it.
   Item {
     bucket: String,
     slug: String,
@@ -159,11 +166,13 @@ pub fn route(method: &str, path: &str) -> Result<Route, Reply> {
     "/api/health" => return Ok(Route::Health),
     "/api/status" => return Ok(Route::Status),
     "/api/events.json" => return file("/data/events.json", JSON, SHORT),
+    "/api/recipes.json" => return file("/data/recipes/index.json", JSON, SHORT),
     _ => {}
   }
   let rest = path.strip_prefix("/api/").ok_or_else(not_found)?;
   let rest = rest.strip_suffix(".json").ok_or_else(not_found)?;
   match rest.split('/').collect::<Vec<_>>().as_slice() {
+    ["manifest", dataset] if DATASETS.contains(dataset) => file(&format!("/data/{dataset}/manifest.json"), JSON, "no-cache"),
     ["worldstate", platform] => {
       let platform = crate::worldstate::platform(platform).ok_or_else(not_found)?;
       Ok(Route::WorldState { platform, section: None })
@@ -172,6 +181,11 @@ pub fn route(method: &str, path: &str) -> Result<Route, Reply> {
       let platform = crate::worldstate::platform(platform).ok_or_else(not_found)?;
       let section = crate::worldstate::SECTIONS.iter().find(|name| **name == *section).copied().ok_or_else(not_found)?;
       Ok(Route::WorldState { platform, section: Some(section) })
+    }
+    ["recipes", category] if CATALOGUE_CATEGORIES.contains(category) => file(&format!("/data/recipes/{category}.json"), JSON, SHORT),
+    ["recipes", category, slug] if CATALOGUE_CATEGORIES.contains(category) && is_slug(slug) => {
+      let bucket = bucket_name(slug).ok_or_else(not_found)?;
+      Ok(Route::Item { bucket: format!("/data/recipes/{category}/{bucket}.json"), slug: slug.to_string() })
     }
     ["mastery", name] if MASTERY_CATEGORIES.contains(name) => file(&format!("/data/mastery/{name}.json"), JSON, SHORT),
     [category] if CATALOGUE_CATEGORIES.contains(category) => file(&format!("/data/catalogue/{category}.json"), JSON, SHORT),

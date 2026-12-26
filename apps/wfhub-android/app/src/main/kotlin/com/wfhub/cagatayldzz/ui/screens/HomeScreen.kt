@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,8 +65,12 @@ fun HomeScreen(nav: NavController) {
         async {
           val endpoint = request.endpoint
           // The game state goes through the provider router (first party, fallback); the site's banners are a plain request.
-          val body = if (endpoint != null) WorldState.getOrNull(platform, endpoint)?.body else Http.getOrNull(request.url)
-          HomeResponse(request.key, body)
+          if (endpoint != null) {
+            val answer = WorldState.getOrNull(platform, endpoint)
+            HomeResponse(request.key, answer?.body, answer?.stale == true)
+          } else {
+            HomeResponse(request.key, Http.getOrNull(request.url), false)
+          }
         }
       }.awaitAll()
     }
@@ -79,6 +84,7 @@ fun HomeScreen(nav: NavController) {
   LoadedContent(state) { home ->
     LazyColumn(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
       item { Text("${t("welcome")}, ${settings.tennoName}", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 24.dp, bottom = 12.dp)) }
+      item { ChecklistCard { nav.navigate("checklist") } }
       items(home.banners.size) { index -> home.banners[index].let { Banner(it.image, it.title, null, null) { uri.openUri(it.link) } } }
       home.nightwave?.let { nightwave ->
         item {
@@ -119,11 +125,15 @@ fun HomeScreen(nav: NavController) {
           }
         }
       }
+      if (home.stale.isNotEmpty()) {
+        item {
+          Text(t("showingLastKnownData"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 24.dp))
+        }
+      }
       if (home.failed.isNotEmpty()) {
         item {
           Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(t("someContentFailedToLoad"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (home.stale.isNotEmpty()) Text(t("showingLastKnownData"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             Button(onClick = state.reload) { Text(t("retry")) }
           }
         }
