@@ -47,14 +47,26 @@ test("oversized bodies fail safely", async () => {
   assert.equal(parseHead(response("HTTP/1.1 200 OK")).status, 200);
 });
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /** A fake socket: counts closes and held locks. `script` decides what the readable yields. */
-function fakeSocket(log, chunks, { hang = false } = {}) {
+function fakeSocket(log, chunks, { hang = false, stuck = false, slowClose = 0 } = {}) {
   const socket = { closed: false, locks: 0 };
   let cancelled = false;
   let at = 0; // shared by every reader, like a real stream's position
+  const unlock = () => {
+    let held = true; // like a real stream, releasing twice does nothing
+    socket.locks++;
+    return () => {
+      if (held) socket.locks--;
+      held = false;
+    };
+  };
+  // `stuck`: cancel and abort never settle, as on a stream whose peer stopped answering.
+  const settle = () => (stuck ? new Promise(() => {}) : Promise.resolve());
   const readable = {
     getReader() {
-      socket.locks++;
+      const releaseLock = unlock();
       return {
         read: () =>
           new Promise((resolve, reject) => {
@@ -67,20 +79,20 @@ function fakeSocket(log, chunks, { hang = false } = {}) {
               }
             }, 5);
           }),
-        cancel: async () => {
+        cancel: () => {
           cancelled = true;
+          return settle();
         },
-        releaseLock: () => socket.locks--,
+        releaseLock,
       };
     },
   };
   const writable = {
     getWriter() {
-      socket.locks++;
-      return { write: async () => {}, releaseLock: () => socket.locks--, abort: async () => {} };
+      return { write: async () => {}, releaseLock: unlock(), abort: settle };
     },
   };
-  Object.assign(socket, { readable, writable, close: async () => { socket.closed = true; }, startTls: () => socket });
+  Object.assign(socket, { readable, writable, close: async () => { socket.closed = true; await sleep(slowClose); }, startTls: () => socket });
   log.push(socket);
   return socket;
 }
@@ -119,4 +131,77 @@ test("a malformed answer leaves no open sockets, and the proxy is tried after th
   globalThis.__connect = () => fakeSocket(sockets, [bytes("junk")]);
   await assert.rejects(fetch_via_proxy("", "api.warframe.com", "/x"), /no headers/);
   assert.ok(sockets.every((s) => s.closed && s.locks === 0));
+});
+
+const PROXY = "http://u:p@proxy.invalid:8080";
+const CONNECTED = bytes("HTTP/1.1 200 Connection established\r\n\r\n");
+const allClosed = (sockets) => sockets.every((s) => s.closed && s.locks === 0);
+
+test("ambiguous or unfinished framing fails", async () => {
+  const chunked = bytes("2\r\n{}\r\n0\r\n\r\n");
+  const ok = "HTTP/1.1 200 OK\r\n";
+  await assert.rejects(decodeAnswer(response(`${ok}Content-Length: 2\r\nContent-Length: 1`, bytes("{}"))), /content-length/);
+  await assert.rejects(decodeAnswer(response(`${ok}Transfer-Encoding: chunked\r\nContent-Length: 2`, chunked)), /both/);
+  await assert.rejects(decodeAnswer(response(`${ok}Transfer-Encoding: xchunked`, chunked)), /unsupported transfer-encoding/);
+  await assert.rejects(decodeAnswer(response(`${ok}Content-Length : 2`, bytes("{}"))), /bad header/);
+  await assert.rejects(decodeAnswer(response(`${ok}Transfer-Encoding: chunked`, bytes("2\r\n{}\r\n0\r\n"))), /bad chunked body/);
+  assert.equal(new TextDecoder().decode(unchunk(bytes("2\r\n{}\r\n0\r\nX-Trailer: 1\r\n\r\n"))), "{}");
+});
+
+test("a bad CONNECT answer from the proxy fails and closes its socket", async () => {
+  for (const [reply, message] of [
+    ["HTTP/1.1 407 Proxy Authentication Required\r\n\r\n", /407/],
+    ["HTTP/1.1 2000 OK\r\n\r\n", /proxy CONNECT/],
+    ["HTTP/1.1 200 OK\r\n", /incomplete/],
+    ["HTTP/1.1 200 OK\r\n\r\nextra", /unexpected data/],
+  ]) {
+    const sockets = [];
+    globalThis.__connect = () => fakeSocket(sockets, [bytes(sockets.length ? reply : "junk")]);
+    await assert.rejects(fetch_via_proxy(PROXY, "api.warframe.com", "/x"), message);
+    assert.equal(sockets.length, 2);
+    assert.ok(allClosed(sockets));
+  }
+});
+
+test("a timeout during the proxy attempt leaves no open sockets, even if cancel never settles", async () => {
+  for (const chunks of [[], [CONNECTED]]) {
+    const sockets = [];
+    globalThis.__connect = () => (sockets.length ? fakeSocket(sockets, chunks, { hang: true, stuck: true }) : fakeSocket(sockets, [bytes("junk")]));
+    await assert.rejects(fetch_via_proxy(PROXY, "api.warframe.com", "/x", 50), /timed out/);
+    await sleep(30);
+    assert.equal(sockets.length, 2);
+    assert.ok(allClosed(sockets));
+  }
+});
+
+test("no proxy socket is opened when the time runs out while the direct socket is closing", async () => {
+  const sockets = [];
+  globalThis.__connect = () => fakeSocket(sockets, [bytes("junk")], { slowClose: 60 });
+  await assert.rejects(fetch_via_proxy(PROXY, "api.warframe.com", "/x", 20), /timed out/);
+  await sleep(80);
+  assert.equal(sockets.length, 1);
+  assert.ok(allClosed(sockets));
+});
+
+test("a TLS socket that appears after the timeout is closed", async () => {
+  const sockets = [];
+  globalThis.__connect = () => {
+    if (!sockets.length) return fakeSocket(sockets, [bytes("junk")]);
+    const proxy = fakeSocket(sockets, [CONNECTED]);
+    proxy.startTls = () => fakeSocket(sockets, [], { hang: true });
+    const getReader = proxy.readable.getReader;
+    proxy.readable.getReader = () => {
+      const reader = getReader();
+      const read = reader.read;
+      reader.read = async () => {
+        await sleep(40); // the CONNECT answer arrives after the deadline
+        return read();
+      };
+      return reader;
+    };
+    return proxy;
+  };
+  await assert.rejects(fetch_via_proxy(PROXY, "api.warframe.com", "/x", 20), /timed out/);
+  await sleep(100);
+  assert.ok(allClosed(sockets));
 });
