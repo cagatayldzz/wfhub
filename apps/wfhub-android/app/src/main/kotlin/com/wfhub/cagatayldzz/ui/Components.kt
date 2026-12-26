@@ -138,7 +138,7 @@ fun <T> LoadedContent(state: Loaded<T>, modifier: Modifier = Modifier, content: 
     val value = state.value
     when {
       value != null -> content(value)
-      state.error != null -> ErrorView(state.error, state.reload)
+      state.error != null -> ErrorView(t(state.error), state.reload)
       else -> Loading()
     }
   }

@@ -6,7 +6,7 @@ struct DataScreen: View {
   @AppStorage("platform") private var platform = "pc"
   @State private var data: Any?
   @State private var stale = false
-  @State private var error: String?
+  @State private var errorKey: String?
   @State private var search = ""
   @State private var tier = "All"
   private static let tiers = ["All", "Lith", "Meso", "Neo", "Axi", "Requiem", "Omnia"]
@@ -21,11 +21,11 @@ struct DataScreen: View {
 
   var body: some View {
     Group {
-      if let error {
+      if let errorKey {
         ContentUnavailableView {
           Label(t("unableToLoad"), systemImage: "wifi.slash")
         } description: {
-          Text(error)
+          Text(t(errorKey))
         } actions: {
           Button(t("retry")) { Task { await load() } }
         }
@@ -131,7 +131,7 @@ struct DataScreen: View {
         result = try JSONSerialization.jsonObject(with: Data(answer.text.utf8))
         isStale = answer.stale
       case .category:
-        guard let url else { error = "Invalid address"; return }
+        guard let url else { errorKey = failureMessageKey(kind: .decoding); return }
         result = try await API.fetch(url)
       }
       guard !Task.isCancelled, selectedPlatform == platform else { return }
@@ -143,10 +143,10 @@ struct DataScreen: View {
       } else {
         data = result
       }
-      error = nil
+      errorKey = nil
     } catch {
-      guard !Task.isCancelled, selectedPlatform == platform else { return }
-      self.error = error.localizedDescription
+      guard !Task.isCancelled, selectedPlatform == platform, let key = API.messageKey(for: error) else { return }
+      errorKey = key
     }
   }
 }
@@ -211,12 +211,29 @@ func itemTitle(_ item: [String: Any]) -> String {
 }
 
 enum API {
+  struct StatusError: Error {
+    let status: Int
+  }
+
+  /// The translation key of the text for a failed load; nil for a cancellation, which is not shown (the core decides).
+  static func messageKey(for error: Error) -> String? {
+    let failure: TransportFailure
+    switch error {
+    case is CancellationError: return nil
+    case let error as StatusError: failure = .status(status: UInt16(clamping: error.status))
+    case let error as URLError: failure = .urlError(code: Int32(clamping: error.errorCode))
+    default: failure = .unreadable
+    }
+    return failureKind(failure: failure).map { failureMessageKey(kind: $0) }
+  }
+
   static func fetchData(_ url: URL) async throws -> Data {
     var request = URLRequest(url: url)
     request.timeoutInterval = 30
     request.setValue("application/json", forHTTPHeaderField: "Accept")
     let (data, response) = try await URLSession.shared.data(for: request)
-    guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { throw URLError(.badServerResponse) }
+    guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+    guard (200..<300).contains(http.statusCode) else { throw StatusError(status: http.statusCode) }
     return data
   }
 
@@ -259,16 +276,16 @@ struct ItemScreen: View {
   let slug: String
   let title: String
   @State private var item: [String: Any]?
-  @State private var error: String?
+  @State private var errorKey: String?
   var body: some View {
     Group {
       if let item {
         CodexDetail(item: item)
-      } else if let error {
+      } else if let errorKey {
         ContentUnavailableView {
           Label(t("unableToLoad"), systemImage: "wifi.slash")
         } description: {
-          Text(error)
+          Text(t(errorKey))
         } actions: {
           Button(t("retry")) { Task { await loadItem() } }
         }
@@ -282,8 +299,10 @@ struct ItemScreen: View {
       guard let url = URL(string: itemUrl(category: category, slug: slug)) else { throw URLError(.badURL) }
       item = try await API.fetch(url) as? [String: Any]
       if item == nil { throw URLError(.cannotParseResponse) }
-      error = nil
-    } catch { self.error = error.localizedDescription }
+      errorKey = nil
+    } catch {
+      if !Task.isCancelled, let key = API.messageKey(for: error) { errorKey = key }
+    }
   }
 }
 

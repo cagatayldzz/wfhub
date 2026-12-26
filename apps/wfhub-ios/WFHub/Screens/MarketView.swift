@@ -4,7 +4,7 @@ struct MarketView: View {
   @State private var book = MarketBook()
   @State private var rows = MarketRows(sell: [], buy: [])
   @State private var type = "sell"
-  @State private var error: String?
+  @State private var errorKey: String?
   @State private var loading = true
   @State private var isRefreshing = false
   var body: some View {
@@ -17,11 +17,11 @@ struct MarketView: View {
         }.pickerStyle(.segmented).padding(.vertical, 8)
         if loading {
           ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40)
-        } else if let error {
+        } else if let errorKey {
           ContentUnavailableView {
             Label(t("unableToLoad"), systemImage: "wifi.slash")
           } description: {
-            Text(error)
+            Text(t(errorKey))
           } actions: {
             Button(t("retry")) { Task { await load() } }
           }
@@ -85,10 +85,10 @@ struct MarketView: View {
       guard !Task.isCancelled else { return }
       if let catalogueBody { try book.setCatalogue(body: catalogueBody, nowUnix: now) }
       rows = try book.rows(ordersBody: ordersBody)
-      error = nil
+      errorKey = nil
     } catch {
-      guard !Task.isCancelled else { return }
-      self.error = error.localizedDescription
+      guard !Task.isCancelled, let key = API.messageKey(for: error) else { return }
+      errorKey = key
     }
     loading = false
   }

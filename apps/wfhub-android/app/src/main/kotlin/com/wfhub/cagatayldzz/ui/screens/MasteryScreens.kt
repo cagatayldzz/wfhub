@@ -23,7 +23,9 @@ import com.wfhub.cagatayldzz.data.load
 import com.wfhub.cagatayldzz.ui.*
 import java.text.Normalizer
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 private const val MASTERY_URL = "https://wfhub.cagatayldzz.com/api/mastery"
 
@@ -43,15 +45,22 @@ private data class MasteryItem(
 
 private suspend fun fetchMastery(category: String, settings: Settings): List<MasteryItem> {
   require(category in masteryCategories)
-  val latest = Http.getOrNull("$MASTERY_URL/$category.json")
-  if (latest != null) {
-    val items = runCatching { parseMastery(category, latest) }.getOrNull()
-    if (!items.isNullOrEmpty()) {
+  val cached = settings.cachedMastery(category)
+  try {
+    val latest = Http.get("$MASTERY_URL/$category.json")
+    val items = parseMastery(category, latest)
+    if (items.isNotEmpty()) {
       settings.cacheMastery(category, latest)
       return items
     }
+    if (cached == null) throw JSONException("empty catalogue")
+  } catch (e: CancellationException) {
+    throw e
+  } catch (e: Exception) {
+    // The failure of the request is what the screen names, when there is no earlier copy to show.
+    if (cached == null) throw e
   }
-  return parseMastery(category, settings.cachedMastery(category) ?: error("Mastery catalogue unavailable"))
+  return parseMastery(category, cached)
 }
 
 private fun parseMastery(category: String, body: String): List<MasteryItem> {

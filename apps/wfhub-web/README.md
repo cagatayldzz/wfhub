@@ -23,7 +23,8 @@ bun run lint         # type check and `bun fmt --check` (Bun 1.4 has no `bun lin
 1. `vite build` makes the client bundle (`dist/_app/*.js` and `.css`, hashed) and `dist/index.html`, the template of every page. `public/` is copied as it is.
 2. `vite build --ssr` makes `dist-ssr/entry-server.js`, which renders a page to HTML.
 3. `scripts/prerender.ts` writes every page of `src/routes.tsx` into the template: `/` is `index.html`, `/legal/contact` is `legal/contact.html`, and the page for an
-   unknown address is `404.html`. Cloudflare serves `/legal/contact` from `legal/contact.html`.
+   unknown address is `404.html`. Cloudflare serves `/legal/contact` from `legal/contact.html`. Each page also gets its JSON-LD (`src/structured-data.ts`):
+   the app and the FAQ on the home pages, breadcrumbs on the others.
 4. In the browser `src/main.tsx` makes the page live (`hydrateRoot`).
 
 The site is deployed together with the API (`apps/wfhub-api`): `scripts/web/build-site.sh` copies this `dist/` into the one folder Cloudflare serves, next to the API's

@@ -21,6 +21,8 @@ export type Route = {
   lang: Lang;
   /** Set when the page exists in every language (to link the translations). */
   page?: PageKey;
+  /** The name of the page in its breadcrumbs, as its own heading says it. */
+  crumb?: string;
   /** Ask search engines to leave the page out. */
   noindex?: boolean;
   Component: ComponentType;
@@ -46,6 +48,7 @@ const translated: Route[] = LANGS.flatMap(({ code }): Route[] => {
       description: t.android.description,
       lang: code,
       page: "android",
+      crumb: t.android.eyebrow,
       Component: AndroidTest,
     },
   ];
@@ -58,6 +61,7 @@ export const routes: Route[] = [
     title: "Contact — WFHub",
     description: "Have a question or found an issue?",
     lang: "en",
+    crumb: "Contact",
     Component: Contact,
   },
   {
@@ -65,6 +69,7 @@ export const routes: Route[] = [
     title: "Privacy policy — WFHub",
     description: "How WFHub handles information when you use the project.",
     lang: "en",
+    crumb: "Privacy policy",
     Component: PrivacyPolicy,
   },
   {
@@ -72,6 +77,7 @@ export const routes: Route[] = [
     title: "Privacy choices — WFHub",
     description: "Options for managing information on your device.",
     lang: "en",
+    crumb: "Privacy choices",
     Component: PrivacyChoices,
   },
   {
@@ -79,6 +85,7 @@ export const routes: Route[] = [
     title: "Terms of service — WFHub",
     description: "Information about using WFHub and its content.",
     lang: "en",
+    crumb: "Terms of service",
     Component: TermsOfService,
   },
 ];

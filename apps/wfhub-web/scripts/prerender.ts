@@ -5,9 +5,10 @@ import { dirname, join } from "node:path";
 
 const root = join(import.meta.dir, "..");
 const dist = join(root, "dist");
-const { notFound, render, routes } = (await import(
-  join(root, "dist-ssr", "entry-server.js")
-)) as typeof import("../src/entry-server");
+const { notFound, ORIGIN, render, routes, structuredData, urlFor } =
+  (await import(
+    join(root, "dist-ssr", "entry-server.js")
+  )) as typeof import("../src/entry-server");
 
 // `dist/index.html` made by Vite is the template: the head with the scripts and the style sheet, and an empty `#root`.
 const template = await Bun.file(join(dist, "index.html")).text();
@@ -21,17 +22,24 @@ const escape = (text: string) =>
 const PRELOAD = /<link rel="preload" as="image"[^>]*\/?>/g;
 
 // The translations of a page, linked from each of them (`hreflang`) so search engines show the right language.
-const ORIGIN = "https://wfhub.cagatayldzz.com";
 const alternates = (route: (typeof routes)[number]) => {
   if (!route.page) return "";
   const same = routes.filter((other) => other.page === route.page);
   const link = (lang: string, path: string) =>
-    `<link rel="alternate" hreflang="${lang}" href="${ORIGIN}${path === "/" ? "" : path}" />`;
+    `<link rel="alternate" hreflang="${lang}" href="${urlFor(path)}" />`;
   const english = same.find((other) => other.lang === "en");
   return (
     same.map((other) => link(other.lang, other.path)).join("") +
     (english ? link("x-default", english.path) : "")
   );
+};
+
+// `<` is escaped so no text can close the script element.
+const jsonLd = (route: (typeof routes)[number]) => {
+  const data = structuredData(route);
+  if (!data) return "";
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  return `<script type="application/ld+json">${json}</script>`;
 };
 
 for (const route of [...routes, notFound]) {
@@ -43,7 +51,10 @@ for (const route of [...routes, notFound]) {
       `<div id="root" class="contents">${markup.replace(PRELOAD, "")}</div>`
     )
     .replace('<html lang="en"', `<html lang="${route.lang}"`)
-    .replace("</head>", `${preloads}${alternates(route)}</head>`)
+    .replace(
+      "</head>",
+      () => `${preloads}${alternates(route)}${jsonLd(route)}</head>`
+    )
     .replace(/<title>.*?<\/title>/, `<title>${escape(route.title)}</title>`)
     .replace(
       /(<meta name="description" content=")[^"]*(")/,

@@ -1,15 +1,19 @@
 //! Shared logic of the WFHub clients (iOS and Android).
 //!
 //! The rule of this crate: the clients fetch (HTTP is theirs), render and store preferences; everything in between is here: where to
-//! fetch (`urls`), how to read the answer (`home`, `activity`, `codex`, `market`), text (`text`, `i18n`, `time`) and feedback validation.
+//! fetch (`urls`), how to read the answer (`home`, `activity`, `codex`, `market`), text (`text`, `i18n`, `time`), what a failed
+//! request is called (`failure`) and feedback validation.
 //! Nothing in here does I/O, so every function is deterministic and unit tested.
 
 mod activity;
 mod codex;
+mod crosslink;
+mod failure;
 mod feedback;
 mod home;
 mod i18n;
 mod market;
+mod objectives;
 mod provider;
 mod rating;
 mod routes;
@@ -19,10 +23,13 @@ mod urls;
 
 pub use activity::*;
 pub use codex::*;
+pub use crosslink::*;
+pub use failure::*;
 pub use feedback::*;
 pub use home::*;
 pub use i18n::*;
 pub use market::*;
+pub use objectives::*;
 pub use provider::*;
 pub use rating::*;
 pub use routes::*;
@@ -32,7 +39,7 @@ pub use urls::*;
 
 uniffi::setup_scaffolding!();
 
-/// Failure of reading an API answer. The clients show `message` next to a retry button.
+/// Failure of reading an API answer. The clients show the text of [`FailureKind::Decoding`], never this message.
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum CoreError {
   #[error("The server answer is not readable")]

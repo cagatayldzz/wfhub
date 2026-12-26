@@ -5,12 +5,23 @@ import java.net.URL
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import uniffi.wfhub_core.TransportFailure
+import uniffi.wfhub_core.failureKind
+import uniffi.wfhub_core.failureMessageKey
 
 /** The transport. What the answers mean is the business of the Rust core (`uniffi.wfhub_core`). */
 object Http {
   private const val TIMEOUT_MS = 30_000
 
   class StatusException(val status: Int) : Exception("HTTP $status")
+
+  /** The translation key of the text for a failed load; `null` for a cancellation, which is not shown (the core decides). */
+  fun messageKey(error: Throwable): String? {
+    val failure =
+      if (error is StatusException) TransportFailure.Status(error.status.coerceAtLeast(0).toUShort())
+      else TransportFailure.Thrown(generateSequence<Class<*>>(error.javaClass) { it.superclass }.map { it.name }.toList())
+    return failureKind(failure)?.let(::failureMessageKey)
+  }
 
   suspend fun get(url: String): String = withContext(Dispatchers.IO) {
     val connection = URL(url).openConnection() as HttpURLConnection

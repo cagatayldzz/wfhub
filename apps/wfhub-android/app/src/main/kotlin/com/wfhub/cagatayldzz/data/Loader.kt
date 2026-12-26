@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
-/** What a screen shows: the last good `value`, whether a load is running and the `error` of the last failed one. */
+/** What a screen shows: the last good `value`, whether a load is running and the `error` (a translation key) of the last failed one. */
 class Loaded<T>(val value: T?, val loading: Boolean, val error: String?, val reload: () -> Unit)
 
 /**
@@ -31,7 +31,7 @@ fun <T> load(key: Any?, refreshSeconds: Long = 0, block: suspend () -> T): Loade
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
-        error = e.message ?: e.javaClass.simpleName
+        error = Http.messageKey(e)
       }
       loading = false
       if (refreshSeconds <= 0) break

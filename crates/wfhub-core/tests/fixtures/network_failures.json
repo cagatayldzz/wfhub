@@ -1,0 +1,14 @@
+[
+  {"name": "request timed out", "ios": {"urlError": -1001}, "android": {"thrown": ["java.net.SocketTimeoutException", "java.io.InterruptedIOException", "java.io.IOException", "java.lang.Exception"]}, "kind": "timeout"},
+  {"name": "no network", "ios": {"urlError": -1009}, "android": {"thrown": ["java.net.UnknownHostException", "java.io.IOException", "java.lang.Exception"]}, "kind": "offline"},
+  {"name": "cannot connect", "ios": {"urlError": -1004}, "android": {"thrown": ["java.net.ConnectException", "java.net.SocketException", "java.io.IOException"]}, "kind": "offline"},
+  {"name": "connection lost", "ios": {"urlError": -1005}, "android": {"thrown": ["java.net.SocketException", "java.io.IOException"]}, "kind": "offline"},
+  {"name": "TLS failed", "ios": {"urlError": -1200}, "android": {"thrown": ["javax.net.ssl.SSLHandshakeException", "javax.net.ssl.SSLException", "java.io.IOException"]}, "kind": "offline"},
+  {"name": "gateway timeout", "ios": {"status": 504}, "android": {"status": 504}, "kind": "timeout"},
+  {"name": "not found", "ios": {"status": 404}, "android": {"status": 404}, "kind": "http"},
+  {"name": "rate limited", "ios": {"status": 429}, "android": {"status": 429}, "kind": "http"},
+  {"name": "server error", "ios": {"status": 503}, "android": {"status": 503}, "kind": "http"},
+  {"name": "not JSON", "ios": "unreadable", "android": {"thrown": ["org.json.JSONException", "java.lang.Exception"]}, "kind": "decoding"},
+  {"name": "unexpected shape", "ios": "unreadable", "android": {"thrown": ["uniffi.wfhub_core.CoreException$Shape", "uniffi.wfhub_core.CoreException", "kotlin.Exception"]}, "kind": "decoding"},
+  {"name": "cancelled", "ios": {"urlError": -999}, "android": {"thrown": ["java.util.concurrent.CancellationException", "java.lang.IllegalStateException"]}, "kind": null}
+]
