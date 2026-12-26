@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "dataset": "worldstate",
+  "generatedAt": "2026-12-26T20:08:16.175Z",
+  "sourceRevision": {
+    "warframe-items": null,
+    "warframe-worldstate-data": null
+  },
+  "counts": {
+    "names": 20300,
+    "tables": 8
+  },
+  "contentChecksum": "1414e759b44ce4ee771d51be1f11cd067499afd5178ab5c2fb9b7be535120f4b",
+  "files": [
+    {
+      "path": "names/0.json",
+      "bytes": 50458,
+      "sha256": "478e9abb51185c25c9860b5e994a94efd7aece1b7b9d8bd03d9b28ff1c978acd"
+    },
+    {
+      "path": "names/1.json",
+      "bytes": 51771,
+      "sha256": "e0716ca0454ed1273d8b384cebfa7830f517bf27975759eb98828052e9562429"
+    },
+    {
+      "path": "names/10.json",
+      "bytes": 51012,
+      "sha256": "7f146c8b85876c8fdfc5fafc2b3c1abcd4d7377a5e187eb9784dd94088a51241"
+    },
+    {
+      "path": "names/11.json",
+      "bytes": 51243,
+      "sha256": "2285461edba7b0c5bd7f8ab4c10789498cc0398a48d97d85082ce135c019bf42"
+    },
+    {
+      "path": "names/12.json",
+      "bytes": 50273,
+      "sha256": "61ff37a6f0b58efe0e587ee5d761236c8bd87cbda4ed58e3c6701c12b7b806b4"
+    },
+    {
+      "path": "names/13.json",
+      "bytes": 52793,
+      "sha256": "60c446524e206c53c7463b84de09aaac73555724157c1b8e68082d24410ac39f"
+    },
+    {
+      "path": "names/14.json",
+      "bytes": 51771,
+      "sha256": "e563dd3a214ff760797a3504a2f3262ad83c449f8d666ed442ee9e08c0a2bf33"
+    },
+    {
+      "path": "names/15.json",
+      "bytes": 48990,
+      "sha256": "f214bcc07f16f15a1b0c41b2dfed7c8a8d33252a7d83662d83975fe7baea1cba"
+    },
+    {
+      "path": "names/16.json",
+      "bytes": 53578,
+      "sha256": "d30bc77d8b80e6c95e426a623235014db49898c3591e1b0d3da306f1a10b72aa"
+    },
+    {
+      "path": "names/17.json",
+      "bytes": 47684,
+      "sha256": "d0c32e42b75b08a19b37fb667b24413151b0d3db01576fa8631abb203153fb5b"
+    },
+    {
+      "path": "names/18.json",
+      "bytes": 51314,
+      "sha256": "59afc80435999c303b7035829ffe76e427a78ab030255a0da856265b511593ca"
+    },
+    {
+      "path": "names/19.json",
+      "bytes": 47809,
+      "sha256": "ed2a246c8e88fc35a82aea74f814ec75a931df3efc52b36e96811d37ef15b89b"
+    },
+    {
+      "path": "names/2.json",
+      "bytes": 48395,
+      "sha256": "a9a8948fd79b7c609506090ed4a546e5cd98e658638384389a7d7646befe87de"
+    },
+    {
+      "path": "names/20.json",
+      "bytes": 53289,
+      "sha256": "890d1f44b53ba399ecc60e38cd62b2a85aa5f6af5e6504dbc1b0be71935a9571"
+    },
+    {
+      "path": "names/21.json",
+      "bytes": 50977,
+      "sha256": "cb6e60a31f2831f899391d06fa8b667b0985ec2446d89f474713745a5cf69f03"
+    },
+    {
+      "path": "names/22.json",
+      "bytes": 52655,
+      "sha256": "7dd27dde69550c9ff2110ebfc64b2639bcce492b04a88b2e75e9a250696e3664"
+    },
+    {
+      "path": "names/23.json",
+      "bytes": 53500,
+      "sha256": "a04e04b827c2226eca2d136491de11ae49fff7cfadaef2342ad63ee0d6e716c2"
+    },
+    {
+      "path": "names/24.json",
+      "bytes": 49926,
+      "sha256": "6209a8b84b9f0141f61476425ce161f44a31b9cc585b7d3a2d5d505748869037"
+    },
+    {
+      "path": "names/25.json",
+      "bytes": 48774,
+      "sha256": "5db0c04fbcda4c07d1d1d23fbc9b839caea9a6341d2e831d25e3472d9d3da625"
+    },
+    {
+      "path": "names/26.json",
+      "bytes": 49206,
+      "sha256": "0ea2f4405314cce0f5106fcacefd0609621c5e296e0931b349b7cd67065cefd4"
+    },
+    {
+      "path": "names/27.json",
+      "bytes": 52789,
+      "sha256": "c4eb3d51fefcb8a4008a4f6dd025a166315c7421388385e6bbc0835169626d6b"
+    },
+    {
+      "path": "names/28.json",
+      "bytes": 53372,
+      "sha256": "b91117e7432d87398ec616a3de41270fbd44e7989f32534e7d9042373dff034d"
+    },
+    {
+      "path": "names/29.json",
+      "bytes": 52937,
+      "sha256": "47c5261bd9a7fd14305127cc1c796219afc66edce7244fb78c7a0e00635405d3"
+    },
+    {
+      "path": "names/3.json",
+      "bytes": 52621,
+      "sha256": "bfc683a941b88c00054392db715a6a215d0a947771e4a43aac94445273bcaf91"
+    },
+    {
+      "path": "names/30.json",
+      "bytes": 51617,
+      "sha256": "322827c14b291f819c081228214285a50e8857c5aefa9fff818627f78247d5fc"
+    },
+    {
+      "path": "names/31.json",
+      "bytes": 52872,
+      "sha256": "77c8f475b572ba670044f49b7686132bc99b0b11f401da25e7f42fbe6f499b55"
+    },
+    {
+      "path": "names/4.json",
+      "bytes": 56293,
+      "sha256": "7396e15e1aa108fe69be32a3c86f81fabd5cefdbc299587e391908dfe6d0a209"
+    },
+    {
+      "path": "names/5.json",
+      "bytes": 49644,
+      "sha256": "d2c1a8a9af9caa510713a87de5896319269f1c96f6136a7e2b81d7bdf2fc5899"
+    },
+    {
+      "path": "names/6.json",
+      "bytes": 52106,
+      "sha256": "c2389b6543f04f08c4829027cfe6d1ce5d079e429ca54e59e589fbc4fc4e25cc"
+    },
+    {
+      "path": "names/7.json",
+      "bytes": 49439,
+      "sha256": "0f7578859abd33a5c51e8fb0c3af645dec46e864fb500a354d8e166b86f9b9e7"
+    },
+    {
+      "path": "names/8.json",
+      "bytes": 54453,
+      "sha256": "a07fe92f0922e0e6d017292a1cb7f85154d923d0169e5b13298a8b897bae0470"
+    },
+    {
+      "path": "names/9.json",
+      "bytes": 49841,
+      "sha256": "2b26284b46d603bbb7aba6bf8c819e309c50b0a5ae933722de919fb2df84a9cc"
+    },
+    {
+      "path": "tables.json",
+      "bytes": 88014,
+      "sha256": "bff20886b78120b9094acce914752ddb33f69fa814921ef56ee0e6b5cbf6dd33"
+    }
+  ]
+}

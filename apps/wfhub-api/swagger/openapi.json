@@ -187,6 +187,245 @@
         "description": "Returns the date WFHub last updated the snapshot and the source wiki page’s update timestamp."
       }
     },
+    "/api/recipes.json": {
+      "get": {
+        "summary": "Recipe dataset information",
+        "operationId": "getRecipeIndex",
+        "description": "Provenance of the data, the number of recipes of each category and every flagged problem.",
+        "tags": [
+          "Recipes"
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipe dataset information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "provenance": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string"
+                        },
+                        "repository": {
+                          "type": "string"
+                        },
+                        "commit": {
+                          "type": "string"
+                        },
+                        "license": {
+                          "type": "string"
+                        },
+                        "fetchedAt": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "categories": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      }
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "missing-reference",
+                              "invalid-quantity",
+                              "cycle",
+                              "unnamed-recipe",
+                              "duplicate-slug"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recipes/{category}.json": {
+      "get": {
+        "summary": "List craftable items",
+        "operationId": "listRecipes",
+        "description": "The items of a category that can be crafted; empty when there are none.",
+        "tags": [
+          "Recipes"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Category"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List craftable items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ApiItem"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Category not found"
+          }
+        }
+      }
+    },
+    "/api/recipes/{category}/{slug}.json": {
+      "get": {
+        "summary": "Get a crafting recipe",
+        "operationId": "getRecipe",
+        "description": "Components and quantities of one item. A component with a `recipe` has to be crafted first.",
+        "tags": [
+          "Recipes"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Category"
+          },
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "akbolto"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get a crafting recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recipe"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recipe not found"
+          }
+        }
+      }
+    },
+    "/api/manifest/{dataset}.json": {
+      "get": {
+        "tags": [
+          "Datasets"
+        ],
+        "summary": "Get the version of a dataset",
+        "operationId": "getDatasetManifest",
+        "description": "Returns the manifest of a generated dataset. Compare contentChecksum to detect changes; each listed file is served at /data/{dataset}/{path}.",
+        "parameters": [
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "catalogue",
+                "worldstate"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dataset manifest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "schemaVersion",
+                    "dataset",
+                    "generatedAt",
+                    "sourceRevision",
+                    "counts",
+                    "contentChecksum",
+                    "files"
+                  ],
+                  "properties": {
+                    "schemaVersion": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "dataset": {
+                      "type": "string"
+                    },
+                    "generatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "sourceRevision": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string",
+                        "nullable": true
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      }
+                    },
+                    "contentChecksum": {
+                      "type": "string"
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "bytes",
+                          "sha256"
+                        ],
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "bytes": {
+                            "type": "integer"
+                          },
+                          "sha256": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "Unknown dataset"
+        }
+      }
+    },
     "/api/events.json": {
       "get": {
         "tags": [
@@ -415,6 +654,99 @@
       }
     },
     "schemas": {
+      "Recipe": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "imageName": {
+            "type": "string"
+          },
+          "masteryReq": {
+            "type": "integer",
+            "nullable": true
+          },
+          "buildPrice": {
+            "type": "integer",
+            "nullable": true
+          },
+          "buildTime": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Seconds"
+          },
+          "skipBuildTimePrice": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Platinum"
+          },
+          "buildQuantity": {
+            "type": "integer",
+            "nullable": true
+          },
+          "consumeOnBuild": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "bpCost": {
+            "type": "integer",
+            "nullable": true
+          },
+          "marketCost": {
+            "type": "integer",
+            "nullable": true
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "imageName": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "nullable": true
+                },
+                "recipe": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "`category/slug` of the recipe of this component",
+                  "example": "secondary/bolto"
+                }
+              }
+            }
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cycle",
+                "missing-reference",
+                "invalid-quantity"
+              ]
+            }
+          }
+        }
+      },
       "ApiItem": {
         "type": "object",
         "required": [

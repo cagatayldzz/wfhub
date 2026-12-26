@@ -6,6 +6,7 @@ import { connect } from "cloudflare:sockets";
 const MAX_BYTES = 3_000_000; // compressed bytes read from the socket
 const MAX_BODY_BYTES = 12_000_000; // bytes after gzip
 const MAX_HEAD_BYTES = 16_384;
+const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9a-z-]+$/;
 const TIMEOUT_MS = 20_000;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -29,7 +30,7 @@ function concat(parts) {
   return out;
 }
 
-/** Reads until `done(bytesSoFar)` says it is enough or the stream ends; returns everything read. Bounded by `limit`. */
+/** Reads until `done(bytesSoFar)` says it is enough (without `done`: until the stream ends); returns everything read. Bounded by `limit`. */
 async function readWhile(reader, done, limit = MAX_BYTES) {
   const parts = [];
   let size = 0;
@@ -40,8 +41,11 @@ async function readWhile(reader, done, limit = MAX_BYTES) {
       size += value.length;
       if (size > limit) throw new Error("answer too large");
     }
-    const all = concat(parts);
-    if (ended || done(all)) return all;
+    if (ended) return concat(parts);
+    if (done) {
+      const all = concat(parts);
+      if (done(all)) return all;
+    }
   }
 }
 
@@ -56,7 +60,11 @@ export function unchunk(body) {
     const sizeText = decoder.decode(body.slice(at, lineEnd)).split(";")[0].trim();
     if (!/^[0-9a-fA-F]{1,8}$/.test(sizeText)) throw new Error("bad chunk size");
     const size = parseInt(sizeText, 16);
-    if (size === 0) return concat(parts);
+    if (size === 0) {
+      // The last chunk, optional trailers, then an empty line.
+      if (indexOfBytes(body, "\r\n\r\n", lineEnd) < 0) throw new Error("bad chunked body");
+      return concat(parts);
+    }
     total += size;
     if (total > MAX_BYTES) throw new Error("answer too large");
     const start = lineEnd + 2;
@@ -75,11 +83,14 @@ export function parseHead(raw) {
   const head = decoder.decode(raw.slice(0, split)).split("\r\n");
   const match = /^HTTP\/1\.[01] (\d{3})(?: |$)/.exec(head[0]);
   if (!match) throw new Error("game answer: bad status line");
-  const headers = {};
+  const headers = Object.create(null);
   for (const line of head.slice(1)) {
     const colon = line.indexOf(":");
-    if (colon <= 0) throw new Error("game answer: bad header line");
-    headers[line.slice(0, colon).toLowerCase()] = line.slice(colon + 1).trim();
+    const name = line.slice(0, Math.max(colon, 0)).toLowerCase();
+    if (!HEADER_NAME.test(name)) throw new Error("game answer: bad header line");
+    const value = line.slice(colon + 1).trim();
+    // A repeated header is a list, so two lengths or two encodings fail the checks below instead of the last one winning.
+    headers[name] = name in headers ? `${headers[name]}, ${value}` : value;
   }
   return { status: Number(match[1]), headers, body: raw.slice(split + 4) };
 }
@@ -110,7 +121,9 @@ export async function decodeAnswer(raw) {
   const { status, headers, body: rest } = parseHead(raw);
   if (status !== 200) throw new Error(`game answered ${status}`);
   let body = rest;
-  if ((headers["transfer-encoding"] || "").toLowerCase().includes("chunked")) {
+  if (headers["transfer-encoding"] !== undefined) {
+    if (headers["transfer-encoding"].toLowerCase() !== "chunked") throw new Error("unsupported transfer-encoding");
+    if (headers["content-length"] !== undefined) throw new Error("both content-length and transfer-encoding");
     body = unchunk(rest);
   } else if (headers["content-length"] !== undefined) {
     if (!/^\d+$/.test(headers["content-length"])) throw new Error("bad content-length");
@@ -128,31 +141,43 @@ export async function decodeAnswer(raw) {
 /** Everything opened for one request, closed on every exit (success, error or timeout). */
 class Resources {
   constructor() {
-    this.sockets = new Set();
+    this.sockets = [];
     this.locks = [];
     this.closed = false;
   }
+  /** Registers a socket; one that arrives after `close()` is closed at once, so a late attempt cannot leave it open. */
   socket(socket) {
-    this.sockets.add(socket);
+    // Failures show up on the streams; these promises must not also become unhandled rejections.
+    socket.opened?.catch(() => {});
+    socket.closed?.catch?.(() => {});
+    if (this.closed) {
+      socket.close().catch(() => {});
+      throw new Error("request already over");
+    }
+    this.sockets.push(socket);
     return socket;
   }
   lock(streamLock) {
     this.locks.push(streamLock);
     return streamLock;
   }
-  async close() {
-    if (this.closed) return;
-    this.closed = true;
-    for (const lock of this.locks) {
+  /** Closes what is open now; more may be opened afterwards (the next attempt). */
+  async release() {
+    // Nothing is awaited until every socket is told to close: `cancel()` or `abort()` of a stuck stream may never settle.
+    for (const lock of this.locks.splice(0)) {
       try {
-        if (typeof lock.cancel === "function") await lock.cancel().catch(() => {});
-        else if (typeof lock.abort === "function") await lock.abort().catch(() => {});
+        (lock.cancel ? lock.cancel() : lock.abort()).catch(() => {});
       } catch {}
       try {
         lock.releaseLock();
-      } catch {}
+      } catch {} // it must not keep the sockets from closing
     }
-    for (const socket of this.sockets) await socket.close().catch(() => {});
+    await Promise.allSettled(this.sockets.splice(0).map((socket) => socket.close()));
+  }
+  /** `release()` for good. */
+  async close() {
+    this.closed = true;
+    await this.release();
   }
 }
 
@@ -163,7 +188,7 @@ async function get(resources, tls, host, path) {
   await writer.write(
     encoder.encode(`GET ${path} HTTP/1.1\r\nHost: ${host}\r\nAccept-Encoding: gzip\r\nAccept: application/json\r\nConnection: close\r\n\r\n`),
   );
-  return decodeAnswer(await readWhile(reader, () => false));
+  return decodeAnswer(await readWhile(reader));
 }
 
 /** Straight to the game with a raw TLS socket: its server answers 403 to Workers' `fetch`, but not to a socket. */
@@ -175,31 +200,21 @@ async function runDirect(resources, host, path) {
 async function runViaProxy(resources, proxyUrl, host, path) {
   const proxy = new URL(proxyUrl);
   const socket = resources.socket(connect({ hostname: proxy.hostname, port: Number(proxy.port || 80) }, { secureTransport: "starttls", allowHalfOpen: false }));
-  const writer = socket.writable.getWriter();
-  const reader = socket.readable.getReader();
-  let released = false;
-  try {
-    const credentials = btoa(`${decodeURIComponent(proxy.username)}:${decodeURIComponent(proxy.password)}`);
-    await writer.write(
-      encoder.encode(`CONNECT ${host}:443 HTTP/1.1\r\nHost: ${host}:443\r\nProxy-Authorization: Basic ${credentials}\r\nProxy-Connection: keep-alive\r\n\r\n`),
-    );
-    const reply = decoder.decode(await readWhile(reader, (bytes) => indexOfBytes(bytes, "\r\n\r\n") >= 0, MAX_HEAD_BYTES));
-    const statusLine = reply.split("\r\n")[0];
-    if (!/^HTTP\/1\.[01] 200/.test(statusLine)) throw new Error(`proxy CONNECT: ${statusLine.slice(0, 80) || "no answer"}`);
-    writer.releaseLock();
-    reader.releaseLock();
-    released = true;
-  } finally {
-    if (!released) {
-      await reader.cancel().catch(() => {});
-      try {
-        reader.releaseLock();
-      } catch {}
-      try {
-        writer.releaseLock();
-      } catch {}
-    }
-  }
+  const writer = resources.lock(socket.writable.getWriter());
+  const reader = resources.lock(socket.readable.getReader());
+  const credentials = btoa(`${decodeURIComponent(proxy.username)}:${decodeURIComponent(proxy.password)}`);
+  await writer.write(
+    encoder.encode(`CONNECT ${host}:443 HTTP/1.1\r\nHost: ${host}:443\r\nProxy-Authorization: Basic ${credentials}\r\nProxy-Connection: keep-alive\r\n\r\n`),
+  );
+  const reply = await readWhile(reader, (bytes) => indexOfBytes(bytes, "\r\n\r\n") >= 0, MAX_HEAD_BYTES);
+  const statusLine = decoder.decode(reply).split("\r\n")[0];
+  if (!/^HTTP\/1\.[01] 200(?: |$)/.test(statusLine)) throw new Error(`proxy CONNECT: ${statusLine.slice(0, 80) || "no answer"}`);
+  const end = indexOfBytes(reply, "\r\n\r\n");
+  if (end < 0) throw new Error("proxy CONNECT: incomplete answer");
+  if (end + 4 !== reply.length) throw new Error("proxy CONNECT: unexpected data after the answer");
+  // `startTls` needs the streams unlocked.
+  writer.releaseLock();
+  reader.releaseLock();
   return get(resources, resources.socket(socket.startTls({ expectedServerHostname: host })), host, path);
 }
 
@@ -209,10 +224,8 @@ async function attempt(resources, proxyUrl, host, path) {
     return await runDirect(resources, host, path);
   } catch (direct) {
     if (!proxyUrl || resources.closed) throw direct;
-    await resources.close();
-    resources.closed = false;
-    resources.sockets.clear();
-    resources.locks.length = 0;
+    await resources.release();
+    if (resources.closed) throw direct; // timed out while the first socket was closing
     try {
       return await runViaProxy(resources, proxyUrl, host, path);
     } catch (proxied) {

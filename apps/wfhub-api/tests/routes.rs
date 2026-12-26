@@ -62,3 +62,14 @@ fn worldstate_routes() {
   }
   assert_eq!(route("POST", "/api/worldstate/pc.json").unwrap_err().status, 405);
 }
+
+#[test]
+fn recipe_routes() {
+  assert!(matches!(route("GET", "/api/recipes.json"), Ok(Route::File { path, .. }) if path == "/data/recipes/index.json"));
+  assert!(matches!(route("GET", "/api/recipes/primary.json"), Ok(Route::File { path, .. }) if path == "/data/recipes/primary.json"));
+  assert_eq!(
+    route("GET", "/api/recipes/secondary/akbolto.json").unwrap(),
+    Route::Item { bucket: "/data/recipes/secondary/a.json".into(), slug: "akbolto".into() }
+  );
+  assert_eq!(route("GET", "/api/recipes/nope.json").unwrap_err().status, 404);
+}

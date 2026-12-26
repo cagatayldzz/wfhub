@@ -9,6 +9,8 @@ The API behind `https://wfhub.cagatayldzz.com/api`: the Warframe Codex catalogue
 - [Routes](#routes)
 - [World state](#world-state)
 - [Codex catalogue](#codex-catalogue)
+- [Crafting recipes](#crafting-recipes)
+- [Dataset versions](#dataset-versions)
 - [Mastery and events](#mastery-and-events)
 - [Feedback](#feedback)
 - [Deploying](#deploying)
@@ -35,6 +37,8 @@ src/                      the library: everything that can be tested without the
   routes.rs               the routes as plain functions (method + path -> what to answer)
   feedback.rs             which feedback is accepted
   catalogue.rs            makes the catalogue files (tool and tests only)
+  manifest.rs             writes and checks the dataset manifests (tool and tests only)
+  recipes.rs              makes the crafting recipe files (tool and tests only)
   worldstate/             the live game state parser (pure functions of the raw state and the names)
     mod.rs                platforms, sections, parse_section / parse_all
     names.rs              names of nodes, missions, items (tables + shards)
@@ -43,7 +47,7 @@ src/                      the library: everything that can be tested without the
     missions.rs           fissures, sortie, archon hunt, alerts, invasions, arbitration, sentient outposts
     store.rs              Baro Ki'Teer, daily deals, flash sales, Steel Path
     community.rs          events, news, Nightwave, Simaris, construction
-  bin/                    export-catalogue, export-worldstate: make the files in data/
+  bin/                    export-catalogue, export-recipes, export-worldstate: make the files in data/
 worker/                   the Cloudflare Worker: glue between the site's files, D1, the game and the library
   src/lib.rs              the router
   src/worldstate.rs       fetch, store and cache the game state
@@ -59,9 +63,10 @@ _headers                  the cache rules of data/, swagger/, status/ and feedba
 data/                     what the Worker serves (copied to /data)
   events.json             the banners (by hand)
   mastery/<name>.json     mastery checklists (by hand)
-  catalogue/              made by catalogue:export: <category>.json and <category>/<first character of slug>.json
-  worldstate/             made by worldstate:export: tables.json and names/<shard>.json
-tests/                    routes, feedback, static data, the parser (fixtures/ has a real state of every platform)
+  catalogue/              made by catalogue:export: <category>.json, <category>/<first character of slug>.json and manifest.json
+  recipes/                made by recipes:export: index.json, then like catalogue/
+  worldstate/             made by worldstate:export: tables.json, names/<shard>.json and manifest.json
+tests/                    routes, feedback, static data, manifests, the parser (fixtures/ has a real state of every platform)
 .sources/                 downloaded WFCD sources, not committed (scripts/fetch-*.sh at the repository root)
 ```
 
@@ -78,6 +83,8 @@ bun run api:build           # compile the Worker into worker/dist (commit the re
 bun run format:rust
 bun run catalogue:fetch     # download the WFCD item files
 bun run catalogue:export    # write data/catalogue
+bun run market:export       # map market items to the Codex
+bun run recipes:export      # write data/recipes
 bun run worldstate:fetch    # download warframe-worldstate-data (nodes, languages)
 bun run worldstate:export   # write data/worldstate
 bun run cf:deploy           # check dist, build the site, apply D1 migrations, deploy
@@ -93,6 +100,10 @@ All under `/api`. Every answer carries `Access-Control-Allow-Origin: *`; anythin
 | `GET /api/health` | `"ok"` |
 | `GET /api/{category}.json` | the items of a Codex category, e.g. `/api/warframes.json` |
 | `GET /api/{category}/{slug}.json` | one item, e.g. `/api/warframes/excalibur.json` |
+| `GET /api/recipes.json` | provenance, counts and flagged problems of the recipes |
+| `GET /api/recipes/{category}.json` | the craftable items of a category |
+| `GET /api/recipes/{category}/{slug}.json` | one recipe, e.g. `/api/recipes/secondary/akbolto.json` |
+| `GET /api/manifest/{dataset}.json` | the [version](#dataset-versions) of `catalogue` or `worldstate` |
 | `GET /api/events.json` | the banners (`data/events.json`) |
 | `GET /api/mastery/{category}.json` | a mastery checklist; `/api/mastery/updated.json` says when each was made |
 | `GET /api/worldstate/{platform}.json` | every section of the live game state. Platforms: `pc`, `xb1`, `ps4`, `swi` (`ps5` and `mob` are aliases) |
@@ -191,6 +202,47 @@ ones of the WFCD parser; Nightwave reputation is 1000 (daily), 4500 (weekly) and
 `bun run catalogue:fetch` downloads the category files of [WFCD / warframe-items](https://github.com/WFCD/warframe-items) and `bun run catalogue:export` turns each into
 a list (`name`, `imageName`, `slug`) plus bucket files with the items, named by the first character of the slug, so the Worker never reads more than a small file.
 Duplicate names are dropped. Commit the result and deploy; the catalogue changes only when you run it again.
+
+## Crafting recipes
+
+`bun run catalogue:fetch` also downloads `Components.json` and notes the source commit; `bun run recipes:export` writes
+`data/recipes` from the same files as the catalogue. Commit the result and deploy.
+
+- **Recipe:** the crafted item (`id`, `category`, `slug` as in the catalogue), `masteryReq`, `buildPrice` (credits), `buildTime` (seconds),
+  `skipBuildTimePrice` (platinum), `buildQuantity`, `consumeOnBuild`, `bpCost`, `marketCost` and `components` (`id`, `name`, `imageName`,
+  `quantity`, `recipe`). Repeated components are added up.
+- **Prerequisites:** a component with a `recipe` (`category/slug`) has to be crafted first.
+- **Problems** are listed in `issues` of `recipes.json` and in the `flags` of the recipe: `missing-reference`, `invalid-quantity`, `cycle`.
+  `unnamed-recipe` and `duplicate-slug` mean a recipe was left out.
+- **Provenance:** `provenance` of `recipes.json`: [WFCD / warframe-items](https://github.com/WFCD/warframe-items) (MIT), the commit and when it was fetched.
+- **Limit:** the source has no recipes for parts that are not items (a Warframe's Chassis, a weapon's barrel), so their ingredients are not listed.
+
+## Dataset versions
+
+Each export writes a `manifest.json` beside its files, answered at `/api/manifest/catalogue.json` and `/api/manifest/worldstate.json`:
+
+| Field | Value |
+| --- | --- |
+| `schemaVersion` | `1`; goes up when the manifest or the layout of the files changes incompatibly |
+| `dataset` | `catalogue` or `worldstate` |
+| `generatedAt` | when the export ran (UTC) |
+| `sourceRevision` | the WFCD commit of each source repository; `null` for data exported before this was recorded |
+| `counts` | catalogue: items per category; world state: `tables` and `names` |
+| `contentChecksum` | SHA-256 of one `<sha256>  <path>` line (two spaces, newline) per file, in path order |
+| `files` | `path` (under `/data/{dataset}/`), `bytes` and `sha256` of each file |
+
+The data changed when `contentChecksum` differs from the one a client kept; it does not depend on the time or the source revision. The files
+are cached for up to an hour (`/data/`), so a file that does not match its `sha256` right after a deploy is an older copy: try again later.
+
+`bun run api:test` fails when a committed manifest does not match its files. Do not edit the exported files by hand: export them again.
+
+## Market cross-links
+
+warframe.market and the Codex name items differently. After `bun run catalogue:fetch` (which also downloads the market's item list), `bun run market:export` writes
+`crates/wfhub-core/data/market-codex.json`, which the apps' core is built with, and [`market-map-report.md`](market-map-report.md): what is ambiguous, what is unmatched
+and how many Codex entries have no market item. An item is linked by its `gameRef` (the `uniqueName` of the Codex item; a relic leads to its Intact page, and every
+refinement leads back), or by name for mods, arcanes and fish. Ambiguous matches are not linked. Review the diff of both files before committing; to decide a case by
+hand, add it to `market-overrides.json` (market slug to a list of `<category>/<slug>`, empty for "do not link"). Run it again after `catalogue:export`.
 
 ## Mastery and events
 
