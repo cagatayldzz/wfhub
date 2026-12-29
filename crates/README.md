@@ -17,6 +17,7 @@ Swift / Kotlin UI  ──►  HTTP (URLSession / HttpURLConnection)  ──►  
 | `activity` | reads any world state endpoint into an `ActivityPage` (cards, sections, fissure tiers, search) |
 | `codex` | reads a category list and an item detail |
 | `market` | `MarketBook` joins recent orders with the item catalogue and keeps the catalogue for an hour |
+| `mastery` | the Mastery Rank checklist: categories, addresses, items, the ids marks are stored under, totals |
 | `crosslink` | links between market items and Codex entries, from the committed mapping (`data/market-codex.json`) |
 | `objectives` | the daily and weekly checklist: built-in and own objectives, reset times, marks |
 | `i18n` | 15 languages; embeds the `Localizable.strings` of the iOS app, so a text is added once for both apps |
@@ -30,6 +31,7 @@ The crate does no I/O: every function takes text and returns records, so it is u
 - Keep the core free of I/O and platform code. The clients own transport, storage and drawing.
 - A function that a client calls is `#[uniffi::export]`; records returned to the clients are `#[derive(uniffi::Record)]`.
 - Record names must not collide with SwiftUI or Compose types (`Section`, `Progress`, ... are taken; see the names in `activity.rs`).
+- A build with `WFHUB_SITE=https://...` talks to that deployment of the WFHub site and API instead of production.
 - Changing a path or JSON shape of the WFHub API breaks released apps; see [Data and integrations](../docs/data-and-integrations.md).
 
 ## Build

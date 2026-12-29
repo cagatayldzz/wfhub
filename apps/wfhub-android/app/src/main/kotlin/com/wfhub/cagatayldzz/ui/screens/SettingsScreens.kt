@@ -1,5 +1,6 @@
 package com.wfhub.cagatayldzz.ui.screens
 
+import uniffi.wfhub_core.privacyPolicyUrl
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -70,7 +71,6 @@ import uniffi.wfhub_core.languages
 import uniffi.wfhub_core.platforms
 import java.util.Locale
 
-private const val SITE = "https://wfhub.cagatayldzz.com"
 
 @Composable
 fun SettingsScreen(nav: NavController) {
@@ -131,7 +131,7 @@ fun SettingsScreen(nav: NavController) {
         SettingsDivider()
         SettingsRow(Icons.Outlined.ChatBubbleOutline, t("feedback")) { nav.navigate("feedback") }
         SettingsDivider()
-        SettingsRow(Icons.Outlined.PrivacyTip, t("privacyPolicy")) { uri.openUri("$SITE/legal/privacy-policy") }
+        SettingsRow(Icons.Outlined.PrivacyTip, t("privacyPolicy")) { uri.openUri(privacyPolicyUrl()) }
         // Shown only where the consent form says people may change their ad choices (as on iOS).
         if (com.wfhub.cagatayldzz.ads.Ads.privacyOptionsRequired) {
           val activity = LocalContext.current as? android.app.Activity

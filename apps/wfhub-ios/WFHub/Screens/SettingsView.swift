@@ -114,7 +114,7 @@ struct SettingsView: View {
             SettingsLinkRow(icon: "bubble.left.and.bubble.right", title: "feedback")
           }
           Divider().padding(.leading, 60)
-          Link(destination: URL(string: "https://wfhub.cagatayldzz.com/legal/privacy-policy")!) {
+          Link(destination: URL(string: privacyPolicyUrl())!) {
             SettingsLinkRow(icon: "hand.raised", title: "privacyPolicy")
           }
           if ads.privacyOptionsRequired {

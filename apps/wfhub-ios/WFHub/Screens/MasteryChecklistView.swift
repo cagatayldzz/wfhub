@@ -1,20 +1,6 @@
 import SwiftUI
 
-private struct MasteryWarframe: Identifiable, Codable {
-  let name: String
-  let image: String?
-  let level: Int?
-  let mastery: Int
-  let group: String?
-  private let sourceID: String?
-  var slug: String {
-    name.folding(options: [.diacriticInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX")).lowercased().replacingOccurrences(
-      of: "[^a-z0-9]+", with: "-", options: .regularExpression
-    ).trimmingCharacters(in: CharacterSet(charactersIn: "-"))
-  }
-  var id: String { sourceID ?? slug }
-  enum CodingKeys: String, CodingKey { case name, image, level, mastery, group; case sourceID = "id" }
-}
+extension MasteryEntry: Identifiable {}
 
 private struct MasteryMark: Codable {
   var completed: Bool
@@ -45,10 +31,12 @@ private struct MasteryMark: Codable {
 
   deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
 
+  var completed: [String] { marks.filter(\.value.completed).map(\.key) }
+
   func toggle(_ id: String) {
     marks[id] = MasteryMark(completed: !(marks[id]?.completed ?? false), modified: Date().timeIntervalSince1970)
     saveLocal()
-    writeGroup(group(for: id))
+    writeGroup(masteryMarkCategory(id: id))
     cloud.synchronize()
   }
 
@@ -70,7 +58,7 @@ private struct MasteryMark: Codable {
       marks[id] = remote
     }
     saveLocal()
-    for group in Set(marks.keys.map(group(for:))) { writeGroup(group) }
+    for group in Set(marks.keys.map { masteryMarkCategory(id: $0) }) { writeGroup(group) }
     for key in legacyKeys { cloud.removeObject(forKey: key) }
   }
 
@@ -78,14 +66,8 @@ private struct MasteryMark: Codable {
     if let data = try? JSONEncoder().encode(marks) { UserDefaults.standard.set(data, forKey: localKey) }
   }
 
-  /// Warframe ids are bare; every other category uses "category:id".
-  private func group(for id: String) -> String {
-    guard let separator = id.firstIndex(of: ":") else { return "warframes" }
-    return String(id[..<separator])
-  }
-
   private func writeGroup(_ group: String) {
-    let local = marks.filter { self.group(for: $0.key) == group }
+    let local = marks.filter { masteryMarkCategory(id: $0.key) == group }
     let encoder = JSONEncoder()
     encoder.outputFormatting = .sortedKeys  // stable bytes, so an unchanged group is never rewritten (avoids sync ping-pong)
     guard let data = try? encoder.encode(local), cloud.data(forKey: groupPrefix + group) != data else { return }
@@ -96,12 +78,6 @@ private struct MasteryMark: Codable {
 struct MasteryChecklistView: View {
   @StateObject private var store = MasteryStore()
   @AppStorage("mastery.snapshot.updated") private var updatedAt = ""
-  private let categories = [
-    "warframes", "primary", "secondary", "melee", "kitgun", "zaw", "amp", "sentinel", "moa", "hound", "beast", "robotic", "archwing", "archgun",
-    "archmelee", "necramech", "railjack", "k-drive", "railjack-intrinsic", "drifter-intrinsic", "starchart", "steel-path", "founders",
-    "china-founders"
-  ]
-
   var body: some View {
     ScrollView {
       VStack(spacing: 12) {
@@ -111,14 +87,17 @@ struct MasteryChecklistView: View {
           }
           .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 4)
         }
-        ForEach(categories, id: \.self) { category in
-          MasteryCategoryCard(category: category, store: store)
+        ForEach(masteryCategories(), id: \.key) { category in
+          MasteryCategoryCard(category: category.key, store: store)
         }
       }.padding(12)
     }.navigationTitle(t("masteryRankChecklist")).navigationBarTitleDisplayMode(.inline)
       .task {
-        let url = URL(string: "https://wfhub.cagatayldzz.com/api/mastery/updated.json")!
-        if let metadata = try? await API.fetch(url) as? [String: Any], let date = metadata["updatedAt"] as? String { updatedAt = date }
+        if let url = URL(string: masteryUpdatedUrl()), let data = try? await API.fetchData(url),
+          let date = masteryUpdatedAt(body: String(decoding: data, as: UTF8.self))
+        {
+          updatedAt = date
+        }
       }
   }
 }
@@ -126,7 +105,7 @@ struct MasteryChecklistView: View {
 private struct MasteryCategoryCard: View {
   let category: String
   @ObservedObject var store: MasteryStore
-  @State private var items: [MasteryWarframe] = []
+  @State private var items: [MasteryEntry] = []
   @State private var failed = false
 
   var body: some View {
@@ -142,14 +121,14 @@ private struct MasteryCategoryCard: View {
         if items.isEmpty {
           if failed { Text(t("unableToLoad")).font(.subheadline).foregroundStyle(.secondary) } else { ProgressView() }
         } else {
-          let completed = items.filter { store.marks[MasteryCategoryList.markID($0, category: category)]?.completed == true }
+          let progress = masteryProgress(entries: items, marked: store.completed)
           HStack {
-            Text("\(completed.count) / \(items.count)").font(.subheadline.weight(.medium).monospacedDigit()).foregroundStyle(.secondary)
+            Text("\(progress.completed) / \(progress.total)").font(.subheadline.weight(.medium).monospacedDigit()).foregroundStyle(.secondary)
             Spacer()
-            Text(tf("masteryPoints", completed.reduce(0) { $0 + MasteryCategoryList.mastery($1, category: category) }.formatted()))
+            Text(tf("masteryPoints", progress.points.formatted()))
               .font(.subheadline.weight(.semibold)).foregroundStyle(WFStyle.accent)
           }
-          ProgressView(value: Double(completed.count), total: Double(items.count)).tint(WFStyle.accent)
+          ProgressView(value: Double(progress.completed), total: Double(progress.total)).tint(WFStyle.accent)
         }
       }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
@@ -158,14 +137,11 @@ private struct MasteryCategoryCard: View {
 
   private func load() async {
     let cacheKey = "mastery.\(category).checklist.v2"
-    if let data = UserDefaults.standard.data(forKey: cacheKey), let cached = try? JSONDecoder().decode([MasteryWarframe].self, from: data) {
-      items = cached
-    }
+    if let data = UserDefaults.standard.data(forKey: cacheKey), let cached = try? parse(data) { items = cached }
     do {
-      let url = URL(string: "https://wfhub.cagatayldzz.com/api/mastery/\(category).json")!
-      guard let raw = try await API.fetch(url) as? [[String: Any]] else { throw URLError(.cannotParseResponse) }
-      let data = try JSONSerialization.data(withJSONObject: raw)
-      let result = try JSONDecoder().decode([MasteryWarframe].self, from: data)
+      guard let address = masteryUrl(category: category), let url = URL(string: address) else { throw URLError(.badURL) }
+      let data = try await API.fetchData(url)
+      let result = try parse(data)
       guard !result.isEmpty else { throw URLError(.cannotParseResponse) }
       guard !Task.isCancelled else { return }
       items = result
@@ -174,29 +150,24 @@ private struct MasteryCategoryCard: View {
     } catch { if !Task.isCancelled { failed = items.isEmpty } }
   }
 
+  private func parse(_ data: Data) throws -> [MasteryEntry] {
+    try parseMastery(category: category, body: String(decoding: data, as: UTF8.self))
+  }
+
 }
 
 private struct MasteryCategoryList: View {
   let category: String
   @ObservedObject var store: MasteryStore
-  @Binding var items: [MasteryWarframe]
+  @Binding var items: [MasteryEntry]
   @State private var search = ""
   @State private var filter = 0
   static func title(for category: String) -> String {
-    let names: [String: String] = [
-      "warframes": "Warframes", "primary": "Primary", "secondary": "Secondary", "melee": "Melee", "kitgun": "Kitgun", "zaw": "Zaw", "amp": "Amp",
-      "sentinel": "Sentinel", "moa": "MOA", "hound": "Hound", "beast": "Beast", "robotic": "Robotic", "archwing": "Archwing", "archgun": "Archgun",
-      "archmelee": "Archmelee", "necramech": "Necramech", "railjack": "Railjack", "k-drive": "K-Drive", "railjack-intrinsic": "Railjack Intrinsic",
-      "drifter-intrinsic": "Drifter Intrinsic", "starchart": "Starchart", "steel-path": "The Steel Path", "founders": "Founders Pack",
-      "china-founders": "China Founders Pack"
-    ]
-    return td(names[category] ?? category)
+    td(masteryCategories().first { $0.key == category }?.title ?? category)
   }
-  static func markID(_ item: MasteryWarframe, category: String) -> String { category == "warframes" ? item.id : "\(category):\(item.id)" }
-  static func mastery(_ item: MasteryWarframe, category: String) -> Int { item.mastery }
-  private var visible: [MasteryWarframe] {
+  private var visible: [MasteryEntry] {
     items.filter { item in
-      let done = store.marks[Self.markID(item, category: category)]?.completed == true
+      let done = store.marks[item.id]?.completed == true
       return (search.isEmpty || item.name.localizedCaseInsensitiveContains(search)) && (filter == 0 || (filter == 1 ? !done : done))
     }
   }
@@ -230,7 +201,7 @@ private struct MasteryCategoryList: View {
                   Section {
                     itemRows(matching)
                   } header: {
-                    let completed = allItems.filter { store.marks[Self.markID($0, category: category)]?.completed == true }.count
+                    let completed = masteryProgress(entries: allItems, marked: store.completed).completed
                     HStack {
                       Text(td(group)).font(.headline)
                       Spacer()
@@ -250,11 +221,11 @@ private struct MasteryCategoryList: View {
       .searchable(text: $search)
   }
 
-  private func itemRows(_ rows: [MasteryWarframe]) -> some View {
+  private func itemRows(_ rows: [MasteryEntry]) -> some View {
     ForEach(rows) { item in
-      let done = store.marks[Self.markID(item, category: category)]?.completed == true
+      let done = store.marks[item.id]?.completed == true
       Button {
-        store.toggle(Self.markID(item, category: category))
+        store.toggle(item.id)
       } label: {
         HStack(spacing: 12) {
           if let image = item.image, let url = URL(string: image) {

@@ -1,6 +1,10 @@
 //! Every address the clients call. Changing a path of the WFHub API breaks released apps, see `docs/data-and-integrations.md`.
 
-pub(crate) const SITE: &str = "https://wfhub.cagatayldzz.com";
+/// The WFHub site and API. A build with `WFHUB_SITE` set (an origin, no trailing slash) talks to another deployment.
+pub(crate) const SITE: &str = match option_env!("WFHUB_SITE") {
+  Some(site) => site,
+  None => "https://wfhub.cagatayldzz.com",
+};
 pub(crate) const WORLD_STATE: &str = "https://api.warframestat.us";
 const MARKET: &str = "https://api.warframe.market/v2";
 
@@ -31,12 +35,29 @@ pub fn activity_url(platform: String, endpoint: String) -> String {
 
 #[uniffi::export]
 pub fn category_url(category: String) -> String {
-  format!("{SITE}/api/{category}.json")
+  format!("{SITE}/api/{}.json", segment(&category))
 }
 
 #[uniffi::export]
 pub fn item_url(category: String, slug: String) -> String {
-  format!("{SITE}/api/{category}/{slug}.json")
+  format!("{SITE}/api/{}/{}.json", segment(&category), segment(&slug))
+}
+
+/// A value put into an address as one path segment: it can not add segments, climb up or start a query.
+fn segment(value: &str) -> String {
+  match value {
+    "." | ".." => value.replace('.', "%2E"),
+    _ => percent_encode_path(value).replace('/', "%2F"),
+  }
+}
+
+pub(crate) fn mastery_url_on(site: &str, name: &str) -> String {
+  format!("{site}/api/mastery/{}.json", segment(name))
+}
+
+#[uniffi::export]
+pub fn privacy_policy_url() -> String {
+  format!("{SITE}/legal/privacy-policy")
 }
 
 #[uniffi::export]
@@ -67,7 +88,7 @@ pub fn home_requests(platform: String) -> Vec<HomeRequest> {
 /// Artwork of a WFHub section, activity or codex category on the site.
 #[uniffi::export]
 pub fn public_url(path: String) -> String {
-  format!("{SITE}/public/{path}")
+  format!("{SITE}/public/{}", percent_encode_path(&path))
 }
 
 /// Icon of an activity in the Activities list.
@@ -151,6 +172,15 @@ mod tests {
     assert_eq!(activity_url("../x".into(), "alerts".into()), "https://api.warframestat.us/pc/alerts/");
     assert_eq!(item_url("mods".into(), "serration".into()), "https://wfhub.cagatayldzz.com/api/mods/serration.json");
     assert_eq!(home_requests("pc".into()).len(), 6);
+  }
+
+  #[test]
+  fn builds_addresses_for_any_deployment_and_escapes_what_goes_into_them() {
+    assert_eq!(mastery_url_on("https://wfhub.cagatayldzz.com", "k-drive"), "https://wfhub.cagatayldzz.com/api/mastery/k-drive.json");
+    assert_eq!(mastery_url_on("https://staging.example", "primary"), "https://staging.example/api/mastery/primary.json");
+    assert_eq!(item_url("mods".into(), "a/b?c".into()), format!("{SITE}/api/mods/a%2Fb%3Fc.json"));
+    assert_eq!(category_url("..".into()), format!("{SITE}/api/%2E%2E.json"));
+    assert_eq!(public_url("nightwave/a b?.png".into()), format!("{SITE}/public/nightwave/a%20b%3F.png"));
   }
 
   #[test]

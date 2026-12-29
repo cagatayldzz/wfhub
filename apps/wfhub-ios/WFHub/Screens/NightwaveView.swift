@@ -3,7 +3,6 @@ import SwiftUI
 // Nightwave screen: hero card with the season countdown, then one row per active challenge.
 struct NightwaveView: View {
   let value: [String: Any]
-  private let cdn = "https://wfhub.cagatayldzz.com/public/"
   private var gold: Color { WFStyle.accent }
 
   var body: some View {
@@ -28,7 +27,7 @@ struct NightwaveView: View {
     .padding(.horizontal, 20).padding(.vertical, 24)
     .background {
       ZStack {
-        ThumbnailImage(url: URL(string: cdn + "sections/nightwave.jpg"), contentMode: .fill, maxPixelSize: 1200)
+        ThumbnailImage(url: URL(string: publicUrl(path: "sections/nightwave.jpg")), contentMode: .fill, maxPixelSize: 1200)
         Color.black.opacity(0.5)
       }
     }
@@ -57,7 +56,7 @@ private struct NightwaveChallengeRow: View {
       ZStack(alignment: .bottom) {
         LinearGradient(
           colors: [Color(red: 0.08, green: 0.08, blue: 0.08), Color(red: 0.15, green: 0.18, blue: 0.2), .black], startPoint: .bottom, endPoint: .top)
-        ThumbnailImage(url: URL(string: "https://wfhub.cagatayldzz.com/public/nightwave/\(slug).png"), maxPixelSize: 192, showsPlaceholder: false)
+        ThumbnailImage(url: URL(string: publicUrl(path: "nightwave/\(slug).png")), maxPixelSize: 192, showsPlaceholder: false)
           .frame(width: 56, height: 56)
           .frame(maxHeight: .infinity)
         if let points = challenge["reputation"] as? Int {

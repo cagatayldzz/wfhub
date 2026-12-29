@@ -1,7 +1,7 @@
 //! Shared logic of the WFHub clients (iOS and Android).
 //!
 //! The rule of this crate: the clients fetch (HTTP is theirs), render and store preferences; everything in between is here: where to
-//! fetch (`urls`), how to read the answer (`home`, `activity`, `codex`, `market`), text (`text`, `i18n`, `time`), what a failed
+//! fetch (`urls`), how to read the answer (`home`, `activity`, `codex`, `market`, `mastery`), text (`text`, `i18n`, `time`), what a failed
 //! request is called (`failure`) and feedback validation.
 //! Nothing in here does I/O, so every function is deterministic and unit tested.
 
@@ -13,6 +13,7 @@ mod feedback;
 mod home;
 mod i18n;
 mod market;
+mod mastery;
 mod objectives;
 mod provider;
 mod rating;
@@ -29,6 +30,7 @@ pub use feedback::*;
 pub use home::*;
 pub use i18n::*;
 pub use market::*;
+pub use mastery::*;
 pub use objectives::*;
 pub use provider::*;
 pub use rating::*;
