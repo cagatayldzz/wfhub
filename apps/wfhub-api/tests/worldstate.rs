@@ -213,7 +213,7 @@ fn status_comparison_ignores_how_the_two_write_the_same_thing() {
   assert_eq!(differences(&mine, &theirs, now), ["invasions: 0 only in WFHub, 1 only in Warframe Status"]);
 }
 
-const CYCLES: [&str; 5] = ["cetusCycle", "cambionCycle", "vallisCycle", "earthCycle", "duviriCycle"];
+const CYCLES: [&str; 6] = ["cetusCycle", "cambionCycle", "vallisCycle", "earthCycle", "duviriCycle", "zarimanCycle"];
 
 #[test]
 fn cycle_answers_are_valid_until_their_next_transition() {
@@ -263,6 +263,28 @@ fn a_cycle_flips_exactly_at_its_horizon() {
       assert_ne!(after["state"], answer["state"], "{name} at {at}");
     }
   }
+}
+
+#[test]
+fn the_zariman_cycle_ends_with_the_bounties() {
+  let raw = raw("pc");
+  let names = names_for(&raw);
+  let now = now(&raw);
+  let at = |now: i64| parse_section(&raw, "zarimanCycle", now, &names).unwrap();
+  let bounties = raw["SyndicateMissions"].as_array().unwrap().iter().find(|mission| mission["Tag"] == "CetusSyndicate").unwrap();
+  let end = ms(&bounties["Expiry"]).unwrap();
+  // Where the bounties end (to the minute), however late it is asked.
+  let first = at(now);
+  assert!((ms_of(&first["expiry"]) - end).abs() <= 60_000, "{first}");
+  assert_eq!(at(now + 3_600_000), first);
+  // From a state whose bounties are over, the next faction runs for another 150 minutes.
+  let next = at(end + 60_000);
+  assert_ne!(next["state"], first["state"]);
+  assert_eq!(ms_of(&next["expiry"]) - ms_of(&first["expiry"]), 9_000_000);
+}
+
+fn ms_of(time: &Value) -> i64 {
+  wfhub_api::status::parse_iso(time.as_str().unwrap()).unwrap() * 1000
 }
 
 #[test]

@@ -88,18 +88,26 @@ pub(super) fn vallis(now: i64) -> Value {
   Value::Object(map)
 }
 
-pub(super) fn zariman(raw: &Value, now: i64) -> Value {
+/// The faction changes when the bounties end, every 150 minutes; which one it is follows from that moment. `(is Corpus, when it
+/// changes)`: a state whose bounties are over already is carried on to the end that is still ahead.
+fn zariman_phase(raw: &Value, now: i64) -> Option<(bool, i64)> {
   const CORPUS: i64 = 1_655_182_800_000;
   const FULL: i64 = 18_000_000;
-  const HALF: i64 = 9_000_000;
-  let Some(end) = bounty_end(raw, "CetusSyndicate").map(|end| end - 5000) else { return Value::Null };
-  let elapsed = (end - CORPUS).rem_euclid(FULL);
-  let left = FULL - elapsed;
-  let corpus = left > HALF;
-  // The state ends where the bounties' cycle does, but never earlier than now.
-  let remaining = if corpus { left - HALF } else { left };
-  let expiry = ((now + remaining.max(0)) as f64 / 60_000.0).round() as i64 * 60_000;
-  let mut map = timed(format!("zarimanCycle{expiry}"), Some(expiry - HALF), Some(expiry));
+  const HALF: i64 = ZARIMAN_STATE;
+  // Five seconds early, so an end that is on a boundary counts for the faction before it.
+  let mut end = bounty_end(raw, "CetusSyndicate")? - 5000;
+  if end <= now {
+    end += ((now - end) / HALF + 1) * HALF;
+  }
+  Some((FULL - (end - CORPUS).rem_euclid(FULL) > HALF, end))
+}
+
+const ZARIMAN_STATE: i64 = 9_000_000;
+
+pub(super) fn zariman(raw: &Value, now: i64) -> Value {
+  let Some((corpus, end)) = zariman_phase(raw, now) else { return Value::Null };
+  let expiry = (end as f64 / 60_000.0).round() as i64 * 60_000;
+  let mut map = timed(format!("zarimanCycle{expiry}"), Some(expiry - ZARIMAN_STATE), Some(expiry));
   map.insert("isCorpus".into(), json!(corpus));
   map.insert("state".into(), json!(if corpus { "corpus" } else { "grineer" }));
   Value::Object(map)
@@ -148,6 +156,7 @@ pub(super) fn next_flip(raw: &Value, section: &str, now: i64) -> Option<i64> {
     "vallisCycle" => Some(now + vallis_phase(now).1),
     "duviriCycle" => Some((now / 1000 + duviri_phase(now).1) * 1000),
     "cetusCycle" | "cambionCycle" => cetus_phase(raw, now).map(|(_, remaining)| now + remaining * 1000),
+    "zarimanCycle" => zariman_phase(raw, now).map(|(_, end)| end),
     _ => None,
   }
 }
