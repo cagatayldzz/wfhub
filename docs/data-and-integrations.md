@@ -17,7 +17,7 @@ The supported platform codes in the iOS app are `pc`, `xb1`, `swi`, and `ps4`. T
 
 ## Own endpoints
 
-All WFHub endpoints live on `https://wfhub.cagatayldzz.com/`: `/api/{category}.json`, `/api/{category}/{slug}.json`, `/api/mastery/{category}.json`, `/api/events.json`, `POST /api/feedback`, the API docs at `/api/`, and the legal pages `/legal/contact`, `/legal/privacy-policy`, `/legal/privacy-choices` and `/legal/terms-of-service`. Changing a path or a JSON shape affects released app versions, so keep them compatible.
+All WFHub endpoints live on `https://wfhub.cagatayldzz.com/`: `/api/{category}.json`, `/api/{category}/{slug}.json`, `/api/search.json`, `/api/mastery/{category}.json`, `/api/events.json`, `POST /api/feedback`, the API docs at `/api/`, and the legal pages `/legal/contact`, `/legal/privacy-policy`, `/legal/privacy-choices` and `/legal/terms-of-service`. Changing a path or a JSON shape affects released app versions, so keep them compatible.
 
 ## Client behavior
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "dataset": "catalogue",
-  "generatedAt": "2026-12-26T20:08:12.011Z",
+  "generatedAt": "2026-12-29T20:30:43.839Z",
   "sourceRevision": {
     "warframe-items": null
   },
@@ -31,7 +31,7 @@
     "skins": 6248,
     "warframes": 123
   },
-  "contentChecksum": "72f8a38327b21ef9220e927ee36c0b6eb8d69f5e7b988f99da8adfa5b73967f0",
+  "contentChecksum": "5192f6827c9bfa3dee280746ac89f5dd2bc04dd4667f96bd007ddb14f03bbbe6",
   "files": [
     {
       "path": "arcanes.json",
@@ -1777,6 +1777,11 @@
       "path": "resources/z.json",
       "bytes": 1565,
       "sha256": "d763148474c93947c0c9d19e5f551029988f0d767c465c21ed979b46bdd67e90"
+    },
+    {
+      "path": "search.json",
+      "bytes": 1075746,
+      "sha256": "45a77983a6121033319c4867a50303491b67526ddc8a63c01de822ec0dc0aa91"
     },
     {
       "path": "secondary.json",

@@ -88,6 +88,8 @@ fn counts(dataset: &str, files: &BTreeMap<String, Vec<u8>>) -> Result<BTreeMap<S
     let (key, count) = match (dataset, path.split_once('/')) {
       // The buckets hold the same items as the list.
       ("catalogue", Some(_)) => continue,
+      // The search index repeats the lists.
+      ("catalogue", None) if path == crate::catalogue::SEARCH_INDEX => continue,
       ("catalogue", None) => (path.trim_end_matches(".json"), value.as_array().map(Vec::len)),
       ("worldstate", None) if path == "tables.json" => ("tables", value.as_object().map(|map| map.len())),
       ("worldstate", Some(("names", _))) => ("names", value.as_object().map(|map| map.len())),

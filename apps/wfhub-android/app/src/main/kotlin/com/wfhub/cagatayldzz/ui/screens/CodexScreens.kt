@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,6 +57,7 @@ import uniffi.wfhub_core.parseItem
 fun CodexScreen(nav: NavController) {
   Column(Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
     ScreenTitle(t("codex"))
+    CodexMenuCard(Icons.Outlined.Search, t("search"), t("codexCatalogue")) { nav.navigate("search") }
     CodexMenuCard(Icons.Outlined.Checklist, t("masteryRankChecklist"), t("warframes")) { nav.navigate("mastery") }
     CodexMenuCard(Icons.Outlined.Book, t("codexCatalogue"), t("browseCategories")) { nav.navigate("catalogue") }
   }

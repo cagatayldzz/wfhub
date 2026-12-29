@@ -16,6 +16,7 @@ Swift / Kotlin UI  ──►  HTTP (URLSession / HttpURLConnection)  ──►  
 | `home` | reads the Home requests into one `HomeState` (events, alerts, news, banners, Nightwave, Baro) |
 | `activity` | reads any world state endpoint into an `ActivityPage` (cards, sections, fissure tiers, search) |
 | `codex` | reads a category list and an item detail |
+| `search` | the Codex search across all categories: folds names, ranks matches |
 | `market` | `MarketBook` joins recent orders with the item catalogue and keeps the catalogue for an hour |
 | `mastery` | the Mastery Rank checklist: categories, addresses, items, the ids marks are stored under, totals |
 | `crosslink` | links between market items and Codex entries, from the committed mapping (`data/market-codex.json`) |

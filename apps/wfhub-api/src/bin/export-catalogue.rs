@@ -5,7 +5,7 @@
 use serde_json::Value;
 use std::path::Path;
 use std::{env, fs, process};
-use wfhub_api::catalogue::{make, published_items, published_slugs, source_name};
+use wfhub_api::catalogue::{SEARCH_INDEX, make, published_items, published_slugs, search_index, source_name};
 use wfhub_api::manifest;
 use wfhub_api::routes::CATALOGUE_CATEGORIES;
 
@@ -47,6 +47,7 @@ fn run(sources: &Path, output: &Path, report: &Path) -> Result<(), String> {
       }
     }
   }
+  fs::write(output.join(SEARCH_INDEX), search_index(output)?).map_err(|error| error.to_string())?;
   fs::write(report, details).map_err(|error| format!("{}: {error}", report.display()))?;
   let written = manifest::write(output, "catalogue", &[Some(revision)])?;
   println!("content checksum {}", written.content_checksum);

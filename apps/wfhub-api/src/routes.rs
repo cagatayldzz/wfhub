@@ -12,6 +12,7 @@
 //! | `GET /api/mastery/{category}.json` | a mastery checklist snapshot | `data/mastery/{category}.json` |
 //! | `GET /api/{category}.json` | the items of a Codex category | `data/catalogue/{category}.json` |
 //! | `GET /api/{category}/{slug}.json` | one item | `data/catalogue/{category}/{first character}.json` |
+//! | `GET /api/search.json` | the global search index of the Codex | `data/catalogue/search.json` |
 //! | `GET /api/recipes.json` | provenance, counts and flagged problems of the recipes | `data/recipes/index.json` |
 //! | `GET /api/recipes/{category}.json` | the craftable items of a category | `data/recipes/{category}.json` |
 //! | `GET /api/recipes/{category}/{slug}.json` | one recipe | `data/recipes/{category}/{first character}.json` |
@@ -166,6 +167,7 @@ pub fn route(method: &str, path: &str) -> Result<Route, Reply> {
     "/api/health" => return Ok(Route::Health),
     "/api/status" => return Ok(Route::Status),
     "/api/events.json" => return file("/data/events.json", JSON, SHORT),
+    "/api/search.json" => return file("/data/catalogue/search.json", JSON, SHORT),
     "/api/recipes.json" => return file("/data/recipes/index.json", JSON, SHORT),
     _ => {}
   }

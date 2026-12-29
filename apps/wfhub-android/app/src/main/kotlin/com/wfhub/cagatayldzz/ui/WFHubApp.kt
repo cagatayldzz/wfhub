@@ -45,6 +45,7 @@ import com.wfhub.cagatayldzz.ui.screens.FeedbackScreen
 import com.wfhub.cagatayldzz.ui.screens.HomeScreen
 import com.wfhub.cagatayldzz.ui.screens.ItemScreen
 import com.wfhub.cagatayldzz.ui.screens.MarketScreen
+import com.wfhub.cagatayldzz.ui.screens.SearchScreen
 import com.wfhub.cagatayldzz.ui.screens.SettingsScreen
 import com.wfhub.cagatayldzz.ui.screens.MasteryScreen
 import com.wfhub.cagatayldzz.ui.screens.MasteryCategoryScreen
@@ -134,6 +135,7 @@ private fun AppNavHost(nav: NavHostController, padding: PaddingValues) {
     composable("codex") { CodexScreen(nav) }
     composable("settings") { SettingsScreen(nav) }
     composable("catalogue") { CatalogueScreen(nav) }
+    composable("search") { SearchScreen(nav) }
     composable("cycles") { CyclesScreen(nav) }
     composable("feedback") { FeedbackScreen(nav) }
     composable("themes") { ThemeScreen(nav) }

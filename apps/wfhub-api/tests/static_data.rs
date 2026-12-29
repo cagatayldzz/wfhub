@@ -64,6 +64,13 @@ fn the_catalogue_lists_match_their_buckets() {
 }
 
 #[test]
+fn the_search_index_holds_every_listed_item() {
+  let published = fs::read_to_string(api().join("data/catalogue/search.json")).unwrap();
+  let made = wfhub_api::catalogue::search_index(&api().join("data/catalogue")).unwrap();
+  assert_eq!(published, made, "the search index is out of date: run `bun run catalogue:export`");
+}
+
+#[test]
 fn the_recipes_have_provenance_and_resolved_components() {
   let index = json(api().join("data/recipes/index.json"));
   for field in ["source", "repository", "commit", "license", "fetchedAt"] {

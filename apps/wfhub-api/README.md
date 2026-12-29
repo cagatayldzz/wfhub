@@ -104,6 +104,7 @@ All under `/api`. Every answer carries `Access-Control-Allow-Origin: *`; anythin
 | `GET /api/recipes/{category}.json` | the craftable items of a category |
 | `GET /api/recipes/{category}/{slug}.json` | one recipe, e.g. `/api/recipes/secondary/akbolto.json` |
 | `GET /api/manifest/{dataset}.json` | the [version](#dataset-versions) of `catalogue` or `worldstate` |
+| `GET /api/search.json` | the global search index: every item as `[slug, name, image]` by category, made with the catalogue |
 | `GET /api/events.json` | the banners (`data/events.json`) |
 | `GET /api/mastery/{category}.json` | a mastery checklist; `/api/mastery/updated.json` says when each was made |
 | `GET /api/worldstate/{platform}.json` | every section of the live game state. Platforms: `pc`, `xb1`, `ps4`, `swi` (`ps5` and `mob` are aliases) |

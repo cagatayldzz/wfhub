@@ -5,6 +5,11 @@ struct CodexCategoriesView: View {
     ScrollView {
       VStack(spacing: 10) {
         NavigationLink {
+          CodexSearchView()
+        } label: {
+          CodexMenuCard(title: t("search"), subtitle: t("codexCatalogue"), icon: "magnifyingglass")
+        }.buttonStyle(.plain)
+        NavigationLink {
           MasteryChecklistView()
         } label: {
           CodexMenuCard(title: t("masteryRankChecklist"), subtitle: t("warframes"), icon: "checklist")

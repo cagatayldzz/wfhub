@@ -426,6 +426,38 @@
         }
       }
     },
+    "/api/search.json": {
+      "get": {
+        "tags": [
+          "Codex"
+        ],
+        "summary": "Global search index",
+        "operationId": "getSearchIndex",
+        "description": "Every Codex item as `[slug, name, image]`, grouped by category. `image` is an address, or a file name below https://raw.githubusercontent.com/WFCD/warframe-items/master/data/img/.",
+        "responses": {
+          "200": {
+            "description": "Items per category",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "nullable": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/events.json": {
       "get": {
         "tags": [

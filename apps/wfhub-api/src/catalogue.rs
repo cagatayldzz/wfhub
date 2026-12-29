@@ -11,7 +11,7 @@
 //! a `uniqueName` stays with it, so links keep working after a rename. A new item gets the slug of its name, or, when that
 //! is taken, the slug followed by a hash of its `uniqueName`.
 
-use crate::routes::bucket_name;
+use crate::routes::{CATALOGUE_CATEGORIES, bucket_name};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashSet};
@@ -333,4 +333,25 @@ pub fn make(category: &str, items: &[Value], published: &Published) -> Catalogue
     catalogue.buckets.entry(bucket).or_default().insert(item_slug, Value::Object(detail));
   }
   catalogue
+}
+
+/// The file of the global search index, beside the category lists.
+pub const SEARCH_INDEX: &str = "search.json";
+
+/// The global search index of the published catalogue in `folder`: `{"<category>": [["<slug>", "<name>", "<image>"], ...]}`,
+/// only what a search result shows, made from the category lists. `<image>` is a file below [`IMAGE_BASE`], or an address.
+pub fn search_index(folder: &Path) -> Result<String, String> {
+  let mut index = serde_json::Map::new();
+  for category in CATALOGUE_CATEGORIES {
+    let file = folder.join(format!("{category}.json"));
+    let text = fs::read_to_string(&file).map_err(|error| format!("{}: {error}", file.display()))?;
+    let list: Vec<Value> = serde_json::from_str(&text).map_err(|error| format!("{}: {error}", file.display()))?;
+    let rows: Vec<Value> = list
+      .iter()
+      // Images of the WFCD repository are stored as their file name (already encoded): the address is the same for all.
+      .map(|item| json!([item["slug"], item["name"], item["imageName"].as_str().map(|image| image.strip_prefix(IMAGE_BASE).unwrap_or(image))]))
+      .collect();
+    index.insert(category.into(), Value::Array(rows));
+  }
+  Ok(Value::Object(index).to_string())
 }
