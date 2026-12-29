@@ -25,7 +25,7 @@ case "$action" in
     ;;
   export-catalogue)
     cargo run --release --manifest-path "$api/Cargo.toml" --bin export-catalogue -- \
-      "$api/.sources/catalogue" "$api/data/catalogue" "$@"
+      "$api/.sources/catalogue" "$api/data/catalogue" "$api/catalogue-report.md" "$@"
     ;;
   export-market-map)
     cargo run --release --manifest-path "$api/Cargo.toml" --bin export-market-map -- \
@@ -34,7 +34,7 @@ case "$action" in
     ;;
   export-recipes)
     cargo run --release --manifest-path "$api/Cargo.toml" --bin export-recipes -- \
-      "$api/.sources/catalogue" "$api/.sources/recipes" "$api/data/recipes" "$@"
+      "$api/.sources/catalogue" "$api/.sources/recipes" "$api/data/catalogue" "$api/data/recipes" "$@"
     ;;
   export-worldstate)
     cargo run --release --manifest-path "$api/Cargo.toml" --bin export-worldstate -- \

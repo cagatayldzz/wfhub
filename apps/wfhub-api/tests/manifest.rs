@@ -45,7 +45,7 @@ fn export(name: &str, item: &str) -> [String; 2] {
   fs::write(worldstate.join("REVISION"), format!("{REVISION}\n")).unwrap();
 
   let (catalogue, tables) = (root.join("catalogue"), root.join("worldstate"));
-  run(env!("CARGO_BIN_EXE_export-catalogue"), &[&items, &catalogue]);
+  run(env!("CARGO_BIN_EXE_export-catalogue"), &[&items, &catalogue, &root.join("report.md")]);
   run(env!("CARGO_BIN_EXE_export-worldstate"), &[&worldstate, &items, &tables]);
   [verify(&catalogue, "catalogue").unwrap().content_checksum, verify(&tables, "worldstate").unwrap().content_checksum]
 }

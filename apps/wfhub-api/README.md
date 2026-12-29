@@ -201,7 +201,13 @@ ones of the WFCD parser; Nightwave reputation is 1000 (daily), 4500 (weekly) and
 
 `bun run catalogue:fetch` downloads the category files of [WFCD / warframe-items](https://github.com/WFCD/warframe-items) and `bun run catalogue:export` turns each into
 a list (`name`, `imageName`, `slug`) plus bucket files with the items, named by the first character of the slug, so the Worker never reads more than a small file.
-Duplicate names are dropped. Commit the result and deploy; the catalogue changes only when you run it again.
+An item keeps the fields of its category (`src/catalogue.rs`: weapons, Warframes, mods, relics and resources have their own).
+A field it does not have is left out, never `null`, and one of an unexpected kind is left out and listed in the report.
+
+An item is identified by its `uniqueName`. It keeps the slug it was published with, also after a rename, so the export
+reads the files it is about to replace; do not delete them first. Items of the same name are all kept: the others get a hash
+of their `uniqueName` in the slug. `catalogue-report.md` lists them and what was left out, with the reason. Run
+`recipes:export` and `market:export` after it. Commit the result and deploy; the catalogue changes only when you run it again.
 
 ## Crafting recipes
 

@@ -1,10 +1,12 @@
-//! Writes the recipe dataset: `export-recipes <catalogue sources> <recipe sources> <output>` reads `<Category>.json` and
+//! Writes the recipe dataset: `export-recipes <catalogue sources> <recipe sources> <catalogue> <output>` reads `<Category>.json` and
 //! `Components.json` and `source.json` (the provenance), all downloaded by `scripts/api/fetch-catalogue.sh`.
+//! `<catalogue>` is the published one, exported first: the recipes take its slugs.
 
 use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::{env, fs, process};
-use wfhub_api::catalogue::source_name;
+use wfhub_api::catalogue::{published_items, published_slugs, source_name};
 use wfhub_api::recipes::make;
 use wfhub_api::routes::CATALOGUE_CATEGORIES;
 
@@ -17,15 +19,17 @@ fn write(path: &Path, value: &Value) -> Result<(), String> {
   fs::write(path, value.to_string()).map_err(|error| format!("{}: {error}", path.display()))
 }
 
-fn run(catalogue: &Path, sources: &Path, output: &Path) -> Result<(), String> {
+fn run(catalogue: &Path, sources: &Path, published: &Path, output: &Path) -> Result<(), String> {
   let mut categories = Vec::new();
+  let mut slugs = BTreeMap::new();
   for category in CATALOGUE_CATEGORIES {
     let items: Vec<Value> = read(&catalogue.join(format!("{}.json", source_name(category))))?;
     categories.push((category, items));
+    slugs.insert(category.to_string(), published_slugs(&published_items(&published.join(category))?));
   }
   let components: Vec<Value> = read(&sources.join("Components.json"))?;
   let provenance: Value = read(&sources.join("source.json"))?;
-  let dataset = make(&categories, &components);
+  let dataset = make(&categories, &components, &slugs);
 
   let _ = fs::remove_dir_all(output);
   fs::create_dir_all(output).map_err(|error| error.to_string())?;
@@ -46,11 +50,11 @@ fn run(catalogue: &Path, sources: &Path, output: &Path) -> Result<(), String> {
 
 fn main() {
   let args: Vec<String> = env::args().skip(1).collect();
-  let [catalogue, sources, output] = args.as_slice() else {
-    eprintln!("usage: export-recipes <catalogue sources> <recipe sources> <output>");
+  let [catalogue, sources, published, output] = args.as_slice() else {
+    eprintln!("usage: export-recipes <catalogue sources> <recipe sources> <catalogue> <output>");
     process::exit(2);
   };
-  if let Err(message) = run(Path::new(catalogue), Path::new(sources), Path::new(output)) {
+  if let Err(message) = run(Path::new(catalogue), Path::new(sources), Path::new(published), Path::new(output)) {
     eprintln!("error: {message}");
     process::exit(1);
   }

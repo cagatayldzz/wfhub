@@ -1,6 +1,8 @@
 //! The recipe maker, on small samples of the WFCD files.
 
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use wfhub_api::catalogue::Published;
 use wfhub_api::recipes::{Dataset, make};
 
 fn part(id: &str, count: u64) -> Value {
@@ -22,7 +24,7 @@ fn components_and_quantities_are_resolved() {
   let secondary = vec![akbolto, item("/bolto", "Bolto", &[part("/cell", 3)])];
   let components = [json!({ "uniqueName": "/blueprint", "name": "Blueprint" })];
   let resources = vec![json!({ "uniqueName": "/cell", "name": "Orokin Cell" })];
-  let dataset = make(&[("resources", resources), ("secondary", secondary)], &components);
+  let dataset = make(&[("resources", resources), ("secondary", secondary)], &components, &BTreeMap::new());
 
   let akbolto = recipe(&dataset, "secondary", "akbolto");
   assert_eq!(akbolto["masteryReq"], 8);
@@ -40,7 +42,7 @@ fn components_and_quantities_are_resolved() {
 #[test]
 fn missing_references_and_bad_quantities_are_flagged() {
   let items = vec![item("/a", "A", &[part("/nowhere", 1), part("/a-part", 0)])];
-  let dataset = make(&[("gear", items)], &[json!({ "uniqueName": "/a-part", "name": "Part" })]);
+  let dataset = make(&[("gear", items)], &[json!({ "uniqueName": "/a-part", "name": "Part" })], &BTreeMap::new());
   assert_eq!(recipe(&dataset, "gear", "a")["flags"], json!(["invalid-quantity", "missing-reference"]));
   assert_eq!(recipe(&dataset, "gear", "a")["components"][0]["name"], Value::Null);
   assert_eq!(
@@ -60,20 +62,22 @@ fn cycles_are_flagged_once() {
     item("/self", "Self", &[part("/self", 1)]),
     item("/above", "Above", &[part("/a", 1)]),
   ];
-  let dataset = make(&[("gear", items)], &[]);
+  let dataset = make(&[("gear", items)], &[], &BTreeMap::new());
   assert_eq!(dataset.issues, [json!({ "type": "cycle", "ids": ["/a", "/b"] }), json!({ "type": "cycle", "ids": ["/self"] })]);
   assert_eq!(recipe(&dataset, "gear", "a")["flags"], json!(["cycle"]));
   assert_eq!(recipe(&dataset, "gear", "above")["flags"], json!([]));
 }
 
 #[test]
-fn a_second_recipe_of_the_same_slug_is_left_out_and_flagged() {
-  let items = vec![
-    json!({ "uniqueName": "/store", "name": "Forma" }),
-    item("/forma", "Forma", &[part("/store", 1)]),
-    item("/other", "Forma", &[part("/store", 1)]),
-  ];
-  let dataset = make(&[("misc", items)], &[]);
-  assert_eq!(recipe(&dataset, "misc", "forma")["id"], "/forma");
-  assert_eq!(dataset.issues, [json!({ "type": "duplicate-slug", "category": "misc", "id": "/other" })]);
+fn recipes_of_the_same_name_have_the_slugs_of_the_codex() {
+  let items = vec![item("/forma", "Forma", &[part("/x", 1)]), item("/other", "Forma", &[part("/x", 1)])];
+  let components = [json!({ "uniqueName": "/x", "name": "X" })];
+  // The published catalogue gave the plain slug to the second one.
+  let published = BTreeMap::from([("misc".to_string(), Published::from([("/other".to_string(), "forma".to_string())]))]);
+  let dataset = make(&[("misc", items)], &components, &published);
+  assert_eq!(recipe(&dataset, "misc", "forma")["id"], "/other");
+  let slugs: Vec<&str> = dataset.categories["misc"].list.iter().filter_map(|entry| entry["slug"].as_str()).collect();
+  assert_eq!(slugs.len(), 2);
+  assert!(slugs[0].starts_with("forma-"), "{slugs:?}");
+  assert!(dataset.issues.is_empty(), "{:?}", dataset.issues);
 }

@@ -6,7 +6,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::{env, fs, process};
-use wfhub_api::catalogue::source_name;
+use wfhub_api::catalogue::{published_items, source_name};
 use wfhub_api::market_map::{Codex, make};
 use wfhub_api::routes::CATALOGUE_CATEGORIES;
 
@@ -18,7 +18,7 @@ fn read<T: serde::de::DeserializeOwned>(file: &Path) -> Result<T, String> {
 fn run(sources: &Path, items: &Path, catalogue: &Path, overrides: &Path, mapping: &Path, report: &Path) -> Result<(), String> {
   let mut codex = Codex::default();
   for category in CATALOGUE_CATEGORIES {
-    let published: Vec<Value> = read(&catalogue.join(format!("{category}.json")))?;
+    let published = published_items(&catalogue.join(category))?;
     let items: Vec<Value> = read(&sources.join(format!("{}.json", source_name(category))))?;
     codex.add(category, &published, &items);
   }

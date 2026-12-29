@@ -8,7 +8,7 @@
 //!
 //! What has several candidates, or shares an entry with another market item, is not linked at all.
 
-use crate::catalogue::slug;
+use crate::catalogue::{assign_slugs, published_slugs, slug};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -26,13 +26,13 @@ pub struct Codex {
 }
 
 impl Codex {
-  /// Adds a category: the slugs of its published list and its WFCD items. Items of the same name share an entry.
+  /// Adds a category: its published items (`slug`, and `uniqueName` to keep it by) and its WFCD items.
   pub fn add(&mut self, category: &str, published: &[Value], sources: &[Value]) {
+    let slugs = assign_slugs(sources, &published_slugs(published));
     let published: BTreeSet<&str> = published.iter().filter_map(|entry| entry["slug"].as_str()).collect();
     self.entries.extend(published.iter().map(|slug| format!("{category}/{slug}")));
-    for item in sources {
-      let (Some(unique), Some(name)) = (item["uniqueName"].as_str(), item["name"].as_str()) else { continue };
-      let slug = slug(name);
+    for (item, slug) in sources.iter().zip(slugs) {
+      let (Some(unique), Ok(slug)) = (item["uniqueName"].as_str(), slug) else { continue };
       if published.contains(slug.as_str()) {
         self.by_unique_name.entry(unique.into()).or_default().insert(format!("{category}/{slug}"));
       }

@@ -10,7 +10,7 @@
 //! A component with a `recipe` ("category/slug") has to be crafted first: these are the prerequisite relationships. The source
 //! has no recipes for the parts in `Components.json` (a Warframe's Chassis, a weapon's barrel, ...), so they are leaves.
 
-use crate::catalogue::{image_url, slug};
+use crate::catalogue::{Published, assign_slugs, image_url};
 use crate::routes::bucket_name;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -71,8 +71,9 @@ fn reachable<'a>(start: &str, graph: &HashMap<&'a str, Vec<&'a str>>) -> HashSet
   seen
 }
 
-/// `categories` are (name, items) of the catalogue, `components` the items of `Components.json`.
-pub fn make(categories: &[(&str, Vec<Value>)], components: &[Value]) -> Dataset {
+/// `categories` are (name, items) of the catalogue, `components` the items of `Components.json`, `published` the slugs of the
+/// published catalogue by category, so that a recipe has the slug of its Codex entry.
+pub fn make(categories: &[(&str, Vec<Value>)], components: &[Value], published: &BTreeMap<String, Published>) -> Dataset {
   let mut issues = Vec::new();
 
   // Every id a component can refer to. The items come last, so they win over a component of the same id.
@@ -84,19 +85,18 @@ pub fn make(categories: &[(&str, Vec<Value>)], components: &[Value]) -> Dataset 
   }
 
   let mut recipes: Vec<Recipe> = Vec::new();
-  let mut slugs = HashSet::new();
+  let none = Published::new();
   for (category, items) in categories {
-    for item in items {
+    for (item, slug) in items.iter().zip(assign_slugs(items, published.get(*category).unwrap_or(&none))) {
       let Some(list) = item.get("components").and_then(Value::as_array).filter(|list| !list.is_empty()) else { continue };
-      let (Some(id), Some(name)) = (text(item, "uniqueName"), text(item, "name")) else {
+      let (Some(id), Some(_)) = (text(item, "uniqueName"), text(item, "name")) else {
         issues.push(json!({ "type": "unnamed-recipe", "category": category, "id": item.get("uniqueName") }));
         continue;
       };
-      let slug = slug(name);
-      if bucket_name(&slug).is_none() || !slugs.insert((*category, slug.clone())) {
-        issues.push(json!({ "type": "duplicate-slug", "category": category, "id": id }));
+      let Ok(slug) = slug else {
+        issues.push(json!({ "type": "no-slug", "category": category, "id": id }));
         continue;
-      }
+      };
       recipes.push(Recipe { category, slug, id, item, parts: parts(list) });
     }
   }
