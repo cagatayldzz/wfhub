@@ -1,4 +1,5 @@
 "abilities" = "アビリティ";
+"accuracy" = "命中精度";
 "activities" = "アクティビティ";
 "alerts" = "アラート";
 "all" = "すべて";
@@ -8,6 +9,7 @@
 "archimedeas" = "アルキメデア";
 "archonHunt" = "アルコン討伐";
 "armor" = "アーマー";
+"attackSpeed" = "攻撃速度";
 "beast" = "ビースト";
 "browseCategories" = "カテゴリを見る";
 "bugReport" = "不具合の報告";
@@ -27,6 +29,8 @@
 "completed" = "完了";
 "constructionProgress" = "建設の進行状況";
 "constructionProgressDescription" = "各勢力のプロジェクトの建設進捗を確認できます。";
+"criticalChance" = "クリティカル率";
+"criticalMultiplier" = "クリティカル倍率";
 "cycles" = "サイクル";
 "daily" = "デイリー";
 "damage" = "ダメージ";
@@ -49,6 +53,7 @@
 "feedbackTitlePlaceholder" = "フィードバックを簡単に説明";
 "feedbackTooManyRequests" = "送信が多すぎます。後でもう一度お試しください。";
 "filter" = "フィルター";
+"fireRate" = "発射速度";
 "fissures" = "亀裂";
 "fomorianProgress" = "フォモリアンの進捗";
 "foundersPack" = "ファウンダーズパック";
@@ -64,12 +69,14 @@
 "latestEvents" = "最新イベント";
 "latestNews" = "最新ニュース";
 "light" = "ライト";
+"magazineSize" = "装弾数";
 "market" = "マーケット";
 "masteryPoints" = "マスタリー %@";
 "masteryRankChecklist" = "マスタリーレベル";
 "masteryRequirement" = "必要マスタリー";
 "melee" = "近接";
 "message" = "メッセージ";
+"multishot" = "マルチショット";
 "news" = "ニュース";
 "night" = "夜";
 "nightwave" = "ナイトウェーブ";
@@ -91,6 +98,7 @@
 "railjackIntrinsic" = "レイルジャックの内在能力";
 "rankAndMastery" = "ランク %lld · マスタリー %@";
 "razorbackProgress" = "レイザーバックの進捗";
+"reloadTime" = "リロード時間";
 "remaining" = "未完了";
 "retry" = "再試行";
 "robotic" = "ロボット";
@@ -110,6 +118,7 @@
 "sprintSpeed" = "スプリント速度";
 "stamina" = "スタミナ";
 "starchart" = "スターチャート";
+"statusChance" = "状態異常確率";
 "steelPath" = "鋼の道";
 "stream" = "配信";
 "suggestion" = "提案";
@@ -119,6 +128,7 @@
 "theSteelPath" = "スチールパス";
 "title" = "タイトル";
 "total" = "合計";
+"trigger" = "トリガー";
 "unableToLoad" = "読み込めません";
 "unavailable" = "利用不可";
 "update" = "アップデート";

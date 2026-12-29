@@ -1,4 +1,5 @@
 "abilities" = "능력";
+"accuracy" = "정확도";
 "activities" = "활동";
 "alerts" = "알림";
 "all" = "전체";
@@ -8,6 +9,7 @@
 "archimedeas" = "아르키메디아";
 "archonHunt" = "아콘 헌트";
 "armor" = "방어력";
+"attackSpeed" = "공격 속도";
 "beast" = "비스트";
 "browseCategories" = "카테고리 둘러보기";
 "bugReport" = "버그 신고";
@@ -27,6 +29,8 @@
 "completed" = "완료";
 "constructionProgress" = "건설 진행 상황";
 "constructionProgressDescription" = "각 진영 프로젝트의 건설 진행 상황을 확인하세요.";
+"criticalChance" = "치명타 확률";
+"criticalMultiplier" = "치명타 배율";
 "cycles" = "주기";
 "daily" = "일일";
 "damage" = "피해";
@@ -49,6 +53,7 @@
 "feedbackTitlePlaceholder" = "피드백을 간단히 설명해 주세요";
 "feedbackTooManyRequests" = "전송이 너무 많습니다. 나중에 다시 시도해 주세요.";
 "filter" = "필터";
+"fireRate" = "연사 속도";
 "fissures" = "균열";
 "fomorianProgress" = "포모리안 진행도";
 "foundersPack" = "파운더스 팩";
@@ -64,12 +69,14 @@
 "latestEvents" = "최신 이벤트";
 "latestNews" = "최신 뉴스";
 "light" = "라이트";
+"magazineSize" = "탄창 크기";
 "market" = "마켓";
 "masteryPoints" = "숙련도 %@";
 "masteryRankChecklist" = "숙련도 레벨";
 "masteryRequirement" = "요구 숙련도";
 "melee" = "근접";
 "message" = "메시지";
+"multishot" = "멀티샷";
 "news" = "뉴스";
 "night" = "밤";
 "nightwave" = "나이트웨이브";
@@ -91,6 +98,7 @@
 "railjackIntrinsic" = "레일잭 내재능력";
 "rankAndMastery" = "랭크 %lld · 숙련도 %@";
 "razorbackProgress" = "레이저백 진행도";
+"reloadTime" = "재장전 시간";
 "remaining" = "남은 항목";
 "retry" = "다시 시도";
 "robotic" = "로봇";
@@ -110,6 +118,7 @@
 "sprintSpeed" = "달리기 속도";
 "stamina" = "스태미나";
 "starchart" = "스타차트";
+"statusChance" = "상태 이상 확률";
 "steelPath" = "강철의 길";
 "stream" = "스트리밍";
 "suggestion" = "제안";
@@ -119,6 +128,7 @@
 "theSteelPath" = "강철의 길";
 "title" = "제목";
 "total" = "총합";
+"trigger" = "트리거";
 "unableToLoad" = "불러올 수 없습니다";
 "unavailable" = "사용 불가";
 "update" = "업데이트";

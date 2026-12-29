@@ -19,10 +19,11 @@ struct CodexTile: View {
 
 struct CodexDetail: View {
   let item: [String: Any]
-  private let stats = [
-    ("health", "Health"), ("shield", "Shield"), ("armor", "Armor"), ("stamina", "Stamina"), ("power", "Power"), ("sprintSpeed", "Sprint Speed"),
-    ("masteryReq", "Mastery Requirement")
-  ]
+  /// The stats and damage as the shared core shows them, the same as on Android.
+  private var parsed: CodexItem? {
+    guard let data = try? JSONSerialization.data(withJSONObject: item), let body = String(data: data, encoding: .utf8) else { return nil }
+    return try? parseItem(body: body)
+  }
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
@@ -39,19 +40,8 @@ struct CodexDetail: View {
             }
           }
         }
-        if stats.contains(where: { item[$0.0] != nil }) {
-          WFCard {
-            VStack(alignment: .leading, spacing: 12) {
-              Text(t("information")).font(.headline)
-              ForEach(stats, id: \.0) { key, title in
-                if let value = item[key] {
-                  HStack {
-                    Text(td(title)).foregroundStyle(.secondary); Spacer(); Text(String(describing: value)).fontWeight(.semibold)
-                  }.font(.subheadline)
-                }
-              }
-            }
-          }
+        if let stats = parsed?.stats, !stats.isEmpty {
+          lines(t("information"), stats)
         }
         if let abilities = item["abilities"] as? [[String: Any]], !abilities.isEmpty {
           WFCard {
@@ -70,14 +60,25 @@ struct CodexDetail: View {
             }
           }
         }
-        if let damage = item["damage"] as? [String: Any], !damage.isEmpty {
-          WFCard {
-            VStack(alignment: .leading, spacing: 10) {
-              Text(t("damage")).font(.headline); DetailFields(value: damage, depth: 0)
-            }
-          }
+        if let damage = parsed?.damage, !damage.isEmpty {
+          lines(t("damage"), damage)
         }
       }.padding(12)
+    }
+  }
+  /// A card of `label: value` rows; a row without a value is a header, indented by its depth.
+  private func lines(_ title: String, _ lines: [DetailLine]) -> some View {
+    WFCard {
+      VStack(alignment: .leading, spacing: 10) {
+        Text(title).font(.headline)
+        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+          HStack {
+            Text(td(line.label)).foregroundStyle(line.value == nil ? .primary : .secondary).fontWeight(line.value == nil ? .bold : .regular)
+            Spacer()
+            if let value = line.value { Text(value).fontWeight(.semibold) }
+          }.font(.subheadline).padding(.leading, CGFloat(line.depth) * 12)
+        }
+      }
     }
   }
 }
@@ -170,49 +171,6 @@ struct ActivityRow: View {
         }
       }
     }
-  }
-}
-
-struct DetailFields: View {
-  let value: [String: Any]
-  let depth: Int
-  var body: some View {
-    ForEach(value.keys.sorted(), id: \.self) { key in
-      if let text = value[key] as? String, !text.isEmpty, key != "link", !key.hasSuffix("Key"), !key.hasSuffix("Id") {
-        LabeledContent {
-          Text(text)
-        } label: {
-          Text(td(label(key)))
-        }.font(.subheadline)
-      } else if let number = value[key] as? NSNumber {
-        LabeledContent {
-          Text(number.stringValue)
-        } label: {
-          Text(td(label(key)))
-        }.font(.subheadline)
-      } else if let object = value[key] as? [String: Any], !object.isEmpty, depth < 3 {
-        VStack(alignment: .leading, spacing: 5) {
-          Text(td(label(key))).font(.subheadline.bold())
-          DetailFields(value: object, depth: depth + 1)
-        }
-      } else if let strings = value[key] as? [String], !strings.isEmpty {
-        LabeledContent {
-          Text(strings.joined(separator: ", "))
-        } label: {
-          Text(td(label(key)))
-        }.font(.subheadline)
-      } else if let objects = value[key] as? [[String: Any]], !objects.isEmpty, depth < 3 {
-        VStack(alignment: .leading, spacing: 8) {
-          Text(td(label(key))).font(.subheadline.bold())
-          ForEach(Array(objects.enumerated()), id: \.offset) { _, object in
-            DetailFields(value: object, depth: depth + 1).padding(.leading, 8)
-          }
-        }
-      }
-    }
-  }
-  private func label(_ key: String) -> String {
-    key.replacingOccurrences(of: "([a-z])([A-Z])", with: "$1 $2", options: .regularExpression).capitalized
   }
 }
 

@@ -1,4 +1,5 @@
 "abilities" = "Abilità";
+"accuracy" = "Precisione";
 "activities" = "Attività";
 "alerts" = "Avvisi";
 "all" = "Tutti";
@@ -8,6 +9,7 @@
 "archimedeas" = "Archimedeas";
 "archonHunt" = "Caccia all'Arconte";
 "armor" = "Armatura";
+"attackSpeed" = "Velocità d’attacco";
 "beast" = "Bestia";
 "browseCategories" = "Sfoglia le categorie";
 "bugReport" = "Segnalazione di bug";
@@ -27,6 +29,8 @@
 "completed" = "Completato";
 "constructionProgress" = "Avanzamento costruzione";
 "constructionProgressDescription" = "Segui l'avanzamento del progetto di ogni fazione.";
+"criticalChance" = "Probabilità critica";
+"criticalMultiplier" = "Moltiplicatore critico";
 "cycles" = "Cicli";
 "daily" = "Giornaliero";
 "damage" = "Danno";
@@ -49,6 +53,7 @@
 "feedbackTitlePlaceholder" = "Descrivi brevemente il tuo feedback";
 "feedbackTooManyRequests" = "Troppi invii. Riprova più tardi.";
 "filter" = "Filtro";
+"fireRate" = "Cadenza di fuoco";
 "fissures" = "Fessure";
 "fomorianProgress" = "Progresso Fomorian";
 "foundersPack" = "Pacchetto Fondatore";
@@ -64,12 +69,14 @@
 "latestEvents" = "Eventi recenti";
 "latestNews" = "Ultime notizie";
 "light" = "Chiaro";
+"magazineSize" = "Capacità caricatore";
 "market" = "Mercato";
 "masteryPoints" = "%@ maestria";
 "masteryRankChecklist" = "Livello maestria";
 "masteryRequirement" = "Maestria richiesta";
 "melee" = "Mischia";
 "message" = "MESSAGGIO";
+"multishot" = "Multicolpo";
 "news" = "Notizie";
 "night" = "Notte";
 "nightwave" = "Nightwave";
@@ -91,6 +98,7 @@
 "railjackIntrinsic" = "Intrinseco del Railjack";
 "rankAndMastery" = "Rango %lld · %@ maestria";
 "razorbackProgress" = "Progresso Razorback";
+"reloadTime" = "Tempo di ricarica";
 "remaining" = "Rimanenti";
 "retry" = "Riprova";
 "robotic" = "Robotico";
@@ -110,6 +118,7 @@
 "sprintSpeed" = "Velocità di scatto";
 "stamina" = "Resistenza";
 "starchart" = "Mappa stellare";
+"statusChance" = "Probabilità di stato";
 "steelPath" = "Via d'Acciaio";
 "stream" = "Streaming";
 "suggestion" = "Suggerimento";
@@ -119,6 +128,7 @@
 "theSteelPath" = "Il Sentiero d'Acciaio";
 "title" = "TITOLO";
 "total" = "Totale";
+"trigger" = "Grilletto";
 "unableToLoad" = "Impossibile caricare";
 "unavailable" = "Non disponibile";
 "update" = "Aggiornamento";

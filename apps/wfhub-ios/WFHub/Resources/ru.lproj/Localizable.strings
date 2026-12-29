@@ -1,4 +1,5 @@
 "abilities" = "Способности";
+"accuracy" = "Точность";
 "activities" = "Активности";
 "alerts" = "Оповещения";
 "all" = "Все";
@@ -8,6 +9,7 @@
 "archimedeas" = "Архимедеи";
 "archonHunt" = "Охота на Архонта";
 "armor" = "Броня";
+"attackSpeed" = "Скорость атаки";
 "beast" = "Зверь";
 "browseCategories" = "Просмотр категорий";
 "bugReport" = "Сообщение об ошибке";
@@ -27,6 +29,8 @@
 "completed" = "Завершено";
 "constructionProgress" = "Прогресс строительства";
 "constructionProgressDescription" = "Следите за ходом строительства проекта каждой фракции.";
+"criticalChance" = "Шанс крита";
+"criticalMultiplier" = "Множитель крита";
 "cycles" = "Циклы";
 "daily" = "Ежедневные";
 "damage" = "Урон";
@@ -49,6 +53,7 @@
 "feedbackTitlePlaceholder" = "Кратко опишите отзыв";
 "feedbackTooManyRequests" = "Слишком много отправок. Повторите позже.";
 "filter" = "Фильтр";
+"fireRate" = "Скорострельность";
 "fissures" = "Разломы";
 "fomorianProgress" = "Прогресс Фоморианца";
 "foundersPack" = "Набор основателя";
@@ -64,12 +69,14 @@
 "latestEvents" = "Последние события";
 "latestNews" = "Последние новости";
 "light" = "Светлая";
+"magazineSize" = "Ёмкость магазина";
 "market" = "Рынок";
 "masteryPoints" = "%@ мастерства";
 "masteryRankChecklist" = "Уровень мастерства";
 "masteryRequirement" = "Требуемый ранг";
 "melee" = "Ближний бой";
 "message" = "Сообщение";
+"multishot" = "Мультивыстрел";
 "news" = "Новости";
 "night" = "Ночь";
 "nightwave" = "Nightwave";
@@ -91,6 +98,7 @@
 "railjackIntrinsic" = "Врождённые навыки Рейлджека";
 "rankAndMastery" = "Ранг %lld · %@ мастерства";
 "razorbackProgress" = "Прогресс Рейзорбека";
+"reloadTime" = "Время перезарядки";
 "remaining" = "Осталось";
 "retry" = "Повторить";
 "robotic" = "Роботизированный";
@@ -110,6 +118,7 @@
 "sprintSpeed" = "Скорость спринта";
 "stamina" = "Выносливость";
 "starchart" = "Звёздная карта";
+"statusChance" = "Шанс статуса";
 "steelPath" = "Стальной путь";
 "stream" = "Трансляция";
 "suggestion" = "Предложение";
@@ -119,6 +128,7 @@
 "theSteelPath" = "Стальной путь";
 "title" = "Заголовок";
 "total" = "Итого";
+"trigger" = "Спуск";
 "unableToLoad" = "Не удалось загрузить";
 "unavailable" = "Недоступно";
 "update" = "Обновление";

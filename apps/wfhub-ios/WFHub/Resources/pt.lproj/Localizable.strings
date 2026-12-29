@@ -1,4 +1,5 @@
 "abilities" = "Habilidades";
+"accuracy" = "Precisão";
 "activities" = "Atividades";
 "alerts" = "Alertas";
 "all" = "Todos";
@@ -8,6 +9,7 @@
 "archimedeas" = "Archimedeas";
 "archonHunt" = "Caçada ao Arconte";
 "armor" = "Armadura";
+"attackSpeed" = "Velocidade de ataque";
 "beast" = "Fera";
 "browseCategories" = "Explorar categorias";
 "bugReport" = "Relatório de bug";
@@ -27,6 +29,8 @@
 "completed" = "Concluído";
 "constructionProgress" = "Postęp budowy";
 "constructionProgressDescription" = "Acompanhe o progresso da construção do projeto de cada facção.";
+"criticalChance" = "Chance crítica";
+"criticalMultiplier" = "Multiplicador crítico";
 "cycles" = "Ciclos";
 "daily" = "Diário";
 "damage" = "Dano";
@@ -49,6 +53,7 @@
 "feedbackTitlePlaceholder" = "Descreva brevemente seu feedback";
 "feedbackTooManyRequests" = "Muitos envios. Tente novamente mais tarde.";
 "filter" = "Filtro";
+"fireRate" = "Cadência de tiro";
 "fissures" = "Fissuras";
 "fomorianProgress" = "Progresso do Fomoriano";
 "foundersPack" = "Pacote de Fundador";
@@ -64,12 +69,14 @@
 "latestEvents" = "Últimos eventos";
 "latestNews" = "Últimas notícias";
 "light" = "Claro";
+"magazineSize" = "Capacidade do carregador";
 "market" = "Mercado";
 "masteryPoints" = "%@ de maestria";
 "masteryRankChecklist" = "Nível de maestria";
 "masteryRequirement" = "Requisito de maestria";
 "melee" = "Corpo a corpo";
 "message" = "MENSAGEM";
+"multishot" = "Disparo múltiplo";
 "news" = "Notícias";
 "night" = "Noite";
 "nightwave" = "Nightwave";
@@ -91,6 +98,7 @@
 "railjackIntrinsic" = "Intrínseco do Railjack";
 "rankAndMastery" = "Rank %lld · %@ de maestria";
 "razorbackProgress" = "Progresso do Razorback";
+"reloadTime" = "Tempo de recarga";
 "remaining" = "Restantes";
 "retry" = "Tentar novamente";
 "robotic" = "Robótico";
@@ -110,6 +118,7 @@
 "sprintSpeed" = "Velocidade de corrida";
 "stamina" = "Estamina";
 "starchart" = "Mapa estelar";
+"statusChance" = "Chance de status";
 "steelPath" = "Caminho de Aço";
 "stream" = "Transmissão";
 "suggestion" = "Sugestão";
@@ -119,6 +128,7 @@
 "theSteelPath" = "O Caminho de Aço";
 "title" = "TÍTULO";
 "total" = "Total";
+"trigger" = "Gatilho";
 "unableToLoad" = "Não foi possível carregar";
 "unavailable" = "Indisponível";
 "update" = "Atualização";

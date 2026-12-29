@@ -1,4 +1,5 @@
 "abilities" = "Capacités";
+"accuracy" = "Précision";
 "activities" = "Activités";
 "alerts" = "Alertes";
 "all" = "Tous";
@@ -8,6 +9,7 @@
 "archimedeas" = "Archimedeas";
 "archonHunt" = "Chasse d'Archonte";
 "armor" = "Armure";
+"attackSpeed" = "Vitesse d’attaque";
 "beast" = "Bête";
 "browseCategories" = "Parcourir les catégories";
 "bugReport" = "Rapport de bug";
@@ -27,6 +29,8 @@
 "completed" = "Terminé";
 "constructionProgress" = "Progression de construction";
 "constructionProgressDescription" = "Suivez l'avancement du projet de chaque faction.";
+"criticalChance" = "Chance critique";
+"criticalMultiplier" = "Multiplicateur critique";
 "cycles" = "Cycles";
 "daily" = "Quotidien";
 "damage" = "Dégâts";
@@ -49,6 +53,7 @@
 "feedbackTitlePlaceholder" = "Décrivez brièvement votre retour";
 "feedbackTooManyRequests" = "Trop d'envois. Veuillez réessayer plus tard.";
 "filter" = "Filtre";
+"fireRate" = "Cadence de tir";
 "fissures" = "Fissures";
 "fomorianProgress" = "Progression du Fomorian";
 "foundersPack" = "Pack Fondateur";
@@ -64,12 +69,14 @@
 "latestEvents" = "Derniers événements";
 "latestNews" = "Dernières nouvelles";
 "light" = "Clair";
+"magazineSize" = "Taille du chargeur";
 "market" = "Marché";
 "masteryPoints" = "%@ de maîtrise";
 "masteryRankChecklist" = "Niveau de maîtrise";
 "masteryRequirement" = "Maîtrise requise";
 "melee" = "Mêlée";
 "message" = "MESSAGE";
+"multishot" = "Tir multiple";
 "news" = "Nouvelles";
 "night" = "Nuit";
 "nightwave" = "Nightwave";
@@ -91,6 +98,7 @@
 "railjackIntrinsic" = "Intrinsèque du Railjack";
 "rankAndMastery" = "Rang %lld · %@ de maîtrise";
 "razorbackProgress" = "Progression du Razorback";
+"reloadTime" = "Temps de rechargement";
 "remaining" = "Restants";
 "retry" = "Réessayer";
 "robotic" = "Robotique";
@@ -110,6 +118,7 @@
 "sprintSpeed" = "Vitesse de sprint";
 "stamina" = "Endurance";
 "starchart" = "Carte stellaire";
+"statusChance" = "Chance de statut";
 "steelPath" = "Chemin d'Acier";
 "stream" = "Diffusion";
 "suggestion" = "Suggestion";
@@ -119,6 +128,7 @@
 "theSteelPath" = "Le Chemin d'acier";
 "title" = "TITRE";
 "total" = "Total";
+"trigger" = "Détente";
 "unableToLoad" = "Chargement impossible";
 "unavailable" = "Indisponible";
 "update" = "Mise à jour";

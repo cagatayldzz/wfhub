@@ -1,4 +1,5 @@
 "abilities" = "Здібності";
+"accuracy" = "Точність";
 "activities" = "Дії";
 "alerts" = "Оповіщення";
 "all" = "Усі";
@@ -8,6 +9,7 @@
 "archimedeas" = "Архімедеї";
 "archonHunt" = "Полювання на Архонта";
 "armor" = "Броня";
+"attackSpeed" = "Швидкість атаки";
 "beast" = "Звір";
 "browseCategories" = "Перегляд категорій";
 "bugReport" = "Повідомлення про помилку";
@@ -27,6 +29,8 @@
 "completed" = "Завершено";
 "constructionProgress" = "Прогрес будівництва";
 "constructionProgressDescription" = "Стежте за ходом будівництва проєкту кожної фракції.";
+"criticalChance" = "Шанс криту";
+"criticalMultiplier" = "Множник криту";
 "cycles" = "Цикли";
 "daily" = "Щоденні";
 "damage" = "Шкода";
@@ -49,6 +53,7 @@
 "feedbackTitlePlaceholder" = "Коротко опишіть відгук";
 "feedbackTooManyRequests" = "Забагато надсилань. Спробуйте пізніше.";
 "filter" = "Фільтр";
+"fireRate" = "Скорострільність";
 "fissures" = "Розломи";
 "fomorianProgress" = "Прогрес Фоморіана";
 "foundersPack" = "Набір засновника";
@@ -64,12 +69,14 @@
 "latestEvents" = "Останні події";
 "latestNews" = "Останні новини";
 "light" = "Світла";
+"magazineSize" = "Місткість магазину";
 "market" = "Ринок";
 "masteryPoints" = "%@ майстерності";
 "masteryRankChecklist" = "Рівень майстерності";
 "masteryRequirement" = "Потрібний ранг";
 "melee" = "Ближній бій";
 "message" = "Повідомлення";
+"multishot" = "Мультипостріл";
 "news" = "Новини";
 "night" = "Ніч";
 "nightwave" = "Nightwave";
@@ -91,6 +98,7 @@
 "railjackIntrinsic" = "Вроджені навички Рейлджека";
 "rankAndMastery" = "Ранг %lld · %@ майстерності";
 "razorbackProgress" = "Прогрес Рейзорбека";
+"reloadTime" = "Час перезаряджання";
 "remaining" = "Залишилось";
 "retry" = "Повторити";
 "robotic" = "Роботизований";
@@ -110,6 +118,7 @@
 "sprintSpeed" = "Швидкість спринту";
 "stamina" = "Витривалість";
 "starchart" = "Зоряна карта";
+"statusChance" = "Шанс статусу";
 "steelPath" = "Сталевий шлях";
 "stream" = "Трансляція";
 "suggestion" = "Пропозиція";
@@ -119,6 +128,7 @@
 "theSteelPath" = "Сталевий шлях";
 "title" = "Заголовок";
 "total" = "Загалом";
+"trigger" = "Спуск";
 "unableToLoad" = "Не вдалося завантажити";
 "unavailable" = "Недоступно";
 "update" = "Оновлення";

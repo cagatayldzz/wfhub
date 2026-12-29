@@ -97,8 +97,7 @@ const WEAPON: Schema = &[
   ("windUp", Kind::Number),
 ];
 
-const FRAME: Schema =
-  &[("passiveDescription", Kind::Text), ("aura", Kind::TextOrList), ("polarities", Kind::List), ("exilusPolarity", Kind::Text)];
+const FRAME: Schema = &[("passiveDescription", Kind::Text), ("aura", Kind::TextOrList), ("polarities", Kind::List), ("exilusPolarity", Kind::Text)];
 
 const MOD: Schema = &[
   ("type", Kind::Text),
@@ -279,9 +278,8 @@ pub fn assign_slugs(items: &[Value], published: &Published) -> Vec<Result<String
 
 /// A relic reward with what identifies it: a relic bucket holds hundreds of relics, and the Worker reads all of it.
 fn reward(reward: &Value) -> Value {
-  let pick = |from: &Value, keys: &[&str]| -> Map<String, Value> {
-    keys.iter().filter_map(|key| Some((key.to_string(), from.get(key)?.clone()))).collect()
-  };
+  let pick =
+    |from: &Value, keys: &[&str]| -> Map<String, Value> { keys.iter().filter_map(|key| Some((key.to_string(), from.get(key)?.clone()))).collect() };
   let mut kept = pick(reward, &["rarity", "chance"]);
   if let Some(item) = reward.get("item") {
     kept.insert("item".into(), Value::Object(pick(item, &["name", "uniqueName"])));
@@ -291,8 +289,7 @@ fn reward(reward: &Value) -> Value {
 
 /// Builds the catalogue of one category out of its WFCD items.
 pub fn make(category: &str, items: &[Value], published: &Published) -> Catalogue {
-  let mut catalogue =
-    Catalogue { list: Vec::new(), buckets: BTreeMap::new(), collisions: Vec::new(), skipped: Vec::new(), invalid: Vec::new() };
+  let mut catalogue = Catalogue { list: Vec::new(), buckets: BTreeMap::new(), collisions: Vec::new(), skipped: Vec::new(), invalid: Vec::new() };
   for (item, assigned) in items.iter().zip(assign_slugs(items, published)) {
     let name = item.get("name").and_then(Value::as_str).unwrap_or_default();
     let id = unique_name(item).unwrap_or_default();

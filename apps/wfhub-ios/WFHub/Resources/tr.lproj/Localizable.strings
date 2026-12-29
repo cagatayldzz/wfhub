@@ -1,4 +1,5 @@
 "abilities" = "Yetenekler";
+"accuracy" = "İsabet";
 "activities" = "Aktiviteler";
 "alerts" = "Uyarılar";
 "all" = "Tümü";
@@ -8,6 +9,7 @@
 "archimedeas" = "Archimedeas";
 "archonHunt" = "Archon Avı";
 "armor" = "Zırh";
+"attackSpeed" = "Saldırı Hızı";
 "beast" = "Canavar";
 "browseCategories" = "Kategorilere göz at";
 "bugReport" = "Hata bildirimi";
@@ -27,6 +29,8 @@
 "completed" = "Tamamlanan";
 "constructionProgress" = "İnşa Durumu";
 "constructionProgressDescription" = "Her hizbin projesinin yapım ilerlemesini takip edin.";
+"criticalChance" = "Kritik Şansı";
+"criticalMultiplier" = "Kritik Çarpanı";
 "cycles" = "Döngüler";
 "daily" = "Günlük";
 "damage" = "Hasar";
@@ -49,6 +53,7 @@
 "feedbackTitlePlaceholder" = "Geri bildiriminizi kısaca açıklayın";
 "feedbackTooManyRequests" = "Çok fazla bildirim gönderdiniz. Lütfen daha sonra tekrar deneyin.";
 "filter" = "Filtre";
+"fireRate" = "Atış Hızı";
 "fissures" = "Void Çatlakları";
 "fomorianProgress" = "Fomorian İlerlemesi";
 "foundersPack" = "Kurucu Paketi";
@@ -64,12 +69,14 @@
 "latestEvents" = "Son Etkinlikler";
 "latestNews" = "Son haberler";
 "light" = "Açık";
+"magazineSize" = "Şarjör Kapasitesi";
 "market" = "Market";
 "masteryPoints" = "%@ ustalık";
 "masteryRankChecklist" = "Ustalık Seviyesi";
 "masteryRequirement" = "Ustalık Gereksinimi";
 "melee" = "Yakın dövüş";
 "message" = "MESAJ";
+"multishot" = "Çoklu Atış";
 "news" = "Haberler";
 "night" = "Gece";
 "nightwave" = "Nightwave";
@@ -91,6 +98,7 @@
 "railjackIntrinsic" = "Railjack Yetkinlikleri";
 "rankAndMastery" = "Seviye %lld · %@ ustalık";
 "razorbackProgress" = "Razorback İlerlemesi";
+"reloadTime" = "Yeniden Doldurma Süresi";
 "remaining" = "Kalan";
 "retry" = "Tekrar dene";
 "robotic" = "Robotik";
@@ -110,6 +118,7 @@
 "sprintSpeed" = "Sprint Hızı";
 "stamina" = "Dayanıklılık";
 "starchart" = "Yıldız Haritası";
+"statusChance" = "Durum Şansı";
 "steelPath" = "Çelik Yol";
 "stream" = "Yayın";
 "suggestion" = "Öneri";
@@ -119,6 +128,7 @@
 "theSteelPath" = "Çelik Yol";
 "title" = "BAŞLIK";
 "total" = "Toplam";
+"trigger" = "Tetik";
 "unableToLoad" = "Yüklenemedi";
 "unavailable" = "Kullanılamıyor";
 "update" = "Güncelleme";

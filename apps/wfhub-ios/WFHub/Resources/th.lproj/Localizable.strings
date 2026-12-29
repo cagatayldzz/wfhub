@@ -1,4 +1,5 @@
 "abilities" = "ความสามารถ";
+"accuracy" = "ความแม่นยำ";
 "activities" = "กิจกรรม";
 "alerts" = "การแจ้งเตือน";
 "all" = "ทั้งหมด";
@@ -8,6 +9,7 @@
 "archimedeas" = "อาร์คิมีเดีย";
 "archonHunt" = "การล่าอาร์คอน";
 "armor" = "เกราะ";
+"attackSpeed" = "ความเร็วโจมตี";
 "beast" = "บีสต์";
 "browseCategories" = "เรียกดูหมวดหมู่";
 "bugReport" = "รายงานบั๊ก";
@@ -27,6 +29,8 @@
 "completed" = "เสร็จสิ้น";
 "constructionProgress" = "ความคืบหน้าการก่อสร้าง";
 "constructionProgressDescription" = "ติดตามความคืบหน้าการก่อสร้างโครงการของแต่ละฝ่าย";
+"criticalChance" = "โอกาสคริติคอล";
+"criticalMultiplier" = "ตัวคูณคริติคอล";
 "cycles" = "รอบ";
 "daily" = "รายวัน";
 "damage" = "ความเสียหาย";
@@ -49,6 +53,7 @@
 "feedbackTitlePlaceholder" = "อธิบายความคิดเห็นสั้น ๆ";
 "feedbackTooManyRequests" = "ส่งมากเกินไป โปรดลองใหม่ภายหลัง";
 "filter" = "ตัวกรอง";
+"fireRate" = "อัตราการยิง";
 "fissures" = "รอยแยก";
 "fomorianProgress" = "ความคืบหน้า Fomorian";
 "foundersPack" = "ชุดผู้ก่อตั้ง";
@@ -64,12 +69,14 @@
 "latestEvents" = "กิจกรรมล่าสุด";
 "latestNews" = "ข่าวล่าสุด";
 "light" = "สว่าง";
+"magazineSize" = "ความจุกระสุน";
 "market" = "ตลาด";
 "masteryPoints" = "มาสเตอรี %@";
 "masteryRankChecklist" = "ระดับมาสเตอรี";
 "masteryRequirement" = "ระดับมาสเตอรีที่ต้องการ";
 "melee" = "ระยะประชิด";
 "message" = "ข้อความ";
+"multishot" = "มัลติช็อต";
 "news" = "ข่าว";
 "night" = "กลางคืน";
 "nightwave" = "Nightwave";
@@ -91,6 +98,7 @@
 "railjackIntrinsic" = "ความสามารถ Railjack";
 "rankAndMastery" = "แรงก์ %lld · มาสเตอรี %@";
 "razorbackProgress" = "ความคืบหน้า Razorback";
+"reloadTime" = "เวลาบรรจุกระสุน";
 "remaining" = "คงเหลือ";
 "retry" = "ลองอีกครั้ง";
 "robotic" = "หุ่นยนต์";
@@ -110,6 +118,7 @@
 "sprintSpeed" = "ความเร็วในการวิ่ง";
 "stamina" = "ความทนทาน";
 "starchart" = "แผนที่ดาว";
+"statusChance" = "โอกาสติดสถานะ";
 "steelPath" = "เส้นทางเหล็ก";
 "stream" = "สตรีม";
 "suggestion" = "ข้อเสนอแนะ";
@@ -119,6 +128,7 @@
 "theSteelPath" = "เส้นทางเหล็ก";
 "title" = "หัวข้อ";
 "total" = "ทั้งหมด";
+"trigger" = "ไกปืน";
 "unableToLoad" = "ไม่สามารถโหลดได้";
 "unavailable" = "ไม่พร้อมใช้งาน";
 "update" = "อัปเดต";

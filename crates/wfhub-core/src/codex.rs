@@ -1,5 +1,5 @@
-use crate::text::{scalar, title_of};
-use crate::{CoreError, Json, codex_image_url, field_label, parse, str_of};
+use crate::text::title_of;
+use crate::{CoreError, Json, codex_image_url, field_label, parse, show, str_of};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct CodexCard {
@@ -33,15 +33,48 @@ pub struct CodexItem {
   pub damage: Vec<DetailLine>,
 }
 
-const STATS: [(&str, &str); 7] = [
-  ("health", "Health"),
-  ("shield", "Shield"),
-  ("armor", "Armor"),
-  ("stamina", "Stamina"),
-  ("power", "Power"),
-  ("sprintSpeed", "Sprint Speed"),
-  ("masteryReq", "Mastery Requirement"),
+/// How the number of a stat is written.
+#[derive(Clone, Copy)]
+enum Unit {
+  Plain,
+  /// `0.12` -> `12%`.
+  Percent,
+  Times,
+  Seconds,
+}
+
+/// The stats of an item, in the order they are shown. An item has only some of them.
+const STATS: [(&str, &str, Unit); 16] = [
+  ("health", "Health", Unit::Plain),
+  ("shield", "Shield", Unit::Plain),
+  ("armor", "Armor", Unit::Plain),
+  ("stamina", "Stamina", Unit::Plain),
+  ("power", "Power", Unit::Plain),
+  ("sprintSpeed", "Sprint Speed", Unit::Plain),
+  ("masteryReq", "Mastery Requirement", Unit::Plain),
+  ("criticalChance", "Critical Chance", Unit::Percent),
+  ("criticalMultiplier", "Critical Multiplier", Unit::Times),
+  ("procChance", "Status Chance", Unit::Percent),
+  ("fireRate", "Fire Rate", Unit::Plain),
+  ("accuracy", "Accuracy", Unit::Plain),
+  ("multishot", "Multishot", Unit::Plain),
+  ("magazineSize", "Magazine Size", Unit::Plain),
+  ("reloadTime", "Reload Time", Unit::Seconds),
+  ("trigger", "Trigger", Unit::Plain),
 ];
+
+/// The value of a stat as shown, `None` when the item has none.
+fn stat(value: &Json, unit: Unit) -> Option<String> {
+  let Some(number) = value.as_f64() else { return show(value).filter(|text| !text.is_empty()) };
+  // At most two decimals: the upstream's numbers have the noise of single precision.
+  let rounded = |number: f64| ((number * 100.0).round() / 100.0).to_string();
+  Some(match unit {
+    Unit::Plain => rounded(number),
+    Unit::Percent => format!("{}%", rounded(number * 100.0)),
+    Unit::Times => format!("{}x", rounded(number)),
+    Unit::Seconds => format!("{} s", rounded(number)),
+  })
+}
 
 /// The list of a category (`category_url`). Entries without a slug can not be opened and are left out.
 #[uniffi::export]
@@ -74,14 +107,13 @@ pub fn parse_item(body: String) -> Result<CodexItem, CoreError> {
   if !item.is_object() {
     return Err(CoreError::Shape);
   }
+  // The fire rate of a melee weapon is how fast it swings.
+  let melee = ["blockingAngle", "comboDuration"].iter().any(|key| item.get(*key).is_some_and(Json::is_number));
   let stats = STATS
     .iter()
-    .filter_map(|(key, label)| {
-      item.get(*key).map(|_| DetailLine {
-        label: (*label).into(),
-        value: scalar(&item, key).or_else(|| item.get(*key).map(|v| v.to_string())),
-        depth: 0,
-      })
+    .filter_map(|&(key, label, unit)| {
+      let label = if melee && key == "fireRate" { "Attack Speed" } else { label };
+      Some(DetailLine { label: label.into(), value: Some(stat(item.get(key)?, unit)?), depth: 0 })
     })
     .collect();
   let abilities = item
@@ -124,7 +156,8 @@ fn lines(value: &Json, depth: u32, out: &mut Vec<DetailLine>) {
     let header = || DetailLine { label: label.clone(), value: None, depth };
     match child {
       Json::String(text) if !text.is_empty() && key != "link" && !key.ends_with("Key") && !key.ends_with("Id") => out.push(line(text.clone())),
-      Json::Number(number) => out.push(line(number.to_string())),
+      // A damage type the weapon does not deal is listed with 0.
+      Json::Number(number) if number.as_f64() != Some(0.0) => out.push(line(stat(child, Unit::Plain).unwrap_or_else(|| number.to_string()))),
       Json::Object(inner) if !inner.is_empty() && depth < 3 => {
         out.push(header());
         lines(child, depth + 1, out);
@@ -163,5 +196,32 @@ mod tests {
     assert_eq!(item.abilities[0].name, "Slash");
     let labels: Vec<_> = item.damage.iter().map(|l| (l.label.as_str(), l.depth)).collect();
     assert_eq!(labels, [("Total", 0), ("Types", 0), ("Slash", 1), ("Tag", 1)]);
+  }
+
+  #[test]
+  fn shows_weapon_stats_and_leaves_missing_ones_out() {
+    let item = parse_item(
+      r#"{"name":"Braton","health":null,"masteryReq":0,"criticalChance":0.12,"criticalMultiplier":1.6,"procChance":0.060000002,
+        "fireRate":8.75,"reloadTime":2,"trigger":"Auto","damage":{"total":24,"slash":8.1599998,"heat":0}}"#
+        .into(),
+    )
+    .unwrap();
+    let shown = |lines: &[DetailLine]| lines.iter().map(|l| format!("{}: {}", l.label, l.value.as_deref().unwrap_or(""))).collect::<Vec<_>>();
+    assert_eq!(
+      shown(&item.stats),
+      [
+        "Mastery Requirement: 0",
+        "Critical Chance: 12%",
+        "Critical Multiplier: 1.6x",
+        "Status Chance: 6%",
+        "Fire Rate: 8.75",
+        "Reload Time: 2 s",
+        "Trigger: Auto"
+      ]
+    );
+    assert_eq!(shown(&item.damage), ["Slash: 8.16", "Total: 24"]);
+
+    let melee = parse_item(r#"{"name":"Skana","fireRate":0.833,"blockingAngle":55}"#.into()).unwrap();
+    assert_eq!(shown(&melee.stats), ["Attack Speed: 0.83"]);
   }
 }

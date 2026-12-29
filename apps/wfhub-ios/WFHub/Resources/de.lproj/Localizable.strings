@@ -1,4 +1,5 @@
 "abilities" = "Fähigkeiten";
+"accuracy" = "Genauigkeit";
 "activities" = "Aktivitäten";
 "alerts" = "Warnungen";
 "all" = "Alle";
@@ -8,6 +9,7 @@
 "archimedeas" = "Archimedeas";
 "archonHunt" = "Archon-Jagd";
 "armor" = "Rüstung";
+"attackSpeed" = "Angriffstempo";
 "beast" = "Bestie";
 "browseCategories" = "Kategorien durchsuchen";
 "bugReport" = "Fehlerbericht";
@@ -27,6 +29,8 @@
 "completed" = "Abgeschlossen";
 "constructionProgress" = "Baufortschritt";
 "constructionProgressDescription" = "Verfolge den Baufortschritt des Projekts jeder Fraktion.";
+"criticalChance" = "Kritische Chance";
+"criticalMultiplier" = "Kritischer Multiplikator";
 "cycles" = "Zyklen";
 "daily" = "Täglich";
 "damage" = "Schaden";
@@ -49,6 +53,7 @@
 "feedbackTitlePlaceholder" = "Beschreibe dein Feedback kurz";
 "feedbackTooManyRequests" = "Zu viele Einsendungen. Bitte versuche es später erneut.";
 "filter" = "Filter";
+"fireRate" = "Feuerrate";
 "fissures" = "Risse";
 "fomorianProgress" = "Fomorianer-Fortschritt";
 "foundersPack" = "Gründerpaket";
@@ -64,12 +69,14 @@
 "latestEvents" = "Neueste Ereignisse";
 "latestNews" = "Neueste Nachrichten";
 "light" = "Hell";
+"magazineSize" = "Magazingröße";
 "market" = "Markt";
 "masteryPoints" = "%@ Meisterschaft";
 "masteryRankChecklist" = "Meisterschaftsstufe";
 "masteryRequirement" = "Meisterschaftsanforderung";
 "melee" = "Nahkampf";
 "message" = "NACHRICHT";
+"multishot" = "Mehrfachschuss";
 "news" = "Nachrichten";
 "night" = "Nacht";
 "nightwave" = "Nightwave";
@@ -91,6 +98,7 @@
 "railjackIntrinsic" = "Railjack-Intrinsic";
 "rankAndMastery" = "Rang %lld · %@ Meisterschaft";
 "razorbackProgress" = "Razorback-Fortschritt";
+"reloadTime" = "Nachladezeit";
 "remaining" = "Offen";
 "retry" = "Erneut versuchen";
 "robotic" = "Robotisch";
@@ -110,6 +118,7 @@
 "sprintSpeed" = "Sprintgeschwindigkeit";
 "stamina" = "Ausdauer";
 "starchart" = "Sternenkarte";
+"statusChance" = "Statuschance";
 "steelPath" = "Stahlpfad";
 "stream" = "Stream";
 "suggestion" = "Vorschlag";
@@ -119,6 +128,7 @@
 "theSteelPath" = "Der Stahlpfad";
 "title" = "TITEL";
 "total" = "Gesamt";
+"trigger" = "Abzug";
 "unableToLoad" = "Laden nicht möglich";
 "unavailable" = "Nicht verfügbar";
 "update" = "Update";

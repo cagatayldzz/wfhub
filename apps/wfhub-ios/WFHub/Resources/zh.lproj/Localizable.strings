@@ -1,4 +1,5 @@
 "abilities" = "能力";
+"accuracy" = "精准度";
 "activities" = "活动";
 "alerts" = "警报";
 "all" = "全部";
@@ -8,6 +9,7 @@
 "archimedeas" = "阿基米德";
 "archonHunt" = "执政官猎杀";
 "armor" = "护甲";
+"attackSpeed" = "攻击速度";
 "beast" = "野兽";
 "browseCategories" = "浏览分类";
 "bugReport" = "错误报告";
@@ -27,6 +29,8 @@
 "completed" = "已完成";
 "constructionProgress" = "建造进度";
 "constructionProgressDescription" = "查看各阵营项目的建造进度。";
+"criticalChance" = "暴击几率";
+"criticalMultiplier" = "暴击倍率";
 "cycles" = "循环";
 "daily" = "每日";
 "damage" = "伤害";
@@ -49,6 +53,7 @@
 "feedbackTitlePlaceholder" = "简要描述您的反馈";
 "feedbackTooManyRequests" = "提交过于频繁，请稍后再试。";
 "filter" = "筛选";
+"fireRate" = "射速";
 "fissures" = "裂缝";
 "fomorianProgress" = "弗摩利亚进度";
 "foundersPack" = "创始人礼包";
@@ -64,12 +69,14 @@
 "latestEvents" = "最新事件";
 "latestNews" = "最新新闻";
 "light" = "浅色";
+"magazineSize" = "弹匣容量";
 "market" = "市场";
 "masteryPoints" = "精通 %@";
 "masteryRankChecklist" = "精通等级";
 "masteryRequirement" = "精通要求";
 "melee" = "近战";
 "message" = "消息";
+"multishot" = "多重射击";
 "news" = "新闻";
 "night" = "夜晚";
 "nightwave" = "Nightwave";
@@ -91,6 +98,7 @@
 "railjackIntrinsic" = "战甲飞船内在能力";
 "rankAndMastery" = "等级 %lld · 精通 %@";
 "razorbackProgress" = "利刃之脊进度";
+"reloadTime" = "装填时间";
 "remaining" = "未完成";
 "retry" = "重试";
 "robotic" = "机器人";
@@ -110,6 +118,7 @@
 "sprintSpeed" = "冲刺速度";
 "stamina" = "耐力";
 "starchart" = "星图";
+"statusChance" = "触发几率";
 "steelPath" = "钢铁之路";
 "stream" = "直播";
 "suggestion" = "建议";
@@ -119,6 +128,7 @@
 "theSteelPath" = "钢铁之路";
 "title" = "标题";
 "total" = "总计";
+"trigger" = "扳机";
 "unableToLoad" = "无法加载";
 "unavailable" = "不可用";
 "update" = "更新";

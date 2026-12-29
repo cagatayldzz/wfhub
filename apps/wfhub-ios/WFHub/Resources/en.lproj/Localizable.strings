@@ -1,4 +1,5 @@
 "abilities" = "Abilities";
+"accuracy" = "Accuracy";
 "activities" = "Activities";
 "alerts" = "Alerts";
 "all" = "All";
@@ -8,6 +9,7 @@
 "archimedeas" = "Archimedeas";
 "archonHunt" = "Archon Hunt";
 "armor" = "Armor";
+"attackSpeed" = "Attack Speed";
 "beast" = "Beast";
 "browseCategories" = "Browse categories";
 "bugReport" = "Bug report";
@@ -27,6 +29,8 @@
 "completed" = "Completed";
 "constructionProgress" = "Construction Progress";
 "constructionProgressDescription" = "Track the construction progress of each faction’s project.";
+"criticalChance" = "Critical Chance";
+"criticalMultiplier" = "Critical Multiplier";
 "cycles" = "Cycles";
 "daily" = "Daily";
 "damage" = "Damage";
@@ -49,6 +53,7 @@
 "feedbackTitlePlaceholder" = "Briefly describe your feedback";
 "feedbackTooManyRequests" = "Too many submissions. Please try again later.";
 "filter" = "Filter";
+"fireRate" = "Fire Rate";
 "fissures" = "Fissures";
 "fomorianProgress" = "Fomorian Progress";
 "foundersPack" = "Founders Pack";
@@ -64,12 +69,14 @@
 "latestEvents" = "Latest Events";
 "latestNews" = "Latest news";
 "light" = "Light";
+"magazineSize" = "Magazine Size";
 "market" = "Market";
 "masteryPoints" = "%@ mastery";
 "masteryRankChecklist" = "Mastery Level";
 "masteryRequirement" = "Mastery Requirement";
 "melee" = "Melee";
 "message" = "MESSAGE";
+"multishot" = "Multishot";
 "news" = "News";
 "night" = "Night";
 "nightwave" = "Nightwave";
@@ -92,6 +99,7 @@
 "railjackIntrinsic" = "Railjack Intrinsic";
 "rankAndMastery" = "Rank %lld · %@ mastery";
 "razorbackProgress" = "Razorback Progress";
+"reloadTime" = "Reload Time";
 "remaining" = "Remaining";
 "retry" = "Retry";
 "robotic" = "Robotic";
@@ -112,6 +120,7 @@
 "sprintSpeed" = "Sprint Speed";
 "stamina" = "Stamina";
 "starchart" = "Starchart";
+"statusChance" = "Status Chance";
 "steelPath" = "Steel Path";
 "stream" = "Stream";
 "suggestion" = "Suggestion";
@@ -121,6 +130,7 @@
 "theSteelPath" = "The Steel Path";
 "title" = "TITLE";
 "total" = "Total";
+"trigger" = "Trigger";
 "unableToLoad" = "Unable to load";
 "unavailable" = "Unavailable";
 "update" = "Update";

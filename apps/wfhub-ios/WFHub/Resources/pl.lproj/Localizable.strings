@@ -1,4 +1,5 @@
 "abilities" = "Zdolności";
+"accuracy" = "Celność";
 "activities" = "Aktywności";
 "alerts" = "Alarmy";
 "all" = "Wszystkie";
@@ -8,6 +9,7 @@
 "archimedeas" = "Archimedeas";
 "archonHunt" = "Polowanie na Archonta";
 "armor" = "Pancerz";
+"attackSpeed" = "Szybkość ataku";
 "beast" = "Bestia";
 "browseCategories" = "Przeglądaj kategorie";
 "bugReport" = "Zgłoszenie błędu";
@@ -27,6 +29,8 @@
 "completed" = "Ukończone";
 "constructionProgress" = "Postęp budowy";
 "constructionProgressDescription" = "Śledź postęp budowy projektu każdej frakcji.";
+"criticalChance" = "Szansa na trafienie krytyczne";
+"criticalMultiplier" = "Mnożnik krytyczny";
 "cycles" = "Cykle";
 "daily" = "Dzienne";
 "damage" = "Obrażenia";
@@ -49,6 +53,7 @@
 "feedbackTitlePlaceholder" = "Krótko opisz swoją opinię";
 "feedbackTooManyRequests" = "Zbyt wiele zgłoszeń. Spróbuj ponownie później.";
 "filter" = "Filtr";
+"fireRate" = "Szybkostrzelność";
 "fissures" = "Szczeliny";
 "fomorianProgress" = "Postęp Fomoriana";
 "foundersPack" = "Pakiet Założyciela";
@@ -64,12 +69,14 @@
 "latestEvents" = "Najnowsze wydarzenia";
 "latestNews" = "Najnowsze wiadomości";
 "light" = "Jasny";
+"magazineSize" = "Pojemność magazynka";
 "market" = "Rynek";
 "masteryPoints" = "%@ mistrzostwa";
 "masteryRankChecklist" = "Poziom mistrzostwa";
 "masteryRequirement" = "Wymagany poziom mistrzostwa";
 "melee" = "Biała broń";
 "message" = "WIADOMOŚĆ";
+"multishot" = "Wielostrzał";
 "news" = "Wiadomości";
 "night" = "Noc";
 "nightwave" = "Nightwave";
@@ -91,6 +98,7 @@
 "railjackIntrinsic" = "Wewnętrzna zdolność Railjacka";
 "rankAndMastery" = "Ranga %lld · %@ mistrzostwa";
 "razorbackProgress" = "Postęp Razorbacka";
+"reloadTime" = "Czas przeładowania";
 "remaining" = "Pozostałe";
 "retry" = "Spróbuj ponownie";
 "robotic" = "Robotyczny";
@@ -110,6 +118,7 @@
 "sprintSpeed" = "Prędkość sprintu";
 "stamina" = "Wytrzymałość";
 "starchart" = "Mapa gwiezdna";
+"statusChance" = "Szansa na status";
 "steelPath" = "Stalowa Ścieżka";
 "stream" = "Transmisja";
 "suggestion" = "Sugestia";
@@ -119,6 +128,7 @@
 "theSteelPath" = "Stalowa Ścieżka";
 "title" = "TYTUŁ";
 "total" = "Łącznie";
+"trigger" = "Spust";
 "unableToLoad" = "Nie można wczytać";
 "unavailable" = "Niedostępne";
 "update" = "Aktualizacja";
