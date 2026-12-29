@@ -78,7 +78,7 @@ private struct MasteryMark: Codable {
     if let data = try? JSONEncoder().encode(marks) { UserDefaults.standard.set(data, forKey: localKey) }
   }
 
-  /// Warframe ids are bare slugs; every other category uses "category:id".
+  /// Warframe ids are bare; every other category uses "category:id".
   private func group(for id: String) -> String {
     guard let separator = id.firstIndex(of: ":") else { return "warframes" }
     return String(id[..<separator])
@@ -192,7 +192,7 @@ private struct MasteryCategoryList: View {
     ]
     return td(names[category] ?? category)
   }
-  static func markID(_ item: MasteryWarframe, category: String) -> String { category == "warframes" ? item.slug : "\(category):\(item.id)" }
+  static func markID(_ item: MasteryWarframe, category: String) -> String { category == "warframes" ? item.id : "\(category):\(item.id)" }
   static func mastery(_ item: MasteryWarframe, category: String) -> Int { item.mastery }
   private var visible: [MasteryWarframe] {
     items.filter { item in

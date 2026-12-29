@@ -255,7 +255,9 @@ hand, add it to `market-overrides.json` (market slug to a list of `<category>/<s
 `GET /api/mastery/warframes.json` returns the main Warframe checklist as an array of `{ "name", "image", "level", "mastery" }`. It is a manually maintained snapshot of
 the [Warframe Wiki checklist](https://wiki.warframe.com/w/Mastery_Rank_Checklist), checked against the main Warframe table on 2026-11-07 (wiki page last edited
 2026-10-23); Founder exclusives are in a separate wiki section and are not included. Image URLs point to the thumbnails shown in the wiki checklist. Update
-`data/mastery/warframes.json` and deploy when the checklist changes. Wiki content is available under
+`data/mastery/warframes.json` and deploy when the checklist changes.
+The apps save a mastery mark under the entry's `id` or, without one, the slug of its name. When you rename an entry, give it an `id` with the value it had before
+(the old `id`, or the slug of the old name, such as `excalibur-umbra`), so the marks stay with it. Wiki content is available under
 [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/); additional terms apply.
 
 The same format is available for `primary`, `secondary`, `melee`, `kitgun`, `zaw`, `amp`, `sentinel`, `moa`, `hound`, `beast`, `robotic`, `archwing`, `archgun`,

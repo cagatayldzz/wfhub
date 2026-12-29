@@ -70,7 +70,8 @@ private fun parseMastery(category: String, body: String): List<MasteryItem> {
     val name = row.getString("name")
     val slug = Normalizer.normalize(name, Normalizer.Form.NFKD).replace(Regex("\\p{M}+"), "")
       .lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "-").trim('-')
-    val id = if (category == "warframes") slug else "$category:${row.text("id") ?: slug}"
+    val key = row.text("id") ?: slug
+    val id = if (category == "warframes") key else "$category:$key"
     MasteryItem(id, name, row.getInt("mastery"), row.optInt("level", -1).takeIf { it >= 0 }, row.text("image"), row.text("group"))
   }.distinctBy { it.id }
 }

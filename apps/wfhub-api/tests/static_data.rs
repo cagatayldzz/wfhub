@@ -36,6 +36,19 @@ fn every_mastery_file_exists() {
   }
 }
 
+/// The apps save a mark under the `id` of an entry, else the slug of its name: two entries must not share one.
+#[test]
+fn mastery_entries_have_their_own_marks() {
+  for name in MASTERY_CATEGORIES.iter().filter(|name| **name != "updated") {
+    let list = json(api().join(format!("data/mastery/{name}.json")));
+    let mut seen = std::collections::BTreeSet::new();
+    for entry in list.as_array().unwrap_or_else(|| panic!("{name} is not a list")) {
+      let mark = entry["id"].as_str().map_or_else(|| slug(entry["name"].as_str().unwrap()), str::to_string);
+      assert!(!mark.is_empty() && seen.insert(mark.clone()), "{name}: {mark}");
+    }
+  }
+}
+
 #[test]
 fn the_catalogue_lists_match_their_buckets() {
   for category in CATALOGUE_CATEGORIES {
