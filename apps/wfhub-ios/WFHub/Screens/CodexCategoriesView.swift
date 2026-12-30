@@ -19,6 +19,7 @@ struct CodexCategoriesView: View {
         } label: {
           CodexMenuCard(title: t("codexCatalogue"), subtitle: t("browseCategories"), icon: "book.closed")
         }.buttonStyle(.plain)
+        ChecklistCard()
       }.padding(10)
     }.navigationTitle(t("codex"))
   }

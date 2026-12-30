@@ -23,9 +23,6 @@ struct HomeView: View {
           .font(.system(size: 28, weight: .heavy))
           .padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 12)
 
-        ChecklistCard()
-          .padding(.horizontal, 16).padding(.vertical, 6)
-
         ForEach(Array(data.banners.enumerated()), id: \.offset) { _, banner in
           if let url = URL(string: banner.link) {
             Link(destination: url) {
