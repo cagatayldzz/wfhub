@@ -91,18 +91,16 @@ fissures, cycles, Baro Ki'Teer and Nightwave are already there, with the time le
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs only the checks of the folders a pull request or push changes:
+Each part has its own workflow in [`.github/workflows`](.github/workflows), which GitHub runs and lists only when a pull request or push changes its folders:
 
-| Changed | Runs |
-| --- | --- |
-| `apps/wfhub-api`, `scripts/api` | API unit tests, Worker tests, committed Worker build check |
-| `apps/wfhub-web` | Type check (the site itself is built by Cloudflare Workers Builds) |
-| `apps/wfhub-android` | Android unit tests |
-| `apps/wfhub-ios` | Shared core tests (there are no Swift tests) |
-| `crates` | Android unit tests and shared core tests |
-| `.github/workflows`, `scripts/ci` | Everything |
+| Workflow | Changed | Runs |
+| --- | --- | --- |
+| `api.yml` | `apps/wfhub-api`, `scripts/api` | API unit tests, Worker tests, committed Worker build check |
+| `web.yml` | `apps/wfhub-web` | Type check (the site itself is built by Cloudflare Workers Builds) |
+| `android.yml` | `apps/wfhub-android`, `crates` | Android unit tests |
+| `ios.yml` | `apps/wfhub-ios`, `crates` | Shared core tests (there are no Swift tests) |
 
-`All checks passed` is the one required check.
+A change to one of these workflow files also runs that workflow.
 
 ## Run from source
 

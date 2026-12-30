@@ -1,0 +1,50 @@
+name: Android
+
+# Its own workflow, so that GitHub lists it only when these paths change. Nothing here uses a secret, the token is
+# read-only, and `pull_request` (not `pull_request_target`) means a fork's code never runs with ours.
+
+on:
+  pull_request:
+    paths: &paths
+      - "apps/wfhub-android/**"
+      - "crates/**"
+      - ".github/workflows/android.yml"
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  # One group per pull request; every push to main is checked on its own, because it only tests what it changed.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  RUST_VERSION: "1.100.1"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  android:
+    name: "Unit tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      # The wrapper scripts are not committed, so Gradle is installed here (same version as scripts/app/android.sh).
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Toolchain
+        run: rustup default "$RUST_VERSION"
+      - name: Kotlin bindings of the shared core
+        run: bash scripts/app/build-core.sh android-bindings
+      - name: Unit tests
+        run: gradle -p apps/wfhub-android :app:testDebugUnitTest

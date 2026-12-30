@@ -1,0 +1,48 @@
+name: API
+
+# Its own workflow, so that GitHub lists it only when these paths change. Nothing here uses a secret, the token is
+# read-only, and `pull_request` (not `pull_request_target`) means a fork's code never runs with ours.
+
+on:
+  pull_request:
+    paths: &paths
+      - "apps/wfhub-api/**"
+      - "scripts/api/**"
+      - ".github/workflows/api.yml"
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  # One group per pull request; every push to main is checked on its own, because it only tests what it changed.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  RUST_VERSION: "1.100.1"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  api:
+    name: "Unit tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+      - name: Toolchain
+        run: rustup default "$RUST_VERSION"
+      - name: API tests
+        run: bash scripts/dev/rust.sh api-test
+      - name: Worker tests
+        working-directory: apps/wfhub-api/worker
+        run: node --import ./tests/register.mjs --test tests/
+      - name: The committed Worker build matches its sources
+        run: bash scripts/api/check-worker.sh

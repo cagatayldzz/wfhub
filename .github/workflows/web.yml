@@ -1,0 +1,39 @@
+name: Web
+
+# Its own workflow, so that GitHub lists it only when these paths change. Nothing here uses a secret, the token is
+# read-only, and `pull_request` (not `pull_request_target`) means a fork's code never runs with ours.
+
+on:
+  pull_request:
+    paths: &paths
+      - "apps/wfhub-web/**"
+      - ".github/workflows/web.yml"
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  # One group per pull request; every push to main is checked on its own, because it only tests what it changed.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  BUN_VERSION: "1.4.5"
+
+jobs:
+  web:
+    name: "Type check"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun install --cwd apps/wfhub-web --frozen-lockfile
+      - run: bun run --cwd apps/wfhub-web typecheck
