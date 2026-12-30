@@ -3,9 +3,15 @@ import SwiftUI
 
 @main
 struct WFHubApp: App {
+  @Environment(\.scenePhase) private var scenePhase
   @StateObject private var ads = AdsManager()
   var body: some Scene {
-    WindowGroup { RootView().environmentObject(ads).task { await ads.prepare() } }
+    WindowGroup { RootView().environmentObject(ads) }
+      .onChange(of: scenePhase, initial: true) { _, phase in
+        if phase == .active {
+          Task { await ads.prepare() }
+        }
+      }
   }
 }
 

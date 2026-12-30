@@ -7,12 +7,13 @@ import UserMessagingPlatform
 final class AdsManager: ObservableObject {
   @Published private(set) var ready = false
   @Published private(set) var privacyOptionsRequired = false
-  private var started = false
+  private var updatingAds = false
+  private var consentFlowCompleted = false
   private var sdkStarted = false
   private var loadedWidth: CGFloat = 0
   private(set) lazy var banner: BannerView = {
     let view = BannerView()
-    #if DEBUG
+    #if DEBUG || targetEnvironment(simulator)
       view.adUnitID = "ca-app-pub-3940256099942544/2435281174"
     #else
       view.adUnitID = "ca-app-pub-6626336739486650/9106298353"
@@ -24,29 +25,46 @@ final class AdsManager: ObservableObject {
 
   // Loads once per width; the same BannerView is reused so scrolling never creates new ad requests.
   func loadBanner(width: CGFloat) {
-    guard ready, width != loadedWidth else { return }
+    guard ready, UIApplication.shared.applicationState == .active, width != loadedWidth else { return }
+    guard let rootViewController = UIApplication.shared.connectedScenes
+      .compactMap({ $0 as? UIWindowScene })
+      .first(where: { $0.activationState == .foregroundActive && $0.keyWindow != nil })?
+      .keyWindow?.rootViewController
+    else { return }
     loadedWidth = width
-    banner.rootViewController =
-      UIApplication.shared.connectedScenes
-      .compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.first
+    banner.rootViewController = rootViewController
     banner.adSize = largeAnchoredAdaptiveBanner(width: width)
     banner.load(Request())
   }
 
   func prepare() async {
-    guard !started else { return }
-    started = true
-    do {
-      try await ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters())
-      try await ConsentForm.loadAndPresentIfRequired(from: nil)
-    } catch {
-      adLog("Ad privacy update failed: \(error.localizedDescription)")
+    #if targetEnvironment(simulator)
+      // AdMob's WebKit initialization can stall Simulator shutdown. Opt in when testing ads.
+      guard ProcessInfo.processInfo.arguments.contains("--enable-test-ads") else { return }
+    #endif
+    guard !updatingAds, UIApplication.shared.applicationState == .active else { return }
+    updatingAds = true
+    defer { updatingAds = false }
+
+    if !consentFlowCompleted {
+      do {
+        try await ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters())
+        guard UIApplication.shared.applicationState == .active else { return }
+        try await ConsentForm.loadAndPresentIfRequired(from: nil)
+      } catch {
+        adLog("Ad privacy update failed: \(error.localizedDescription)")
+      }
+      consentFlowCompleted = true
+      privacyOptionsRequired = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
     }
-    privacyOptionsRequired = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
     await startAdsIfAllowed()
   }
 
   func showPrivacyOptions() async {
+    guard privacyOptionsRequired, !updatingAds, UIApplication.shared.applicationState == .active else { return }
+    updatingAds = true
+    defer { updatingAds = false }
+
     do {
       try await ConsentForm.presentPrivacyOptionsForm(from: nil)
     } catch {
@@ -58,15 +76,19 @@ final class AdsManager: ObservableObject {
   private func startAdsIfAllowed() async {
     guard ConsentInformation.shared.canRequestAds else {
       ready = false
+      loadedWidth = 0
       return
     }
+    guard UIApplication.shared.applicationState == .active else { return }
     if !sdkStarted {
       if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
         await ATTrackingManager.requestTrackingAuthorization()
       }
+      guard UIApplication.shared.applicationState == .active else { return }
       await MobileAds.shared.start()
       sdkStarted = true
     }
+    guard UIApplication.shared.applicationState == .active else { return }
     ready = true
   }
 }
@@ -87,13 +109,14 @@ final class BannerDelegate: NSObject, BannerViewDelegate {
 
 struct HomeAdBanner: View {
   @EnvironmentObject private var ads: AdsManager
+  @Environment(\.scenePhase) private var scenePhase
   // The banner follows the width its parent offers, not the screen: on iPhone Duo the side tab bar makes the content narrower than the screen.
   @State private var available: CGFloat = 0
 
   var body: some View {
     let width = min(max(available, 200), 728)
     Group {
-      if available > 0 {
+      if available > 0, scenePhase == .active {
         BannerContainer(banner: ads.banner)
           .frame(width: width, height: largeAnchoredAdaptiveBanner(width: width).size.height)
           .onAppear { ads.loadBanner(width: width) }
