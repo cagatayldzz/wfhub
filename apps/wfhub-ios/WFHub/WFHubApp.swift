@@ -1,11 +1,11 @@
+import StoreKit
 import SwiftUI
 
 @main
 struct WFHubApp: App {
   @StateObject private var ads = AdsManager()
-  @StateObject private var rating = RatingCenter()
   var body: some Scene {
-    WindowGroup { RootView().environmentObject(ads).environmentObject(rating).task { await ads.prepare() } }
+    WindowGroup { RootView().environmentObject(ads).task { await ads.prepare() } }
   }
 }
 
@@ -15,7 +15,9 @@ extension Route: Identifiable {
 }
 
 struct RootView: View {
-  @EnvironmentObject private var rating: RatingCenter
+  @Environment(\.requestReview) private var requestReview
+  @Environment(\.scenePhase) private var scenePhase
+  @State private var rating = RatingCenter()
   @State private var selection =
     ProcessInfo.processInfo.arguments.firstIndex(of: "--preview-tab").flatMap { index in
       let args = ProcessInfo.processInfo.arguments
@@ -45,16 +47,17 @@ struct RootView: View {
         }
         .transition(.opacity)
       }
-      if rating.isOpen {
-        RatingModal { rated in rating.close(rated: rated) }
-      }
     }
-    .animation(.easeInOut(duration: 0.2), value: rating.isOpen)
     .task {
-      // A few seconds into a launch, on the first tab and past the welcome screens: the stars window when it is time.
       rating.countLaunch()
-      try? await Task.sleep(for: .seconds(4))
-      if selection == 0, !showOnboarding { rating.askIfDue() }
+      do {
+        try await Task.sleep(for: .seconds(4))
+      } catch {
+        return
+      }
+      if scenePhase == .active, selection == 0, !showOnboarding, rating.recordRequestIfDue() {
+        requestReview()
+      }
     }
     .tint(WFStyle.accent)
     .preferredColorScheme(colorScheme)
