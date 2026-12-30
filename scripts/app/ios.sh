@@ -87,7 +87,7 @@ build_simulator() {
 }
 
 install() {
-  local booted simulator
+  local booted simulator developer_dir
   booted="$(xcrun simctl list devices booted)"
   simulator="$(printf '%s\n' "$booted" | awk -v requested="${1:-}" '
     /^-- / { ios = ($2 == "iOS") }
@@ -110,7 +110,6 @@ install() {
     if [ -n "$simulator" ]; then
       echo "No simulator is running; booting $simulator"
       xcrun simctl boot "$simulator"
-      open -a Simulator 2>/dev/null || true
       xcrun simctl bootstatus "$simulator" -b >/dev/null
     fi
   fi
@@ -123,6 +122,16 @@ install() {
   build_simulator "id=$simulator"
   xcrun simctl install "$simulator" "$simulator_app"
   xcrun simctl launch "$simulator" com.wfhub.cagatayldzz
+
+  developer_dir="$(xcode-select -p)"
+  # Xcode 27 moved the simulator UI to Device Hub.
+  if [ -d "$developer_dir/../Applications/DeviceHub.app" ]; then
+    open -a "$developer_dir/../Applications/DeviceHub.app" "devices://manage/select?id=$simulator" ||
+      echo "warning: WFHub launched, but Device Hub could not be opened." >&2
+  else
+    open -a "$developer_dir/Applications/Simulator.app" ||
+      echo "warning: WFHub launched, but Simulator could not be opened." >&2
+  fi
 }
 
 release() (
