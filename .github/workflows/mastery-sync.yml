@@ -1,8 +1,7 @@
 name: Mastery sync
 
-# Compares the mastery lists with the Warframe Wiki every day and opens a pull request when something is new. A second job asks
-# the game's own Public Export, which is ahead of the wiki, and keeps an issue about what the lists lack. Nothing is deployed
-# until a person merges the pull request.
+# Compares the mastery lists with the Warframe Wiki every day and opens a pull request when something is new. Nothing is
+# deployed until a person merges the pull request.
 # The repository setting "Allow GitHub Actions to create and approve pull requests" has to be on.
 
 on:
@@ -68,45 +67,4 @@ jobs:
               || gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/report.md"
           else
             gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/report.md"
-          fi
-
-  early-warning:
-    name: "Ask the Public Export"
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: main
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .node-version
-      - id: check
-        name: Check
-        run: |
-          code=0
-          node scripts/api/check-public-export.mjs --report "$RUNNER_TEMP/report.md" || code=$?
-          [ "$code" = 0 ] || [ "$code" = 2 ] || exit "$code"
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-      - name: Issue
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          CODE: ${{ steps.check.outputs.code }}
-          TITLE: "Warframe has items the mastery lists lack"
-        run: |
-          number="$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")"
-          if [ "$CODE" = 0 ]; then
-            [ -z "$number" ] || gh issue close "$number" --comment "The lists have them now."
-          elif [ -z "$number" ]; then
-            gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/report.md" --assignee "$GITHUB_REPOSITORY_OWNER" \
-              || gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/report.md"
-          elif [ "$(gh issue view "$number" --json body --jq .body | tr -d '\r')" != "$(cat "$RUNNER_TEMP/report.md")" ]; then
-            # An edit notifies nobody, a comment does.
-            gh issue edit "$number" --body-file "$RUNNER_TEMP/report.md"
-            gh issue comment "$number" --body-file "$RUNNER_TEMP/report.md"
           fi

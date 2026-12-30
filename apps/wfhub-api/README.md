@@ -266,11 +266,6 @@ The [Mastery sync](../../.github/workflows/mastery-sync.yml) workflow runs the s
 that names it; merging the pull request deploys it. The run fails, and writes nothing, when an entry disappeared or the page has a table the script does not know.
 After a real removal or rename, run `bun run mastery:sync --allow-removals` and commit the result.
 
-The wiki is updated by people, some time after the game. The same workflow therefore also asks Digital Extremes'
-[Public Export](https://wiki.warframe.com/w/Public_Export) and keeps an issue about equipment, Star Chart nodes and Railjack intrinsic ranks the lists lack
-(`bun run export:check`). It changes no list. What is in the game but gives no mastery is recorded in `scripts/api/public-export-known.json`
-(`bun run export:accept`).
-
 The apps save a mastery mark under the entry's `id` or, without one, the slug of its name. When you rename an entry, give it an `id` with the value it had before
 (the old `id`, or the slug of the old name, such as `excalibur-umbra`), so the marks stay with it. Wiki content is available under
 [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/); additional terms apply.
