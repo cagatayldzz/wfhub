@@ -810,6 +810,12 @@
     "mastery": 3000
   },
   {
+    "name": "Rauta Prime",
+    "image": "https://wiki.warframe.com/images/thumb/RautaPrime.png/64px-RautaPrime.png?8def1",
+    "level": 30,
+    "mastery": 3000
+  },
+  {
     "name": "Reconifex",
     "image": "https://wiki.warframe.com/images/thumb/Reconifex.png/64px-Reconifex.png?f40f7",
     "level": 30,
@@ -1136,6 +1142,12 @@
   {
     "name": "Vinquibus",
     "image": "https://wiki.warframe.com/images/thumb/Vinquibus.png/64px-Vinquibus.png?71a64",
+    "level": 30,
+    "mastery": 3000
+  },
+  {
+    "name": "Vondar",
+    "image": "https://wiki.warframe.com/images/thumb/Vondar.png/64px-Vondar.png?aecac",
     "level": 30,
     "mastery": 3000
   },

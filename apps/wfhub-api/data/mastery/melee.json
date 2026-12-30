@@ -192,6 +192,12 @@
     "mastery": 3000
   },
   {
+    "name": "Dabormu",
+    "image": "https://wiki.warframe.com/images/thumb/Dabormu.png/64px-Dabormu.png?aecac",
+    "level": 30,
+    "mastery": 3000
+  },
+  {
     "name": "Dakra Prime",
     "image": "https://wiki.warframe.com/images/thumb/DakraPrime.png/64px-DakraPrime.png?2c888",
     "level": 30,
@@ -948,6 +954,12 @@
     "mastery": 3000
   },
   {
+    "name": "Rain & Shine",
+    "image": "https://wiki.warframe.com/images/thumb/Rain%26Shine.png/64px-Rain%26Shine.png?aecac",
+    "level": 30,
+    "mastery": 3000
+  },
+  {
     "name": "Rakta Dark Dagger",
     "image": "https://wiki.warframe.com/images/thumb/RaktaDarkDagger.png/64px-RaktaDarkDagger.png?3d82b",
     "level": 30,
@@ -1292,6 +1304,12 @@
   {
     "name": "Vitrica",
     "image": "https://wiki.warframe.com/images/thumb/Vitrica.png/64px-Vitrica.png?54002",
+    "level": 30,
+    "mastery": 3000
+  },
+  {
+    "name": "Vitrica Prime",
+    "image": "https://wiki.warframe.com/images/thumb/VitricaPrime.png/64px-VitricaPrime.png?d7853",
     "level": 30,
     "mastery": 3000
   },

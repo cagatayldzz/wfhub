@@ -2318,5 +2318,149 @@
     "level": null,
     "mastery": 0,
     "group": "Duviri"
+  },
+  {
+    "id": "Fornax:TauNode121",
+    "name": "Elder Rustgarden to Lastbloom Lounge Racket",
+    "image": null,
+    "level": null,
+    "mastery": 0,
+    "group": "Fornax"
+  },
+  {
+    "id": "Fornax:TauNode123",
+    "name": "Elder Rustgarden to Lastbloom Lounge Spy",
+    "image": null,
+    "level": null,
+    "mastery": 0,
+    "group": "Fornax"
+  },
+  {
+    "id": "Fornax:TauNode103",
+    "name": "Elder Rustgarden to Manifold 90-BF Assassination",
+    "image": null,
+    "level": null,
+    "mastery": 0,
+    "group": "Fornax"
+  },
+  {
+    "id": "Fornax:TauNode105",
+    "name": "Elder Rustgarden to Manifold 90-BF Void Cascade",
+    "image": null,
+    "level": null,
+    "mastery": 0,
+    "group": "Fornax"
+  },
+  {
+    "id": "Fornax:TauNode112",
+    "name": "Lastbloom Lounge to Elder Rustgarden Mayhem",
+    "image": null,
+    "level": null,
+    "mastery": 150,
+    "group": "Fornax"
+  },
+  {
+    "id": "Fornax:TauNode124",
+    "name": "Lastbloom Lounge to Elder Rustgarden Survival",
+    "image": null,
+    "level": null,
+    "mastery": 150,
+    "group": "Fornax"
+  },
+  {
+    "id": "Fornax:TauNode102",
+    "name": "Lastbloom Lounge to Manifold 90-BF Assassination",
+    "image": null,
+    "level": null,
+    "mastery": 250,
+    "group": "Fornax"
+  },
+  {
+    "id": "Fornax:TauNode104",
+    "name": "Lastbloom Lounge to Manifold 90-BF Void Cascade",
+    "image": null,
+    "level": null,
+    "mastery": 150,
+    "group": "Fornax"
+  },
+  {
+    "id": "Fornax:TauNode120",
+    "name": "Manifold 90-BF to Elder Rustgarden Racket",
+    "image": null,
+    "level": null,
+    "mastery": 150,
+    "group": "Fornax"
+  },
+  {
+    "id": "Fornax:TauNode125",
+    "name": "Manifold 90-BF to Elder Rustgarden Survival",
+    "image": null,
+    "level": null,
+    "mastery": 0,
+    "group": "Fornax"
+  },
+  {
+    "id": "Fornax:TauNode113",
+    "name": "Manifold 90-BF to Lastbloom Lounge Mayhem",
+    "image": null,
+    "level": null,
+    "mastery": 0,
+    "group": "Fornax"
+  },
+  {
+    "id": "Fornax:TauNode122",
+    "name": "Manifold 90-BF to Lastbloom Lounge Spy",
+    "image": null,
+    "level": null,
+    "mastery": 150,
+    "group": "Fornax"
+  },
+  {
+    "id": "Perita:TauNode156",
+    "name": "Basalt",
+    "image": null,
+    "level": null,
+    "mastery": 150,
+    "group": "Perita"
+  },
+  {
+    "id": "Perita:TauNode155",
+    "name": "Coral",
+    "image": null,
+    "level": null,
+    "mastery": 150,
+    "group": "Perita"
+  },
+  {
+    "id": "Perita:TauNode153",
+    "name": "Garnet",
+    "image": null,
+    "level": null,
+    "mastery": 250,
+    "group": "Perita"
+  },
+  {
+    "id": "Perita:TauNode151",
+    "name": "Olivine",
+    "image": null,
+    "level": null,
+    "mastery": 150,
+    "group": "Perita"
+  },
+  {
+    "id": "Perita:TauNode152",
+    "name": "Ooid",
+    "image": null,
+    "level": null,
+    "mastery": 150,
+    "group": "Perita"
+  },
+  {
+    "id": "Perita:TauNode154",
+    "name": "Silica",
+    "image": null,
+    "level": null,
+    "mastery": 150,
+    "group": "Perita"
   }
 ]

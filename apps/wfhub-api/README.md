@@ -62,7 +62,7 @@ feedback/                 the owner's feedback list (served at /feedback/, reads
 _headers                  the cache rules of data/, swagger/, status/ and feedback/; scripts/web/build-site.sh appends it to the site's own
 data/                     what the Worker serves (copied to /data)
   events.json             the banners (by hand)
-  mastery/<name>.json     mastery checklists (by hand)
+  mastery/<name>.json     mastery checklists (made by mastery:sync)
   catalogue/              made by catalogue:export: <category>.json, <category>/<first character of slug>.json and manifest.json
   recipes/                made by recipes:export: index.json, then like catalogue/
   worldstate/             made by worldstate:export: tables.json, names/<shard>.json and manifest.json
@@ -253,10 +253,24 @@ hand, add it to `market-overrides.json` (market slug to a list of `<category>/<s
 
 ## Mastery and events
 
-`GET /api/mastery/warframes.json` returns the main Warframe checklist as an array of `{ "name", "image", "level", "mastery" }`. It is a manually maintained snapshot of
-the [Warframe Wiki checklist](https://wiki.warframe.com/w/Mastery_Rank_Checklist), checked against the main Warframe table on 2026-11-07 (wiki page last edited
-2026-10-23); Founder exclusives are in a separate wiki section and are not included. Image URLs point to the thumbnails shown in the wiki checklist. Update
-`data/mastery/warframes.json` and deploy when the checklist changes.
+`GET /api/mastery/warframes.json` returns the main Warframe checklist as an array of `{ "name", "image", "level", "mastery" }`. The lists are made from the
+[Warframe Wiki checklist](https://wiki.warframe.com/w/Mastery_Rank_Checklist) by `scripts/api/sync-mastery.mjs`; do not edit them by hand, except for an `id` (below).
+Founder exclusives are in their own lists. Image URLs point to the thumbnails shown in the wiki checklist.
+
+```sh
+bun run mastery:check   # what is new on the wiki; writes nothing, exits 2 when something differs
+bun run mastery:sync    # writes data/mastery and updated.json
+```
+
+The [Mastery sync](../../.github/workflows/mastery-sync.yml) workflow runs the sync every day. When the wiki has something new, it opens (or updates) a pull request
+that names it; merging the pull request deploys it. The run fails, and writes nothing, when an entry disappeared or the page has a table the script does not know.
+After a real removal or rename, run `bun run mastery:sync --allow-removals` and commit the result.
+
+The wiki is updated by people, some time after the game. The same workflow therefore also asks Digital Extremes'
+[Public Export](https://wiki.warframe.com/w/Public_Export) and keeps an issue about equipment, Star Chart nodes and Railjack intrinsic ranks the lists lack
+(`bun run export:check`). It changes no list. What is in the game but gives no mastery is recorded in `scripts/api/public-export-known.json`
+(`bun run export:accept`).
+
 The apps save a mastery mark under the entry's `id` or, without one, the slug of its name. When you rename an entry, give it an `id` with the value it had before
 (the old `id`, or the slug of the old name, such as `excalibur-umbra`), so the marks stay with it. Wiki content is available under
 [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/); additional terms apply.

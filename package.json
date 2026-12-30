@@ -17,6 +17,11 @@
     "api:test": "bash scripts/dev/rust.sh api-test",
     "api:build": "bash scripts/api/build-worker.sh",
 
+    "mastery:check": "node scripts/api/sync-mastery.mjs --check",
+    "mastery:sync": "node scripts/api/sync-mastery.mjs",
+    "export:check": "node scripts/api/check-public-export.mjs",
+    "export:accept": "node scripts/api/check-public-export.mjs --accept",
+
     "catalogue:fetch": "bash scripts/api/fetch-catalogue.sh",
     "catalogue:export": "bash scripts/dev/rust.sh export-catalogue",
     "recipes:export": "bash scripts/dev/rust.sh export-recipes",

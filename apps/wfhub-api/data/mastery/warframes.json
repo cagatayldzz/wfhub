@@ -48,6 +48,12 @@
     "mastery": 6000
   },
   {
+    "name": "Brysko",
+    "image": "https://wiki.warframe.com/images/thumb/Brysko_Thumb.png/64px-Brysko_Thumb.png?48d4d",
+    "level": 30,
+    "mastery": 6000
+  },
+  {
     "name": "Caliban",
     "image": "https://wiki.warframe.com/images/thumb/Caliban_Thumb.png/64px-Caliban_Thumb.png?c916e",
     "level": 30,
@@ -302,6 +308,12 @@
   {
     "name": "Kullervo",
     "image": "https://wiki.warframe.com/images/thumb/Kullervo_Thumb.png/64px-Kullervo_Thumb.png?42424",
+    "level": 30,
+    "mastery": 6000
+  },
+  {
+    "name": "Kullervo Prime",
+    "image": "https://wiki.warframe.com/images/thumb/KullervoPrime_Thumb.png/64px-KullervoPrime_Thumb.png?f3dc6",
     "level": 30,
     "mastery": 6000
   },
