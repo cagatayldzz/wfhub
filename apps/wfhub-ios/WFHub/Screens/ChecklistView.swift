@@ -50,8 +50,8 @@ struct ChecklistView: View {
         Section {
           Text(t("checklistLocalNote")).font(.footnote).foregroundStyle(.secondary)
         }
-        section(t("daily"), list.items.filter { $0.rule != .weekly })
-        section(t("weekly"), list.items.filter { $0.rule == .weekly })
+        section(t("daily"), list.items.filter { $0.rule != .weekly }, at: context.date)
+        section(t("weekly"), list.items.filter { $0.rule == .weekly }, at: context.date)
         if editing && list.canAdd {
           Section {
             TextField(t("checklistNewObjective"), text: $newTitle).submitLabel(.done).onSubmit(add)
@@ -72,18 +72,18 @@ struct ChecklistView: View {
     }
   }
 
-  @ViewBuilder private func section(_ title: String, _ items: [Objective]) -> some View {
+  @ViewBuilder private func section(_ title: String, _ items: [Objective], at date: Date) -> some View {
     let shown = editing ? items : items.filter { !$0.hidden }
     if !shown.isEmpty {
       Section(title) {
         ForEach(shown, id: \.id) { item in
-          if editing { editRow(item) } else { row(item) }
+          if editing { editRow(item) } else { row(item, at: date) }
         }
       }
     }
   }
 
-  private func row(_ item: Objective) -> some View {
+  private func row(_ item: Objective, at date: Date) -> some View {
     Button {
       stored = objectiveSetDone(stored: stored, id: item.id, done: !item.done, nowUnix: Self.now)
     } label: {
@@ -92,7 +92,10 @@ struct ChecklistView: View {
           .foregroundStyle(item.done ? WFStyle.accent : Color.secondary)
         Text(item.title).strikethrough(item.done).foregroundStyle(item.done ? .secondary : .primary)
           .frame(maxWidth: .infinity, alignment: .leading)
-        Countdown(expiry: item.resetsAt).font(.caption).foregroundStyle(.secondary)
+        // Plain text, not `Countdown`: a timeline of its own takes all the width the row offers, and the list never settles its layout.
+        if let left = countdown(expiry: item.resetsAt, nowUnix: Int64(date.timeIntervalSince1970)) {
+          Text(left).font(.caption.bold()).foregroundStyle(.secondary)
+        }
       }
       .contentShape(Rectangle())
     }
