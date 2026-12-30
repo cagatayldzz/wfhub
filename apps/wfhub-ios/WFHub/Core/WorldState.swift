@@ -23,14 +23,14 @@ enum WorldState {
 
   private static var nowMs: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
-  /// A section of the game state. At most two requests, one per provider; the fallback is only for failures another provider may not
+  /// A section of the game state. Each provider is asked once (only a request that got no answer is sent again); the fallback is only for failures another provider may not
   /// have (timeouts, 429, 5xx) and for a first-party copy that is stale. Throws when nothing answered.
   static func get(platform: String, endpoint: String) async throws -> Answer {
     var stale: Answer?
     var failure: Error?
     for candidate in router.plan(platform: platform, endpoint: endpoint, nowMs: nowMs) {
       guard let url = URL(string: candidate.url) else { continue }
-      let reply = await API.request(url)
+      let reply = await API.request(url, retryStatuses: false)
       if reply.cancelled { throw CancellationError() }
       switch router.judge(provider: candidate.provider, status: reply.status.map(UInt16.init), stale: reply.stale, nowMs: nowMs) {
       case .accept:

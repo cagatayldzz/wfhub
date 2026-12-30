@@ -217,24 +217,23 @@ enum API {
 
   /// The translation key of the text for a failed load; nil for a cancellation, which is not shown (the core decides).
   static func messageKey(for error: Error) -> String? {
-    let failure: TransportFailure
+    failureKind(failure: transportFailure(error)).map { failureMessageKey(kind: $0) }
+  }
+
+  private static func transportFailure(_ error: Error) -> TransportFailure {
     switch error {
-    case is CancellationError: return nil
-    case let error as StatusError: failure = .status(status: UInt16(clamping: error.status))
-    case let error as URLError: failure = .urlError(code: Int32(clamping: error.errorCode))
-    default: failure = .unreadable
+    case is CancellationError: return .urlError(code: Int32(URLError.cancelled.rawValue))
+    case let error as StatusError: return .status(status: UInt16(clamping: error.status))
+    case let error as URLError: return .urlError(code: Int32(clamping: error.errorCode))
+    default: return .unreadable
     }
-    return failureKind(failure: failure).map { failureMessageKey(kind: $0) }
   }
 
   static func fetchData(_ url: URL) async throws -> Data {
-    var request = URLRequest(url: url)
-    request.timeoutInterval = 30
-    request.setValue("application/json", forHTTPHeaderField: "Accept")
-    let (data, response) = try await URLSession.shared.data(for: request)
-    guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-    guard (200..<300).contains(http.statusCode) else { throw StatusError(status: http.statusCode) }
-    return data
+    let reply = await request(url)
+    if reply.cancelled { throw CancellationError() }
+    if let data = reply.data { return data }
+    throw reply.failure
   }
 
   static func fetch(_ url: URL) async throws -> Any {
@@ -249,9 +248,43 @@ enum API {
     var stale = false
     var error: Error?
     var cancelled = false
+    var retryAfter: String?
+
+    var failure: Error { error ?? status.map { StatusError(status: $0) } ?? URLError(.badServerResponse) }
   }
 
-  static func request(_ url: URL) async -> Reply {
+  private struct ReadKey: Hashable {
+    let url: URL
+    let retryStatuses: Bool
+  }
+
+  /// Identical reads that run at the same time share one request.
+  private static let reads = SingleFlight<ReadKey, Reply>()
+
+  /// The one way a read goes out. A transient failure is sent again after a wait (which failures and how long: `retry_delay_ms` of
+  /// the core). With `retryStatuses: false` an error status is returned at once and only a request that got no answer is sent again
+  /// (the live game state, where the core asks the other provider instead). The key is the address (the core builds them, so equal
+  /// resources have equal addresses) and that choice; every read sends the same headers.
+  static func request(_ url: URL, retryStatuses: Bool = true) async -> Reply {
+    let reply = await reads.run(ReadKey(url: url, retryStatuses: retryStatuses)) {
+      var reply = await send(url)
+      var retries: UInt32 = 0
+      while reply.data == nil, !reply.cancelled, retryStatuses || reply.status == nil {
+        guard
+          let wait = retryDelayMs(
+            failure: transportFailure(reply.failure), retries: retries, retryAfter: reply.retryAfter,
+            nowUnix: Int64(Date().timeIntervalSince1970), random: Double.random(in: 0...1))
+        else { break }
+        do { try await Task.sleep(nanoseconds: wait * 1_000_000) } catch { return Reply(error: error, cancelled: true) }
+        reply = await send(url)
+        retries += 1
+      }
+      return reply
+    }
+    return reply ?? Reply(error: CancellationError(), cancelled: true)
+  }
+
+  private static func send(_ url: URL) async -> Reply {
     var request = URLRequest(url: url)
     request.timeoutInterval = 30
     request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -259,7 +292,9 @@ enum API {
       let (data, response) = try await URLSession.shared.data(for: request)
       guard let http = response as? HTTPURLResponse else { return Reply(error: URLError(.badServerResponse)) }
       let stale = http.value(forHTTPHeaderField: "x-worldstate-stale") == "1"
-      return Reply(status: http.statusCode, data: (200..<300).contains(http.statusCode) ? data : nil, stale: stale)
+      return Reply(
+        status: http.statusCode, data: (200..<300).contains(http.statusCode) ? data : nil, stale: stale,
+        retryAfter: http.value(forHTTPHeaderField: "Retry-After"))
     } catch {
       return Reply(error: error, cancelled: Task.isCancelled || (error as? URLError)?.code == .cancelled)
     }

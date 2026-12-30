@@ -2,7 +2,7 @@
 //!
 //! The rule of this crate: the clients fetch (HTTP is theirs), render and store preferences; everything in between is here: where to
 //! fetch (`urls`), how to read the answer (`home`, `activity`, `codex`, `market`, `mastery`), text (`text`, `i18n`, `time`), what a failed
-//! request is called (`failure`) and feedback validation.
+//! request is called (`failure`), when it is sent again (`retry`) and feedback validation.
 //! Nothing in here does I/O, so every function is deterministic and unit tested.
 
 mod activity;
@@ -17,6 +17,7 @@ mod mastery;
 mod objectives;
 mod provider;
 mod rating;
+mod retry;
 mod routes;
 mod search;
 mod text;
@@ -35,6 +36,7 @@ pub use mastery::*;
 pub use objectives::*;
 pub use provider::*;
 pub use rating::*;
+pub use retry::*;
 pub use routes::*;
 pub use search::*;
 pub use text::*;

@@ -24,7 +24,7 @@ object WorldState {
   }
 
   /**
-   * A section of the game state. At most two requests, one per provider; the fallback is only for failures another provider may not
+   * A section of the game state. Each provider is asked once (only a request that got no answer is sent again); the fallback is only for failures another provider may not
    * have (timeouts, 429, 5xx) and for a first-party copy that is stale. Throws when nothing answered.
    */
   suspend fun get(platform: String, endpoint: String): Answer {
@@ -32,7 +32,7 @@ object WorldState {
     var staleAnswer: Answer? = null
     var failure: Exception? = null
     for (candidate in router.plan(platform, endpoint, System.currentTimeMillis())) {
-      val answer = Http.request(candidate.url)
+      val answer = Http.request(candidate.url, retryStatuses = false)
       when (router.judge(candidate.provider, answer.status?.toUShort(), answer.stale, System.currentTimeMillis())) {
         Verdict.ACCEPT -> return Answer(answer.body.orEmpty(), candidate.provider, false)
         Verdict.ACCEPT_STALE -> if (staleAnswer == null) staleAnswer = Answer(answer.body.orEmpty(), candidate.provider, true)
