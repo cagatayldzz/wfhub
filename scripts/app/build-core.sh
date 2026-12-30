@@ -2,6 +2,7 @@
 # Builds the shared Rust core (crates/wfhub-core) and its UniFFI bindings for a client.
 #   bash scripts/app/build-core.sh ios      -> apps/wfhub-ios/Generated  (WFHubCore.xcframework + Sources/wfhub_core.swift)
 #   bash scripts/app/build-core.sh android  -> apps/wfhub-android/app/src/main/{jniLibs,generated}
+#   bash scripts/app/build-core.sh android-bindings  -> only app/src/main/generated: enough for the unit tests, no NDK needed
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 manifest="$root/crates/Cargo.toml"
@@ -37,17 +38,22 @@ ios() {
   echo "iOS core ready: $out"
 }
 
+android_bindings() {
+  bindgen "$(host_library)" kotlin "$root/apps/wfhub-android/app/src/main/generated"
+}
+
 android() {
   command -v cargo-ndk >/dev/null || { echo "error: cargo-ndk not found; run: cargo install cargo-ndk" >&2; exit 1; }
   local app="$root/apps/wfhub-android/app/src/main"
   rm -rf "$app/jniLibs" "$app/generated"
   # cargo-ndk reads the Cargo.toml of the folder it runs in (newer versions ignore --manifest-path for that), so it runs in crates/.
   (cd "$root/crates" && cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o "$app/jniLibs" build --release -p wfhub-core)
-  bindgen "$(host_library)" kotlin "$app/generated"
+  android_bindings
   echo "Android core ready: $app"
 }
 
 case "${1:-}" in
   ios|android) "$1" ;;
-  *) echo "Usage: bash scripts/app/build-core.sh {ios|android}" >&2; exit 2 ;;
+  android-bindings) android_bindings ;;
+  *) echo "Usage: bash scripts/app/build-core.sh {ios|android|android-bindings}" >&2; exit 2 ;;
 esac

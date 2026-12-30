@@ -91,7 +91,18 @@ fissures, cycles, Baro Ki'Teer and Nightwave are already there, with the time le
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) checks the API (Rust tests, the Worker build) and the website (types, locked build). It has **no Android or iOS job, on purpose**: the apps are tested on the developer's machine, because `bun run android:release` and `bun run ios:release` run the shared core tests (and the Android unit tests) before they build and upload. Do not add mobile CI jobs.
+GitHub Actions (`.github/workflows/ci.yml`) runs only the checks of the folders a pull request or push changes:
+
+| Changed | Runs |
+| --- | --- |
+| `apps/wfhub-api`, `scripts/api` | API unit tests, Worker tests, committed Worker build check |
+| `apps/wfhub-web` | Type check (the site itself is built by Cloudflare Workers Builds) |
+| `apps/wfhub-android` | Android unit tests |
+| `apps/wfhub-ios` | Shared core tests (there are no Swift tests) |
+| `crates` | Android unit tests and shared core tests |
+| `.github/workflows`, `scripts/ci` | Everything |
+
+`All checks passed` is the one required check.
 
 ## Run from source
 
