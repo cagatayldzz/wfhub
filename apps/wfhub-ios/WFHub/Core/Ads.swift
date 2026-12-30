@@ -29,7 +29,7 @@ final class AdsManager: ObservableObject {
     banner.rootViewController =
       UIApplication.shared.connectedScenes
       .compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }.first
-    banner.adSize = currentOrientationAnchoredAdaptiveBanner(width: width)
+    banner.adSize = largeAnchoredAdaptiveBanner(width: width)
     banner.load(Request())
   }
 
@@ -95,7 +95,7 @@ struct HomeAdBanner: View {
     Group {
       if available > 0 {
         BannerContainer(banner: ads.banner)
-          .frame(width: width, height: currentOrientationAnchoredAdaptiveBanner(width: width).size.height)
+          .frame(width: width, height: largeAnchoredAdaptiveBanner(width: width).size.height)
           .onAppear { ads.loadBanner(width: width) }
           .onChange(of: width) { _, newWidth in ads.loadBanner(width: newWidth) }
       } else {
