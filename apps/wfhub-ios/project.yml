@@ -13,7 +13,7 @@ settings:
   base:
     # The app and its widget extension must carry the same version and build number.
     MARKETING_VERSION: "2.4"
-    CURRENT_PROJECT_VERSION: "2"
+    CURRENT_PROJECT_VERSION: "3"
 schemes:
   WFHub:
     build:

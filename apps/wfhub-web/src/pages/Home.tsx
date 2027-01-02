@@ -26,12 +26,12 @@ const SCREENS = [1, 2, 3, 4, 5];
 const STAT_VALUES = ["17+", "15", "MIT", "0"];
 
 // What the sections of the page share.
-const SECTION = "py-32 tablet:py-24 mobile:py-16";
-const HEAD = "reveal mx-auto mb-16 max-w-[900px] text-center mobile:mb-9";
+const SECTION = "py-24 tablet:py-[72px] mobile:py-14";
+const HEAD = "reveal mx-auto mb-12 max-w-[900px] text-center mobile:mb-9";
 const H2 =
-  "m-0 text-[clamp(34px,5.6vw,76px)] leading-[1.05] font-semibold tracking-[-.04em] text-balance [&:lang(ja,ko,zh,th)]:tracking-normal";
+  "m-0 text-[clamp(28px,3.4vw,44px)] leading-[1.12] font-semibold tracking-[-.03em] text-balance [&:lang(ja,ko,zh,th)]:tracking-normal";
 const LEAD =
-  "mx-auto m-0 mt-5 max-w-[56ch] text-[clamp(17px,1.8vw,22px)] leading-normal text-steel";
+  "mx-auto m-0 mt-4 max-w-[56ch] text-[clamp(16px,1.4vw,19px)] leading-normal text-steel";
 const LINK =
   "mt-5 inline-flex gap-1.5 text-[17px] font-medium text-accent-hi hover:underline hover:underline-offset-4";
 const TILE = "reveal bg-panel rounded-[28px]";
@@ -56,10 +56,10 @@ export default function Home() {
               {t.bannerCta}
             </span>
           </a>
-          <h1 className="mobile:text-[clamp(40px,12vw,56px)] micro:text-[36px] mt-8 mb-0 max-w-[14ch] text-[clamp(52px,8.4vw,118px)] leading-[.98] font-semibold tracking-[-.048em] text-balance [&:lang(ja,ko,zh,th)]:max-w-[24ch] [&:lang(ja,ko,zh,th)]:leading-[1.15] [&:lang(ja,ko,zh,th)]:tracking-normal">
+          <h1 className="mobile:text-[clamp(32px,9.5vw,42px)] micro:text-[30px] mt-8 mb-0 max-w-[18ch] text-[clamp(40px,5vw,68px)] leading-[1.05] font-semibold tracking-[-.035em] text-balance [&:lang(ja,ko,zh,th)]:max-w-[24ch] [&:lang(ja,ko,zh,th)]:leading-[1.15] [&:lang(ja,ko,zh,th)]:tracking-normal">
             {t.h1a} <em className="text-accent-hi not-italic">{t.h1b}</em>
           </h1>
-          <p className="text-steel mobile:text-[17px] mt-7 mb-0 max-w-[54ch] text-[clamp(18px,2vw,24px)] leading-normal text-balance">
+          <p className="text-steel mobile:text-[17px] mt-7 mb-0 max-w-[54ch] text-[clamp(17px,1.5vw,20px)] leading-normal text-balance">
             {t.lead}
           </p>
           <div className="mobile:w-full mobile:flex-col mobile:gap-2.5 mt-9 flex flex-wrap justify-center gap-3">
@@ -102,7 +102,7 @@ export default function Home() {
           <div className="reveal mobile:grid-cols-2 mobile:gap-y-8 grid grid-cols-4 text-center">
             {t.stats.map((label, i) => (
               <div key={label}>
-                <b className="block text-[clamp(40px,6vw,76px)] leading-none font-semibold tracking-[-.04em]">
+                <b className="block text-[clamp(30px,3.6vw,46px)] leading-none font-semibold tracking-[-.04em]">
                   {STAT_VALUES[i]}
                 </b>
                 <span className="text-steel mt-2 block text-[15px]">
