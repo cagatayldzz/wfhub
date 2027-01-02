@@ -139,8 +139,8 @@ pub fn activity_image_url(endpoint: String) -> String {
   public_url(format!("activities/{name}.png"))
 }
 
-/// WFHub's own picture of a category: every item of a category shares it, so new game content needs none. Takes the Codex
-/// categories and the ones of the mastery checklist; never a picture from the game.
+/// WFHub's own picture of a category, also the stand-in for an item without one (`item_image_url`). Takes the Codex categories
+/// and the ones of the mastery checklist; never a picture from the game.
 #[uniffi::export]
 pub fn category_image_url(category: String) -> String {
   let name = match category.as_str() {
@@ -159,6 +159,19 @@ pub fn category_image_url(category: String) -> String {
     other => other,
   };
   public_url(format!("codex/{name}.png"))
+}
+
+/// The picture of one item: a full address stays, a bare file name lives in the WFCD image repository. An item without one gets
+/// the picture of its category.
+#[uniffi::export]
+pub fn item_image_url(category: String, image: String) -> String {
+  if image.is_empty() {
+    category_image_url(category)
+  } else if image.contains("://") {
+    image
+  } else {
+    format!("https://raw.githubusercontent.com/WFCD/warframe-items/master/data/img/{}", percent_encode_path(&image))
+  }
 }
 
 pub(crate) fn percent_encode_path(value: &str) -> String {
@@ -192,6 +205,16 @@ pub(crate) fn percent_encode_path(value: &str) -> String {
   out
 }
 
+/// The game's own picture of a news item, over https. `None` for the stand-ins for "no picture" (one of them has been deleted and
+/// shows an error picture) and for anything that is not a web address.
+pub(crate) fn news_picture(link: &str) -> Option<String> {
+  if !is_web_link(link.to_string()) || link.contains("5ZXFzOw") || link.contains("news-placeholder") {
+    return None;
+  }
+  let (_, address) = link.split_once("://")?;
+  Some(format!("https://{address}"))
+}
+
 /// Only web links are opened by the apps.
 #[uniffi::export]
 pub fn is_web_link(link: String) -> bool {
@@ -218,6 +241,21 @@ mod tests {
     assert_eq!(item_url("mods".into(), "a/b?c".into()), format!("{SITE}/api/mods/a%2Fb%3Fc.json"));
     assert_eq!(category_url("..".into()), format!("{SITE}/api/%2E%2E.json"));
     assert_eq!(public_url("nightwave/a b?.png".into()), format!("{SITE}/public/nightwave/a%20b%3F.png"));
+  }
+
+  #[test]
+  fn news_pictures() {
+    assert_eq!(news_picture("http://www-static.warframe.com/a.png").as_deref(), Some("https://www-static.warframe.com/a.png"));
+    assert_eq!(news_picture("https://i.imgur.com/5ZXFzOw.png"), None);
+    assert_eq!(news_picture("https://cdn.warframestat.us/genesis/img/news-placeholder.png"), None);
+    assert_eq!(news_picture("javascript:1"), None);
+  }
+
+  #[test]
+  fn item_pictures() {
+    assert_eq!(item_image_url("mods".into(), "https://x.y/a.png".into()), "https://x.y/a.png");
+    assert!(item_image_url("mods".into(), "a b.png".into()).ends_with("data/img/a%20b.png"));
+    assert_eq!(item_image_url("zaw".into(), String::new()), category_image_url("zaw".into()));
   }
 
   #[test]
