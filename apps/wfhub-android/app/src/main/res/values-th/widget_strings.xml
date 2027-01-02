@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The names and descriptions of the widgets in the system's picker. -->
+<resources>
+  <string name="widget_cycles_name">รอบเวลาของโลก</string>
+  <string name="widget_cycles_description">เวลาที่เหลือในโลกเปิด</string>
+  <string name="widget_baro_name">Baro Ki\'Teer</string>
+  <string name="widget_baro_description">เวลาที่ Baro Ki\'Teer มาและไป</string>
+  <string name="widget_checklist_name">เช็กลิสต์ประจำวัน</string>
+  <string name="widget_checklist_description">ความคืบหน้ารายวันและรายสัปดาห์</string>
+</resources>

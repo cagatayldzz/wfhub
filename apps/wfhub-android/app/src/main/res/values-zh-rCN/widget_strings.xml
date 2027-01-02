@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The names and descriptions of the widgets in the system's picker. -->
+<resources>
+  <string name="widget_cycles_name">世界循环</string>
+  <string name="widget_cycles_description">开放世界的剩余时间。</string>
+  <string name="widget_baro_name">Baro Ki\'Teer</string>
+  <string name="widget_baro_description">Baro Ki\'Teer 的到达与离开时间。</string>
+  <string name="widget_checklist_name">每日清单</string>
+  <string name="widget_checklist_description">你的每日与每周进度。</string>
+</resources>

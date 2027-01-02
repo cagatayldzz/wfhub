@@ -245,3 +245,6 @@
 "replayTour" = "ดูการแนะนำการใช้งานอีกครั้ง";
 "version" = "เวอร์ชัน";
 "onboardingDone" = "เสร็จสิ้น";
+"copyMessage" = "คัดลอกข้อความ";
+"messageCopied" = "คัดลอกข้อความแล้ว";
+"openOnMarket" = "เปิดใน warframe.market";

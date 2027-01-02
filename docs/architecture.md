@@ -19,3 +19,10 @@ WFHub has a SwiftUI iOS app, a Kotlin (Jetpack Compose) Android app, a Rust core
 ## Android client
 
 `apps/wfhub-android` is a Gradle project (Kotlin, Jetpack Compose, Material 3, Navigation Compose, Coil). Package `com.wfhub.cagatayldzz`: `data/` has the HTTP transport, the preferences and the `load` helper (60 second refresh like the iOS screens), `ui/` has the theme, shared components and navigation, and `ui/screens/` has one file per screen (Home, Activities, Cycles, Market, Codex, Settings, Feedback). Every screen asks the core for its view model and only draws it. The Mastery Rank checklist and ads of the iOS app are not in the Android app yet.
+
+## Home screen widgets
+
+Both apps have three widgets: the world cycles, Baro Ki'Teer and the daily checklist (on iOS the cycles also fit the Lock Screen). A tap opens the matching screen. The widgets fetch the game state themselves, from the data source the player chose; what they need beyond the screens' readers (`widget_trader`, `widget_refresh_unix`) is in the core.
+
+- iOS: the `WFHubWidgets` extension (`apps/wfhub-ios/WFHubWidgets`). It is a process of its own, so the app leaves it the language, platform, data source, theme colour and checklist in the app group `group.com.wfhub.cagatayldzz` (`Shared/WidgetSettings.swift`).
+- Android: `widget/` in the app. The widgets read the app's preferences directly, and a `JobService` fetches and draws them.

@@ -23,6 +23,7 @@ mod search;
 mod text;
 mod time;
 mod urls;
+mod widget;
 
 pub use activity::*;
 pub use codex::*;
@@ -42,6 +43,7 @@ pub use search::*;
 pub use text::*;
 pub use time::*;
 pub use urls::*;
+pub use widget::*;
 
 uniffi::setup_scaffolding!();
 

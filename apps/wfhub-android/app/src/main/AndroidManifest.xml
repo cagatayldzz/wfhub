@@ -23,5 +23,25 @@
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
+    <!-- The home screen widgets. Exported so the launcher can update them. -->
+    <receiver android:name=".widget.CyclesWidget" android:exported="true" android:label="@string/widget_cycles_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_cycles" />
+    </receiver>
+    <receiver android:name=".widget.BaroWidget" android:exported="true" android:label="@string/widget_baro_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_baro" />
+    </receiver>
+    <receiver android:name=".widget.ChecklistWidget" android:exported="true" android:label="@string/widget_checklist_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_checklist" />
+    </receiver>
+    <service android:name=".widget.WidgetRefreshService" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
   </application>
 </manifest>

@@ -245,3 +245,6 @@
 "replayTour" = "Volver a ver la introducción";
 "version" = "Versión";
 "onboardingDone" = "Listo";
+"copyMessage" = "Copiar mensaje";
+"messageCopied" = "Mensaje copiado";
+"openOnMarket" = "Abrir en warframe.market";

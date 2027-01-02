@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The names and descriptions of the widgets in the system's picker. -->
+<resources>
+  <string name="widget_cycles_name">Циклы миров</string>
+  <string name="widget_cycles_description">Оставшееся время в открытых мирах.</string>
+  <string name="widget_baro_name">Baro Ki\'Teer</string>
+  <string name="widget_baro_description">Когда прибывает и улетает Баро Ки\'Тиир.</string>
+  <string name="widget_checklist_name">Ежедневный список</string>
+  <string name="widget_checklist_description">Ваш прогресс за день и неделю.</string>
+</resources>

@@ -245,3 +245,6 @@
 "replayTour" = "Посмотреть знакомство ещё раз";
 "version" = "Версия";
 "onboardingDone" = "Готово";
+"copyMessage" = "Скопировать сообщение";
+"messageCopied" = "Сообщение скопировано";
+"openOnMarket" = "Открыть на warframe.market";

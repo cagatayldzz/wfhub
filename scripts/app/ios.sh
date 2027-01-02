@@ -81,7 +81,6 @@ build_simulator() {
     -configuration Debug \
     -destination "$destination" \
     -derivedDataPath build/derived \
-    CODE_SIGNING_ALLOWED=NO \
     -quiet
   echo "Built $simulator_app"
 }

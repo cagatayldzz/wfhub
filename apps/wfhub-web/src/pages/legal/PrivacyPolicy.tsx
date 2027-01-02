@@ -51,7 +51,7 @@ export default function PrivacyPolicy() {
           </P>
           <P>
             The services are: the WFHub API and website (hosted on Cloudflare),
-            the community API Warframe Status (api.warframestat.us), which some
+            the community API WarframeStat.us (api.warframestat.us), which some
             app versions use as the source or fallback for world-state data,
             Warframe Market (api.warframe.market) for market orders and items,
             and GitHub (raw.githubusercontent.com) for Codex images. The apps do

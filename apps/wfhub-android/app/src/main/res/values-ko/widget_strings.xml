@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The names and descriptions of the widgets in the system's picker. -->
+<resources>
+  <string name="widget_cycles_name">월드 주기</string>
+  <string name="widget_cycles_description">오픈 월드의 남은 시간.</string>
+  <string name="widget_baro_name">Baro Ki\'Teer</string>
+  <string name="widget_baro_description">바로 키티어의 도착과 출발 시간.</string>
+  <string name="widget_checklist_name">일일 체크리스트</string>
+  <string name="widget_checklist_description">일일 및 주간 진행 상황.</string>
+</resources>

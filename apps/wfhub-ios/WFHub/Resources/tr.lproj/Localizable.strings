@@ -245,3 +245,6 @@
 "replayTour" = "Karşılama turunu yeniden izle";
 "version" = "Sürüm";
 "onboardingDone" = "Bitti";
+"copyMessage" = "Mesajı kopyala";
+"messageCopied" = "Mesaj kopyalandı";
+"openOnMarket" = "warframe.market'te aç";

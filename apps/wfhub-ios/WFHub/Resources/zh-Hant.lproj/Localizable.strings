@@ -245,3 +245,6 @@
 "replayTour" = "重新觀看歡迎導覽";
 "version" = "版本";
 "onboardingDone" = "完成";
+"copyMessage" = "複製訊息";
+"messageCopied" = "訊息已複製";
+"openOnMarket" = "在 warframe.market 開啟";

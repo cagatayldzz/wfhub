@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Baro Ki'Teer: the time until he arrives or leaves, and the relay. Texts are set in Widgets.kt. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/widget_background"
+  android:padding="14dp">
+
+  <LinearLayout
+    android:id="@+id/widget_single"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <TextView
+      android:id="@+id/widget_title1"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textColor="@color/widget_text"
+      android:textSize="13sp"
+      android:textStyle="bold"
+      android:text="@string/widget_baro_name" />
+    <FrameLayout
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1" />
+    <TextView
+      android:id="@+id/widget_state1"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="2"
+      android:textColor="@color/widget_muted"
+      android:textSize="12sp" />
+    <Chronometer
+      android:visibility="gone"
+      android:id="@+id/widget_clock1"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:textColor="@color/widget_muted"
+      android:textSize="24sp"
+      android:textStyle="bold" />
+    <TextView
+      android:id="@+id/widget_text1"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textColor="@color/widget_text"
+      android:textSize="24sp"
+      android:textStyle="bold" />
+    <TextView
+      android:id="@+id/widget_place"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="2"
+      android:textColor="@color/widget_text"
+      android:textSize="12sp"
+      android:textStyle="bold" />
+  </LinearLayout>
+</FrameLayout>
