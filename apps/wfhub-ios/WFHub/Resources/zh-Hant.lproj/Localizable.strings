@@ -336,7 +336,6 @@
 "nightwaveStanding" = "聲望 %lld / %lld";
 "nightwaveHideDone" = "隱藏已完成";
 "nightwaveAllDone" = "所有挑戰已完成";
-"startTab" = "啟動分頁";
 "whatsNewWidgetsTitle" = "主畫面小工具";
 "whatsNewWidgetsText" = "世界循環、Baro Ki'Teer 與你的清單進度。";
 "shareApp" = "分享 WFHub";
@@ -410,3 +409,13 @@
 "onboardingNewsHome" = "依你的喜好配置首頁。";
 "onboardingNewsIcons" = "搭配主題的全新 App 圖示。";
 "onboardingSyncIos" = "名稱、平台與收藏透過 iCloud 同步。";
+"store" = "商店";
+"storeNote" = "金幣僅在 WFHub 內使用，與 Warframe Market 或白金無關。";
+"gold" = "金幣";
+"yourGold" = "你的金幣";
+"unlockIconTitle" = "解鎖這個圖示？";
+"unlock" = "解鎖";
+"cancel" = "取消";
+"notEnoughGold" = "金幣不足";
+"openStore" = "開啟商店";
+"purchasePending" = "你的購買正在等待核准，核准後金幣即會入帳。";

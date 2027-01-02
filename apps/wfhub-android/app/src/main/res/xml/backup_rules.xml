@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older: only the preferences (name, platform, language, theme, mastery marks) are backed up. -->
+<!-- Android 11 and older: only the preferences (name, platform, language, theme, mastery marks) and the gold wallet are backed up. -->
 <full-backup-content>
   <include domain="sharedpref" path="wfhub.xml" />
+  <include domain="sharedpref" path="wfhub_wallet.xml" />
 </full-backup-content>

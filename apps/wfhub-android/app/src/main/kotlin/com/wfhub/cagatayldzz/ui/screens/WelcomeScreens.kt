@@ -513,7 +513,7 @@ private fun LookPage(settings: Settings) {
   }
 }
 
-/** Which parts the Home screen shows and which tab the app opens on; the order is changed in the settings. */
+/** Which parts the Home screen shows; the order is changed in the settings. */
 @Composable
 private fun HomePage(settings: Settings) {
   val layout = HomeLayout.of(settings.homeLayout)
@@ -532,10 +532,6 @@ private fun HomePage(settings: Settings) {
       }
       SwitchRow(title, block !in layout.hidden) { settings.updateHomeLayout(layout.toggle(block).stored) }
     }
-  }
-  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    SectionLabel("startTab")
-    ChoiceGrid(Settings.START_TABS.map { it to t(it) }, settings.startTab, settings::updateStartTab)
   }
 }
 

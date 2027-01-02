@@ -336,7 +336,6 @@
 "nightwaveStanding" = "%lld / %lld Ansehen";
 "nightwaveHideDone" = "Erledigte ausblenden";
 "nightwaveAllDone" = "Alle Herausforderungen erledigt";
-"startTab" = "Starttab";
 "whatsNewWidgetsTitle" = "Widgets für den Home-Bildschirm";
 "whatsNewWidgetsText" = "Weltzyklen, Baro Ki'Teer und der Fortschritt deiner Checkliste.";
 "shareApp" = "WFHub teilen";
@@ -410,3 +409,13 @@
 "onboardingNewsHome" = "Ordne die Startseite nach deinem Geschmack.";
 "onboardingNewsIcons" = "Neue App-Symbole passend zu den Themes.";
 "onboardingSyncIos" = "Name, Plattform und Favoriten werden über iCloud synchronisiert.";
+"store" = "Shop";
+"storeNote" = "Gold gilt nur innerhalb von WFHub. Es hat nichts mit dem Warframe Market oder Platin zu tun.";
+"gold" = "Gold";
+"yourGold" = "Dein Gold";
+"unlockIconTitle" = "Dieses Symbol freischalten?";
+"unlock" = "Freischalten";
+"cancel" = "Abbrechen";
+"notEnoughGold" = "Nicht genug Gold";
+"openStore" = "Shop öffnen";
+"purchasePending" = "Dein Kauf wartet auf Genehmigung. Das Gold kommt, sobald er genehmigt ist.";

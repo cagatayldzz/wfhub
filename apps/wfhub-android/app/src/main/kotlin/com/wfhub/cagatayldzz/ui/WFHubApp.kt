@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.wfhub.cagatayldzz.ui.screens.OnboardingScreen
 import com.wfhub.cagatayldzz.ui.screens.ThemeScreen
 import com.wfhub.cagatayldzz.ui.screens.AppIconScreen
+import com.wfhub.cagatayldzz.ui.screens.StoreScreen
 import com.wfhub.cagatayldzz.ui.screens.WidgetHelpScreen
 
 private class Tab(val route: String, val titleKey: String, val icon: ImageVector)
@@ -98,13 +99,11 @@ fun WFHubApp(
     val nav = rememberNavController()
     val route by nav.currentBackStackEntryAsState()
     val current = route?.destination?.route
-    // The tab the app opened on, kept: changing the preference only counts from the next launch.
-    val startTab = rememberSaveable { settings.startTab }
-    // A few seconds into a launch, still on that tab: the stars window when it is time.
+    // A few seconds into a launch, still on Home: the stars window when it is time.
     LaunchedEffect(Unit) {
       settings.rating.countLaunch()
       kotlinx.coroutines.delay(4000)
-      if (nav.currentDestination?.route == startTab) settings.rating.askIfDue()
+      if (nav.currentDestination?.route == "home") settings.rating.askIfDue()
     }
     if (settings.rating.open) RatingDialog { rated -> settings.rating.close(rated) }
     // The welcome tour, asked for again in the settings; over the app, which stays where it was.
@@ -135,7 +134,7 @@ fun WFHubApp(
       containerColor = androidx.compose.ui.graphics.Color.Transparent,
       contentColor = MaterialTheme.colorScheme.onBackground,
     ) { padding ->
-      AppNavHost(nav, startTab, padding) { replayingTour = true }
+      AppNavHost(nav, padding) { replayingTour = true }
       // After the graph above exists: opens what a tapped widget asked for.
       LaunchedEffect(widgetScreen) {
         val target = when (widgetScreen) {
@@ -161,9 +160,9 @@ internal fun NavController.openTab(route: String) {
 }
 
 @Composable
-private fun AppNavHost(nav: NavHostController, startTab: String, padding: PaddingValues, onReplayTour: () -> Unit) {
+private fun AppNavHost(nav: NavHostController, padding: PaddingValues, onReplayTour: () -> Unit) {
   val text = NavType.StringType
-  NavHost(nav, startDestination = startTab, modifier = Modifier.padding(padding)) {
+  NavHost(nav, startDestination = "home", modifier = Modifier.padding(padding)) {
     composable("home") { HomeScreen(nav) }
     composable("checklist") { ChecklistScreen(nav) }
     composable("activities") { ActivitiesScreen(nav) }
@@ -179,6 +178,7 @@ private fun AppNavHost(nav: NavHostController, startTab: String, padding: Paddin
     composable("notifications") { NotificationsScreen(nav) }
     composable("themes") { ThemeScreen(nav) }
     composable("app-icon") { AppIconScreen(nav) }
+    composable("store") { StoreScreen(nav) }
     composable("widget-help") { WidgetHelpScreen(nav) }
     composable("editHome") { EditHomeScreen(nav) }
     composable("mastery") { MasteryScreen(nav) }

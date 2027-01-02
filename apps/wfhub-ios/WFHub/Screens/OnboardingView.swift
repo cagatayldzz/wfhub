@@ -19,7 +19,6 @@ struct OnboardingView: View {
   @AppStorage("appTheme") private var appearance = "system"
   @AppStorage(AppTheme.storageKey) private var colorTheme = AppTheme.standard.rawValue
   @AppStorage(HomeLayout.storageKey) private var storedLayout = ""
-  @AppStorage(StartTab.storageKey) private var startTab = StartTab.home.rawValue
   @AppStorage(NotificationPrefs.baroKey) private var notifyBaro = false
   @AppStorage(NotificationPrefs.cetusKey) private var notifyCetus = false
   @AppStorage(NotificationPrefs.vallisKey) private var notifyVallis = false
@@ -430,14 +429,6 @@ struct OnboardingView: View {
         }
       }
       .reveal(active, order: 1)
-      VStack(alignment: .leading, spacing: 10) {
-        Text(t("startTab")).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-        Picker(t("startTab"), selection: $startTab) {
-          ForEach(StartTab.allCases) { Text(t($0.nameKey)).tag($0.rawValue) }
-        }
-        .pickerStyle(.segmented)
-      }
-      .reveal(active, order: 2)
     }
   }
 

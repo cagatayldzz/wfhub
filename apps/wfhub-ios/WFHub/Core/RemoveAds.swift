@@ -25,7 +25,8 @@ final class RemoveAds: ObservableObject {
     // Purchases approved later (Ask to Buy), made on another device, and refunds.
     updates = Task { [weak self] in
       for await result in Transaction.updates {
-        guard case .verified(let transaction) = result else { continue }
+        // The gold packs are consumables that `GoldShop` finishes once their gold is saved.
+        guard case .verified(let transaction) = result, transaction.productID == Self.productID else { continue }
         await self?.refresh()
         await transaction.finish()
       }

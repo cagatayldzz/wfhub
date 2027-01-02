@@ -80,17 +80,13 @@ import androidx.compose.ui.text.style.TextAlign
 import com.wfhub.cagatayldzz.BuildConfig
 import com.wfhub.cagatayldzz.data.Settings
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.runtime.LaunchedEffect
 
 
 @Composable
@@ -101,8 +97,6 @@ fun SettingsScreen(nav: NavController, onReplayTour: () -> Unit) {
   val uri = LocalUriHandler.current
   val context = LocalContext.current
   val activity = context as? android.app.Activity
-  val removeAds = com.wfhub.cagatayldzz.billing.RemoveAds
-  LaunchedEffect(Unit) { removeAds.loadProduct() }
   val focus = LocalFocusManager.current
   val colors = MaterialTheme.colorScheme
   val activeTheme = colorThemes.firstOrNull { it.id == settings.colorTheme } ?: colorThemes.first()
@@ -142,6 +136,11 @@ fun SettingsScreen(nav: NavController, onReplayTour: () -> Unit) {
         }
       }
 
+      SettingsGroup(t("store")) {
+        val gold = "${"%,d".format(com.wfhub.cagatayldzz.billing.GoldShop.ledger.balance)} ${t("gold")}"
+        SettingsRow(Icons.Filled.ShoppingBag, SettingColor.yellow, t("store"), value = gold) { nav.navigate("store") }
+      }
+
       SettingsGroup(t("settingsLook")) {
         SettingsRow(Icons.Filled.Palette, SettingColor.orange, t("theme"), value = t(activeTheme.title)) { nav.navigate("themes") }
         SettingsDivider()
@@ -164,8 +163,6 @@ fun SettingsScreen(nav: NavController, onReplayTour: () -> Unit) {
           settings.updateWorldStateProvider(providerFromSetting(it))
         }
         SettingsDivider()
-        SettingsPicker(Icons.Filled.Home, SettingColor.green, t("startTab"), settings.startTab, Settings.START_TABS.map { Choice(it, t(it)) }, settings::updateStartTab)
-        SettingsDivider()
         SettingsRow(Icons.Filled.Notifications, SettingColor.orange, t("notifications")) { nav.navigate("notifications") }
       }
 
@@ -181,16 +178,6 @@ fun SettingsScreen(nav: NavController, onReplayTour: () -> Unit) {
         SettingsRow(Icons.Filled.Public, SettingColor.teal, t("website"), end = Icons.AutoMirrored.Filled.OpenInNew) { uri.openUri(AboutLinks.WEBSITE) }
         SettingsDivider()
         SettingsRow(Icons.Filled.Code, SettingColor.gray, t("sourceCode"), end = Icons.AutoMirrored.Filled.OpenInNew) { uri.openUri(AboutLinks.SOURCE) }
-        val price = removeAds.price
-        if (removeAds.owned) {
-          SettingsDivider()
-          SettingsRow(Icons.Filled.CheckCircle, SettingColor.green, t("adsRemoved"), end = null) {}
-        } else if (price != null) {
-          SettingsDivider()
-          SettingsRow(Icons.Filled.Block, SettingColor.purple, t("removeAds"), value = price, end = null) { activity?.let(removeAds::purchase) }
-          SettingsDivider()
-          SettingsRow(Icons.Filled.Refresh, SettingColor.blue, t("restorePurchases"), end = null) { removeAds.restore() }
-        }
         SettingsDivider()
         SettingsRow(Icons.Filled.PrivacyTip, SettingColor.gray, t("privacyPolicy"), end = Icons.AutoMirrored.Filled.OpenInNew) {
           uri.openUri(privacyPolicyUrl())
@@ -204,13 +191,6 @@ fun SettingsScreen(nav: NavController, onReplayTour: () -> Unit) {
         }
       }
     }
-  }
-  removeAds.message?.let { key ->
-    AlertDialog(
-      onDismissRequest = { removeAds.message = null },
-      confirmButton = { TextButton(onClick = { removeAds.message = null }) { Text(t("ok")) } },
-      title = { Text(t(key)) },
-    )
   }
 }
 

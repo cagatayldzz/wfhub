@@ -336,7 +336,6 @@
 "nightwaveStanding" = "地位 %lld / %lld";
 "nightwaveHideDone" = "完了済みを隠す";
 "nightwaveAllDone" = "すべてのチャレンジを完了";
-"startTab" = "起動時のタブ";
 "whatsNewWidgetsTitle" = "ホーム画面ウィジェット";
 "whatsNewWidgetsText" = "ワールドサイクル、Baro Ki'Teer、チェックリストの進捗を表示します。";
 "shareApp" = "WFHubを共有";
@@ -410,3 +409,13 @@
 "onboardingNewsHome" = "ホーム画面を自由にカスタマイズ。";
 "onboardingNewsIcons" = "テーマに合う新しいアプリアイコン。";
 "onboardingSyncIos" = "名前、プラットフォーム、お気に入りはiCloudで同期されます。";
+"store" = "ストア";
+"storeNote" = "ゴールドはWFHub内でのみ使えます。Warframe Marketやプラチナとは関係ありません。";
+"gold" = "ゴールド";
+"yourGold" = "所持ゴールド";
+"unlockIconTitle" = "このアイコンを解除しますか？";
+"unlock" = "解除";
+"cancel" = "キャンセル";
+"notEnoughGold" = "ゴールドが足りません";
+"openStore" = "ストアを開く";
+"purchasePending" = "購入は承認待ちです。承認されるとゴールドが追加されます。";

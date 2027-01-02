@@ -2,12 +2,12 @@ import SwiftUI
 
 extension MasteryEntry: Identifiable {}
 
-private struct MasteryMark: Codable {
+struct MasteryMark: Codable {
   var completed: Bool
   var modified: TimeInterval
 }
 
-@MainActor private final class MasteryStore: ObservableObject {
+@MainActor final class MasteryStore: ObservableObject {
   @Published private(set) var marks: [String: MasteryMark] = [:]
   private let localKey = "mastery.warframes.marks.v1"
   private let prefix = "mastery.warframe.v1."

@@ -37,7 +37,9 @@ object RemoveAds {
   /** The translation key of the message to show after a purchase or a restore. */
   var message by mutableStateOf<String?>(null)
 
-  private var client: BillingClient? = null
+  /** The app's one connection to Play, which [GoldShop] sells through as well. */
+  internal var client: BillingClient? = null
+    private set
   private var prefs: SharedPreferences? = null
   private var details: ProductDetails? = null
   private var answered = false
@@ -47,7 +49,10 @@ object RemoveAds {
   private val listener = PurchasesUpdatedListener { result, purchases ->
     main.post {
       when (result.responseCode) {
-        BillingClient.BillingResponseCode.OK -> purchases.orEmpty().forEach(::grant)
+        BillingClient.BillingResponseCode.OK -> purchases.orEmpty().forEach {
+          grant(it)
+          GoldShop.handle(it, justBought = true)
+        }
         BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> refresh()
         BillingClient.BillingResponseCode.USER_CANCELED -> {}
         else -> message = "purchaseFailed"
@@ -57,6 +62,7 @@ object RemoveAds {
 
   /** [onKnown] runs once it is known whether ads are wanted: after Play's first answer, or a few seconds without one. */
   fun start(context: Context, onKnown: () -> Unit) {
+    GoldShop.start(context)
     if (prefs == null) {
       prefs = context.applicationContext.getSharedPreferences("wfhub_billing", Context.MODE_PRIVATE)
       owned = prefs?.getBoolean("adsRemoved", false) == true
@@ -77,6 +83,7 @@ object RemoveAds {
         main.post {
           if (result.responseCode == BillingClient.BillingResponseCode.OK) {
             loadProduct()
+            GoldShop.loadProducts()
             refresh()
           } else {
             Log.w(TAG, "Billing is not available: ${result.debugMessage}")
@@ -120,6 +127,8 @@ object RemoveAds {
         val ok = result.responseCode == BillingClient.BillingResponseCode.OK
         // Only an answer changes what is owned: offline, the last one stands. A refunded purchase is no longer in it.
         if (ok) {
+          // Gold that was paid for but not credited or consumed yet.
+          purchases.forEach { GoldShop.handle(it) }
           val bought = purchases.filter(::isBought)
           bought.forEach(::grant)
           if (bought.isEmpty()) setOwnership(false)
@@ -140,7 +149,11 @@ object RemoveAds {
     val product = details ?: return
     val params = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(product)
     product.oneTimePurchaseOfferDetails?.offerToken?.takeIf { it.isNotEmpty() }?.let { params.setOfferToken(it) }
-    val flow = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(params.build())).build()
+    launch(activity, params.build())
+  }
+
+  internal fun launch(activity: Activity, product: BillingFlowParams.ProductDetailsParams) {
+    val flow = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(product)).build()
     val result = client?.launchBillingFlow(activity, flow) ?: return
     if (result.responseCode != BillingClient.BillingResponseCode.OK) listener.onPurchasesUpdated(result, null)
   }

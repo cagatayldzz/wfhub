@@ -336,7 +336,6 @@
 "nightwaveStanding" = "声望 %lld / %lld";
 "nightwaveHideDone" = "隐藏已完成";
 "nightwaveAllDone" = "所有挑战已完成";
-"startTab" = "启动标签页";
 "whatsNewWidgetsTitle" = "主屏幕小组件";
 "whatsNewWidgetsText" = "世界循环、Baro Ki'Teer 和你的清单进度。";
 "shareApp" = "分享 WFHub";
@@ -410,3 +409,13 @@
 "onboardingNewsHome" = "按你的喜好布置主页。";
 "onboardingNewsIcons" = "与主题搭配的新应用图标。";
 "onboardingSyncIos" = "名称、平台和收藏通过 iCloud 同步。";
+"store" = "商店";
+"storeNote" = "金币仅在 WFHub 内使用，与 Warframe Market 或白金无关。";
+"gold" = "金币";
+"yourGold" = "你的金币";
+"unlockIconTitle" = "解锁这个图标？";
+"unlock" = "解锁";
+"cancel" = "取消";
+"notEnoughGold" = "金币不足";
+"openStore" = "打开商店";
+"purchasePending" = "你的购买正在等待批准，批准后金币即会到账。";

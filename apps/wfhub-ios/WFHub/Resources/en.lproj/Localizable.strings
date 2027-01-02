@@ -337,7 +337,6 @@
 "nightwaveStanding" = "%lld / %lld standing";
 "nightwaveHideDone" = "Hide completed";
 "nightwaveAllDone" = "All challenges done";
-"startTab" = "Start tab";
 "whatsNewWidgetsTitle" = "Home Screen widgets";
 "whatsNewWidgetsText" = "World cycles, Baro Ki'Teer and your checklist progress.";
 "shareApp" = "Share WFHub";
@@ -411,3 +410,13 @@
 "onboardingNewsHome" = "Arrange the Home screen your way.";
 "onboardingNewsIcons" = "New app icons that match the themes.";
 "onboardingSyncIos" = "Your name, platform and favorites sync with iCloud.";
+"store" = "Store";
+"storeNote" = "Gold is used only inside WFHub. It has nothing to do with the Warframe Market or Platinum.";
+"gold" = "gold";
+"yourGold" = "Your gold";
+"unlockIconTitle" = "Unlock this icon?";
+"unlock" = "Unlock";
+"cancel" = "Cancel";
+"notEnoughGold" = "Not enough gold";
+"openStore" = "Open Store";
+"purchasePending" = "Your purchase is waiting for approval. The gold arrives once it is approved.";

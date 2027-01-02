@@ -336,7 +336,6 @@
 "nightwaveStanding" = "%lld / %lld de réputation";
 "nightwaveHideDone" = "Masquer les terminés";
 "nightwaveAllDone" = "Tous les défis sont terminés";
-"startTab" = "Onglet de démarrage";
 "whatsNewWidgetsTitle" = "Widgets sur l'écran d'accueil";
 "whatsNewWidgetsText" = "Cycles des mondes, Baro Ki'Teer et la progression de votre liste.";
 "shareApp" = "Partager WFHub";
@@ -410,3 +409,13 @@
 "onboardingNewsHome" = "Organisez l’accueil à votre façon.";
 "onboardingNewsIcons" = "De nouvelles icônes assorties aux thèmes.";
 "onboardingSyncIos" = "Nom, plateforme et favoris sont synchronisés avec iCloud.";
+"store" = "Boutique";
+"storeNote" = "L’or sert uniquement dans WFHub. Il n’a aucun lien avec Warframe Market ni avec le platine.";
+"gold" = "or";
+"yourGold" = "Votre or";
+"unlockIconTitle" = "Débloquer cette icône ?";
+"unlock" = "Débloquer";
+"cancel" = "Annuler";
+"notEnoughGold" = "Pas assez d’or";
+"openStore" = "Ouvrir la boutique";
+"purchasePending" = "Votre achat attend une approbation. L’or sera ajouté une fois approuvé.";

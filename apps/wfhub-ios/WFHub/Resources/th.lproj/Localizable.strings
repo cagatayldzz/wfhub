@@ -336,7 +336,6 @@
 "nightwaveStanding" = "ค่าความนิยม %lld / %lld";
 "nightwaveHideDone" = "ซ่อนที่เสร็จแล้ว";
 "nightwaveAllDone" = "ทำภารกิจท้าทายครบแล้ว";
-"startTab" = "แท็บเริ่มต้น";
 "whatsNewWidgetsTitle" = "วิดเจ็ตบนหน้าจอโฮม";
 "whatsNewWidgetsText" = "รอบเวลาของโลก, Baro Ki'Teer และความคืบหน้าเช็กลิสต์ของคุณ";
 "shareApp" = "แชร์ WFHub";
@@ -410,3 +409,13 @@
 "onboardingNewsHome" = "จัดหน้าหลักในแบบของคุณ";
 "onboardingNewsIcons" = "ไอคอนแอปใหม่ที่เข้ากับธีม";
 "onboardingSyncIos" = "ชื่อ แพลตฟอร์ม และรายการโปรดซิงก์ผ่าน iCloud";
+"store" = "ร้านค้า";
+"storeNote" = "ทองใช้ได้เฉพาะภายใน WFHub เท่านั้น ไม่เกี่ยวข้องกับ Warframe Market หรือแพลทินัม";
+"gold" = "ทอง";
+"yourGold" = "ทองของคุณ";
+"unlockIconTitle" = "ปลดล็อกไอคอนนี้ไหม";
+"unlock" = "ปลดล็อก";
+"cancel" = "ยกเลิก";
+"notEnoughGold" = "ทองไม่พอ";
+"openStore" = "เปิดร้านค้า";
+"purchasePending" = "การซื้อของคุณรอการอนุมัติ ทองจะเข้าเมื่อได้รับอนุมัติ";

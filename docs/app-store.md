@@ -40,8 +40,8 @@ Explore characters, weapons, mods, resources, enemies, and more across 24 catego
 ■ MAKE IT YOURS
 • 22 colour themes with soft animated backgrounds: updates, factions, Orokin Era, and seasonal looks
 • 15 languages, including Traditional Chinese
-• Alternate app icons
-• Reorder or hide Home sections and choose your start tab
+• Alternate app icons, unlocked with WFHub gold (in-app purchase)
+• Reorder or hide Home sections
 • Choose your platform: PC, Xbox, PlayStation, or Nintendo Switch
 • Light, dark, or system appearance
 • A quick welcome screen helps you set your language, name, and platform on first launch

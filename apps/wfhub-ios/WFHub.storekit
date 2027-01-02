@@ -1,0 +1,107 @@
+{
+  "identifier": "5F1B7C2D",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "67500000",
+      "localizations": [
+        {
+          "description": "200 gold",
+          "displayName": "200 gold",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.wfhub.cagatayldzz.gold.small",
+      "referenceName": "200 gold",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "67500001",
+      "localizations": [
+        {
+          "description": "550 gold",
+          "displayName": "550 gold",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.wfhub.cagatayldzz.gold.medium",
+      "referenceName": "550 gold",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "5.99",
+      "familyShareable": false,
+      "internalID": "67500002",
+      "localizations": [
+        {
+          "description": "1200 gold",
+          "displayName": "1200 gold",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.wfhub.cagatayldzz.gold.large",
+      "referenceName": "1200 gold",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "11.99",
+      "familyShareable": false,
+      "internalID": "67500003",
+      "localizations": [
+        {
+          "description": "2600 gold",
+          "displayName": "2600 gold",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.wfhub.cagatayldzz.gold.xlarge",
+      "referenceName": "2600 gold",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "24.99",
+      "familyShareable": false,
+      "internalID": "67500004",
+      "localizations": [
+        {
+          "description": "6000 gold",
+          "displayName": "6000 gold",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.wfhub.cagatayldzz.gold.huge",
+      "referenceName": "6000 gold",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "67500005",
+      "localizations": [
+        {
+          "description": "Remove ads",
+          "displayName": "Remove ads",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.wfhub.cagatayldzz.removeads",
+      "referenceName": "Remove ads",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

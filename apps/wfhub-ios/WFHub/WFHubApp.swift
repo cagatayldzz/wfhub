@@ -7,6 +7,7 @@ struct WFHubApp: App {
   @StateObject private var ads = AdsManager()
   init() {
     RemoveAds.shared.start()
+    GoldShop.shared.start()
     ProfileSync.shared.start()
     NotificationScheduler.register()
   }
@@ -39,9 +40,7 @@ struct RootView: View {
     ProcessInfo.processInfo.arguments.firstIndex(of: "--preview-tab").flatMap { index in
       let args = ProcessInfo.processInfo.arguments
       return index + 1 < args.count ? Int(args[index + 1]) : nil
-    } ?? StartTab.stored.tabIndex
-  /// The tab the app opened on: changing the preference only counts from the next launch.
-  @State private var launchTab = StartTab.stored.tabIndex
+    } ?? 0
   @AppStorage("appLanguage") private var language = "system"
   @AppStorage("appTheme") private var theme = "system"
   @AppStorage(AppTheme.storageKey) private var colorTheme = AppTheme.standard.rawValue
@@ -49,6 +48,8 @@ struct RootView: View {
   // Development shortcut: `--onboarding` shows them again.
   @State private var showOnboarding =
     !UserDefaults.standard.bool(forKey: OnboardingView.seenKey) || ProcessInfo.processInfo.arguments.contains("--onboarding")
+  /// The settings, opened from the profile. Kept here so that they stay open when a new language or theme rebuilds the tabs.
+  @State private var showSettings = false
   /// The welcome tour, asked for again in the settings.
   @State private var replayingTour = false
   private var colorScheme: ColorScheme? {
@@ -86,7 +87,7 @@ struct RootView: View {
       } catch {
         return
       }
-      if scenePhase == .active, selection == launchTab, !showOnboarding, rating.recordRequestIfDue() {
+      if scenePhase == .active, selection == 0, !showOnboarding, rating.recordRequestIfDue() {
         requestReview()
       }
     }
@@ -109,7 +110,13 @@ struct RootView: View {
       NavigationStack { ActivitiesView().seasonalBackground() }.tabItem { Label(t("activities"), systemImage: "bolt") }.tag(1)
       NavigationStack { MarketView().seasonalBackground() }.tabItem { Label(t("market"), systemImage: "bag") }.tag(2)
       NavigationStack { CodexCategoriesView().seasonalBackground() }.tabItem { Label(t("codex"), systemImage: "book") }.tag(3)
-      NavigationStack { SettingsView { withAnimation { replayingTour = true } }.seasonalBackground() }.tabItem { Label(t("settings"), systemImage: "gear") }.tag(4)
+      NavigationStack {
+        ProfileView(showSettings: $showSettings)
+          .seasonalBackground()
+          .navigationDestination(isPresented: $showSettings) {
+            SettingsView { withAnimation { replayingTour = true } }.seasonalBackground()
+          }
+      }.tabItem { Label(t("settingsProfile"), systemImage: "person") }.tag(4)
     }
     .id(language + colorTheme)
   }

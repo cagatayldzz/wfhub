@@ -336,7 +336,6 @@
 "nightwaveStanding" = "Репутація: %lld / %lld";
 "nightwaveHideDone" = "Сховати виконані";
 "nightwaveAllDone" = "Усі випробування виконано";
-"startTab" = "Початкова вкладка";
 "whatsNewWidgetsTitle" = "Віджети на головному екрані";
 "whatsNewWidgetsText" = "Цикли світів, Baro Ki'Teer і поступ вашого списку.";
 "shareApp" = "Поділитися WFHub";
@@ -410,3 +409,13 @@
 "onboardingNewsHome" = "Налаштуйте головний екран під себе.";
 "onboardingNewsIcons" = "Нові значки застосунку в кольорах тем.";
 "onboardingSyncIos" = "Ім’я, платформа й обране синхронізуються через iCloud.";
+"store" = "Крамниця";
+"storeNote" = "Золото використовується лише у WFHub і не пов’язане з Warframe Market чи платиною.";
+"gold" = "золота";
+"yourGold" = "Ваше золото";
+"unlockIconTitle" = "Розблокувати цей значок?";
+"unlock" = "Розблокувати";
+"cancel" = "Скасувати";
+"notEnoughGold" = "Недостатньо золота";
+"openStore" = "Відкрити крамницю";
+"purchasePending" = "Покупка очікує схвалення. Золото з’явиться після схвалення.";

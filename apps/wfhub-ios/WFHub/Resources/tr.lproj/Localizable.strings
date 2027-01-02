@@ -336,7 +336,6 @@
 "nightwaveStanding" = "%lld / %lld itibar";
 "nightwaveHideDone" = "Tamamlananları gizle";
 "nightwaveAllDone" = "Tüm görevler tamamlandı";
-"startTab" = "Başlangıç sekmesi";
 "whatsNewWidgetsTitle" = "Ana ekran araç takımları";
 "whatsNewWidgetsText" = "Dünya döngüleri, Baro Ki'Teer ve kontrol listesi ilerlemen.";
 "shareApp" = "WFHub'ı paylaş";
@@ -410,3 +409,13 @@
 "onboardingNewsHome" = "Ana sayfayı kendine göre düzenle.";
 "onboardingNewsIcons" = "Temalarla uyumlu yeni uygulama simgeleri.";
 "onboardingSyncIos" = "Adın, platformun ve favorilerin iCloud ile eşitlenir.";
+"store" = "Mağaza";
+"storeNote" = "Altın yalnızca WFHub içinde kullanılır. Warframe Market veya Platinum ile ilgisi yoktur.";
+"gold" = "altın";
+"yourGold" = "Altının";
+"unlockIconTitle" = "Bu simgenin kilidi açılsın mı?";
+"unlock" = "Kilidi aç";
+"cancel" = "Vazgeç";
+"notEnoughGold" = "Yeterli altın yok";
+"openStore" = "Mağazayı aç";
+"purchasePending" = "Satın alman onay bekliyor. Onaylanınca altın hesabına eklenir.";
