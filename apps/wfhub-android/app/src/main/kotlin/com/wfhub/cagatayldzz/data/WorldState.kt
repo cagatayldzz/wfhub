@@ -16,7 +16,7 @@ object WorldState {
   /** The choices, in the order they are listed. */
   val providers = listOf(WorldStateProvider.WF_HUB, WorldStateProvider.LEGACY)
 
-  fun name(provider: WorldStateProvider) = if (provider == WorldStateProvider.WF_HUB) "WFHub" else "WarframeStat.us"
+  fun name(provider: WorldStateProvider) = if (provider == WorldStateProvider.WF_HUB) "WFHub" else "WarframeStat"
 
   /** The provider of a stored choice; `null` is the one the app was built with. */
   fun provider(choice: String?): WorldStateProvider = providerFromSetting(choice ?: BuildConfig.WORLDSTATE_PROVIDER)

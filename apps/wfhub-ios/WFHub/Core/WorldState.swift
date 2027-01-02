@@ -17,7 +17,7 @@ enum WorldState {
   static let providers: [WorldStateProvider] = [.wfHub, .legacy]
 
   static func name(of provider: WorldStateProvider) -> String {
-    provider == .wfHub ? "WFHub" : "WarframeStat.us"
+    provider == .wfHub ? "WFHub" : "WarframeStat"
   }
 
   /// The provider of a stored choice. While nothing was chosen it is the one the app was built with (`WFHubWorldStateProvider` in
