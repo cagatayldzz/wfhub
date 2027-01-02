@@ -203,7 +203,7 @@ private fun ItemView(item: CodexItem, market: Pair<MarketItem, BestPrices?>?, op
       item {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
           Text(t("marketPrices"), style = MaterialTheme.typography.titleMedium)
-          MarketPriceRow(traded, prices) { openMarket(traded.slug) }
+          WFCard(padding = 0.dp) { MarketPriceRow(traded, prices) { openMarket(traded.slug) } }
         }
       }
     }

@@ -329,3 +329,7 @@
 "feedInactive" = "Неактивно";
 "feedImportant" = "Важно";
 "feedPrimeAccess" = "Прайм-доступ";
+"activitiesWorld" = "Мир";
+"activitiesVendors" = "Торговцы и награды";
+"recentOrders" = "Последние заявки";
+"search" = "Поиск";

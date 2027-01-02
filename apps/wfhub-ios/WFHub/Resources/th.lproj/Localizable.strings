@@ -329,3 +329,7 @@
 "feedInactive" = "ไม่ใช้งาน";
 "feedImportant" = "สำคัญ";
 "feedPrimeAccess" = "Prime Access";
+"activitiesWorld" = "โลก";
+"activitiesVendors" = "พ่อค้าและรางวัล";
+"recentOrders" = "คำสั่งซื้อขายล่าสุด";
+"search" = "ค้นหา";

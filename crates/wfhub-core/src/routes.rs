@@ -62,25 +62,19 @@ const CATEGORIES: &[&str] = &[
   "warframes",
 ];
 
-/// Order of the Activities list. `cycles` is the one entry that is a screen of its own instead of an endpoint.
-const ACTIVITY_ORDER: &[&str] = &[
-  "alerts",
-  "voidTrader",
-  "fissures",
-  "cycles",
-  "dailyDeals",
-  "nightwave",
-  "events",
-  "invasions",
-  "arbitration",
-  "archonHunt",
-  "steelPath",
-  "sentientOutposts",
-  "simaris",
-  "constructionProgress",
-  "news",
-  "flashSales",
-  "sortie",
+/// A group of screens on the Activities tab. `title_key` is a translation key.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct ActivitySection {
+  pub title_key: String,
+  pub routes: Vec<Route>,
+}
+
+/// The Activities tab below Baro Ki'Teer, who leads it as a large card of its own. `cycles` is the one entry that is a screen of its
+/// own instead of an endpoint.
+const ACTIVITY_SECTIONS: &[(&str, &[&str])] = &[
+  ("homeToday", &["fissures", "alerts", "sortie", "archonHunt", "steelPath", "invasions", "arbitration"]),
+  ("activitiesWorld", &["cycles", "events", "news", "sentientOutposts", "constructionProgress"]),
+  ("activitiesVendors", &["nightwave", "dailyDeals", "flashSales", "simaris"]),
 ];
 
 const CYCLES: &[(&str, &str)] = &[
@@ -98,13 +92,23 @@ pub fn activity_route(endpoint: String, fallback: String) -> Route {
   ACTIVITIES.iter().find(|(_, e)| *e == endpoint).map(|(t, e)| route(t, e)).unwrap_or(Route { title: fallback, endpoint })
 }
 
-/// The Activities tab, in display order.
+/// The sections of the Activities tab, in display order.
 #[uniffi::export]
-pub fn activity_routes() -> Vec<Route> {
-  ACTIVITY_ORDER
+pub fn activity_sections() -> Vec<ActivitySection> {
+  ACTIVITY_SECTIONS
     .iter()
-    .filter_map(|endpoint| {
-      if *endpoint == "cycles" { Some(route("Cycles", "cycles")) } else { ACTIVITIES.iter().find(|(_, e)| e == endpoint).map(|(t, e)| route(t, e)) }
+    .map(|(title_key, endpoints)| ActivitySection {
+      title_key: (*title_key).into(),
+      routes: endpoints
+        .iter()
+        .filter_map(|endpoint| {
+          if *endpoint == "cycles" {
+            Some(route("Cycles", "cycles"))
+          } else {
+            ACTIVITIES.iter().find(|(_, e)| e == endpoint).map(|(t, e)| route(t, e))
+          }
+        })
+        .collect(),
     })
     .collect()
 }
@@ -169,11 +173,12 @@ mod tests {
   use super::*;
 
   #[test]
-  fn activities_list_has_cycles_screen() {
-    let routes = activity_routes();
-    assert_eq!(routes.len(), ACTIVITY_ORDER.len());
-    assert_eq!(routes[3], route("Cycles", "cycles"));
-    assert_eq!(routes[1].title, "Baro Ki'Teer");
+  fn activity_sections_hold_every_screen_once() {
+    let endpoints: Vec<String> = activity_sections().into_iter().flat_map(|s| s.routes).map(|r| r.endpoint).collect();
+    assert_eq!(endpoints.len(), ACTIVITY_SECTIONS.iter().map(|(_, list)| list.len()).sum::<usize>());
+    let unique: std::collections::HashSet<_> = endpoints.iter().collect();
+    assert_eq!(unique.len(), endpoints.len());
+    assert!(!endpoints.contains(&"voidTrader".to_string()));
   }
 
   #[test]

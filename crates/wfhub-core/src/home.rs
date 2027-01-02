@@ -212,6 +212,39 @@ pub fn fissure_tally(fissures: Vec<HomeFissure>, hard: bool, now_unix: i64) -> V
     .collect()
 }
 
+/// What a tile of the Activities tab says about its screen right now.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct ActivityStatus {
+  /// How many are open; `None` for a screen that is not counted and while there is nothing.
+  pub count: Option<u32>,
+  /// A boss, a reward or a state; pass it through `translate_data`.
+  pub detail: Option<String>,
+  pub expiry: Option<String>,
+}
+
+/// The status of one screen of the Activities tab, from what `parse_home` read. `None` when there is nothing to say.
+#[uniffi::export]
+pub fn activity_status(home: HomeState, endpoint: String, now_unix: i64) -> Option<ActivityStatus> {
+  let open = |expiry: &Option<String>| expiry.clone().and_then(expiry_unix).is_none_or(|end| end > now_unix);
+  let counted = |count: usize| (count > 0).then_some(ActivityStatus { count: Some(count as u32), detail: None, expiry: None });
+  let timed = |detail: Option<String>, expiry: Option<String>| {
+    // What is over says nothing; the next refresh brings the new one.
+    open(&expiry).then_some(ActivityStatus { count: None, detail, expiry })
+  };
+  match endpoint.as_str() {
+    "fissures" => counted(home.fissures.iter().filter(|f| open(&f.expiry)).count()),
+    "alerts" => counted(home.alerts.iter().filter(|a| open(&a.expiry)).count()),
+    "events" => counted(home.events.iter().filter(|e| open(&e.expiry)).count()),
+    "sortie" => home.sortie.and_then(|hunt| timed(Some(hunt.boss), hunt.expiry)),
+    "archonHunt" => home.archon_hunt.and_then(|hunt| timed(Some(hunt.boss), hunt.expiry)),
+    "steelPath" => home.steel_path.and_then(|honor| timed(Some(honor.reward), honor.expiry)),
+    "nightwave" => home.nightwave.and_then(|wave| wave.expiry).and_then(|expiry| timed(None, Some(expiry))),
+    // The Plains of Eidolon: the first of the Cycles screen.
+    "cycles" => home.cycles.into_iter().next().and_then(|cycle| timed(Some(cycle.state), cycle.expiry)),
+    _ => None,
+  }
+}
+
 fn news_card(item: &Json, language: &str) -> NewsCard {
   let translations = item.get("translations");
   let translated = |code: &str| translations.and_then(|t| str_of(t, code));
@@ -393,6 +426,23 @@ mod tests {
     assert_eq!(state.banners.len(), 1);
     assert_eq!(state.banners[0].link, "https://x.y/tr/");
     assert!(state.failed.contains(&"voidTrader".to_string()) && !state.failed.contains(&"news".to_string()));
+  }
+
+  #[test]
+  fn tells_the_status_of_an_activity() {
+    let state = parse_home(
+      vec![
+        response("fissures", r#"[{"tier":"Lith","expiry":"2030-01-01T00:00:00Z"},{"tier":"Axi","expiry":"2000-01-01T00:00:00Z"}]"#),
+        response("sortie", r#"{"boss":"Phorid","expiry":"2000-01-01T00:00:00Z"}"#),
+        response("cetusCycle", r#"{"state":"day","expiry":"2030-01-01T00:00:00Z"}"#),
+      ],
+      "en".into(),
+    );
+    let status = |endpoint: &str| activity_status(state.clone(), endpoint.into(), 1_700_000_000);
+    assert_eq!(status("fissures").unwrap().count, Some(1));
+    assert_eq!(status("cycles").unwrap().detail.as_deref(), Some("Day"));
+    assert_eq!(status("sortie"), None);
+    assert_eq!(status("alerts"), None);
   }
 
   #[test]

@@ -329,3 +329,7 @@
 "feedInactive" = "Inactif";
 "feedImportant" = "Important";
 "feedPrimeAccess" = "Accès Prime";
+"activitiesWorld" = "Monde";
+"activitiesVendors" = "Marchands et récompenses";
+"recentOrders" = "Ordres récents";
+"search" = "Rechercher";

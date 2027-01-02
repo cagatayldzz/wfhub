@@ -329,3 +329,7 @@
 "feedInactive" = "비활성";
 "feedImportant" = "중요";
 "feedPrimeAccess" = "프라임 액세스";
+"activitiesWorld" = "월드";
+"activitiesVendors" = "상인 및 보상";
+"recentOrders" = "최근 주문";
+"search" = "검색";

@@ -331,3 +331,6 @@
 "feedInactive" = "Inactive";
 "feedImportant" = "Important";
 "feedPrimeAccess" = "Prime Access";
+"activitiesWorld" = "World";
+"activitiesVendors" = "Traders & rewards";
+"recentOrders" = "Recent orders";

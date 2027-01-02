@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// The market tab: search, the favorites side by side, then the latest orders. Android: `MarketScreen`.
 struct MarketView: View {
   @AppStorage("platform") private var platform = "pc"
   @State private var query = ""
@@ -8,37 +9,28 @@ struct MarketView: View {
   @State private var errorKey: String?
   @State private var loading = true
   @State private var isRefreshing = false
+
   var body: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 10) {
-        Text(t("market")).font(.system(size: 28, weight: .heavy)).padding(.top, 12)
         searchField
         if !query.trimmingCharacters(in: .whitespaces).isEmpty {
           results
         } else {
-        if !loading { MarketFavorites() }
-        Picker(t("orderType"), selection: $type) {
-          Text(t("sell")).tag("sell")
-          Text(t("buy")).tag("buy")
-        }.pickerStyle(.segmented).padding(.vertical, 8)
-        if loading {
-          ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40)
-        } else if let errorKey {
-          ContentUnavailableView {
-            Label(t("unableToLoad"), systemImage: "wifi.slash")
-          } description: {
-            Text(t(errorKey))
-          } actions: {
-            Button(t("retry")) { Task { await load() } }
-          }
-        } else {
-          ForEach(Array((type == "sell" ? rows.sell : rows.buy).enumerated()), id: \.offset) { _, row in
-            MarketOrderCard(row: row, opensItem: true)
-          }
+          if !loading { MarketFavorites() }
+          HomeSectionHeader(title: t("recentOrders"))
+          Picker(t("orderType"), selection: $type) {
+            Text(t("sell")).tag("sell")
+            Text(t("buy")).tag("buy")
+          }.pickerStyle(.segmented)
+          orders
         }
-        }
-      }.padding(.horizontal, 16).padding(.bottom, 16)
-    }.scrollDismissesKeyboard(.immediately).refreshable { await load() }.navigationBarHidden(true).task(id: platform) {
+      }.padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
+    }
+    .navigationTitle(t("market"))
+    .scrollDismissesKeyboard(.immediately)
+    .refreshable { await load() }
+    .task(id: platform) {
       await load()
       while !Task.isCancelled {
         do { try await Task.sleep(nanoseconds: 60_000_000_000) } catch { return }
@@ -46,9 +38,10 @@ struct MarketView: View {
       }
     }
   }
+
   private var searchField: some View {
-    HStack(spacing: 6) {
-      Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+    HStack(spacing: 10) {
+      Image(systemName: "magnifyingglass").foregroundStyle(WFStyle.accent)
       TextField(t("search"), text: $query).autocorrectionDisabled().textInputAutocapitalization(.never).submitLabel(.search)
       if !query.isEmpty {
         Button {
@@ -58,8 +51,32 @@ struct MarketView: View {
         }
       }
     }
-    .padding(.horizontal, 10).frame(height: 40)
-    .background(Color(uiColor: .tertiarySystemFill)).clipShape(RoundedRectangle(cornerRadius: 10))
+    .padding(.horizontal, 14).frame(minHeight: 44)
+    .background(Color(uiColor: .secondarySystemBackground), in: Capsule())
+  }
+
+  @ViewBuilder private var orders: some View {
+    let list = type == "sell" ? rows.sell : rows.buy
+    if loading {
+      ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40)
+    } else if let errorKey {
+      ContentUnavailableView {
+        Label(t("unableToLoad"), systemImage: "wifi.slash")
+      } description: {
+        Text(t(errorKey))
+      } actions: {
+        Button(t("retry")) { Task { await load() } }
+      }
+    } else if list.isEmpty {
+      ContentUnavailableView(t("noDataFound"), systemImage: "tray")
+    } else {
+      MarketGroup {
+        ForEach(Array(list.enumerated()), id: \.offset) { index, row in
+          if index > 0 { MarketDivider() }
+          MarketOrderRow(row: row, showsItem: true)
+        }
+      }
+    }
   }
 
   @ViewBuilder private var results: some View {
@@ -69,21 +86,21 @@ struct MarketView: View {
     } else if items.isEmpty {
       ContentUnavailableView(t("noDataFound"), systemImage: "magnifyingglass")
     } else {
-      ForEach(items, id: \.slug) { item in
-        NavigationLink {
-          MarketItemView(item: item)
-        } label: {
-          HStack(spacing: 12) {
-            ThumbnailImage(url: item.icon.flatMap { URL(string: $0) }, maxPixelSize: 128)
-              .padding(4)
-              .frame(width: 48, height: 48).background(WFStyle.artwork).clipShape(RoundedRectangle(cornerRadius: 8))
-            Text(item.name).font(.system(size: 15, weight: .semibold)).foregroundStyle(.primary).multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-          }
-          .padding(10)
-          .background(Color(uiColor: .secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 12))
-        }.buttonStyle(.plain)
+      MarketGroup {
+        ForEach(Array(items.enumerated()), id: \.element.slug) { index, item in
+          if index > 0 { MarketDivider() }
+          NavigationLink {
+            MarketItemView(item: item)
+          } label: {
+            HStack(spacing: 12) {
+              MarketIcon(url: item.icon)
+              Text(item.name).font(.system(size: 15, weight: .semibold)).foregroundStyle(.primary).multilineTextAlignment(.leading)
+              Spacer(minLength: 0)
+              Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+            }
+            .padding(10).contentShape(Rectangle())
+          }.buttonStyle(.plain)
+        }
       }
     }
   }
@@ -107,14 +124,14 @@ struct MarketView: View {
   }
 }
 
-/// One order: tapping it opens the item (when the screen is not that item's already), the button copies the chat line.
-struct MarketOrderCard: View {
+/// One order as a row of a group. With `showsItem` it names the item and opens it; on the item's own page it names the seller.
+struct MarketOrderRow: View {
   let row: OrderRow
-  var opensItem = false
+  var showsItem = false
 
   var body: some View {
-    VStack(spacing: 10) {
-      if opensItem, let item = row.slug.flatMap({ Market.book.item(slug: $0) }) {
+    HStack(spacing: 10) {
+      if showsItem, let item = row.slug.flatMap({ Market.book.item(slug: $0) }) {
         NavigationLink {
           MarketItemView(item: item)
         } label: {
@@ -125,42 +142,33 @@ struct MarketOrderCard: View {
       }
       CopyMessageButton(message: row.whisper)
     }
-    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-    .background(Color(uiColor: .secondarySystemBackground))
-    .clipShape(RoundedRectangle(cornerRadius: 12))
-    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.07)))
+    .padding(10)
   }
 
   private var label: some View {
-    HStack(alignment: .center, spacing: 14) {
-      ThumbnailImage(url: row.icon.flatMap { URL(string: $0) }, maxPixelSize: 256)
-        .padding(8)
-        .frame(width: 76, height: 76).background(WFStyle.artwork).clipShape(RoundedRectangle(cornerRadius: 10))
-
-      VStack(alignment: .leading, spacing: 7) {
-        Text(row.name).font(.system(size: 16, weight: .bold)).foregroundStyle(.primary)
-          .lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-        HStack(spacing: 5) {
-          Image(systemName: "person.crop.circle").font(.caption)
-          Text(row.user).lineLimit(1)
-        }.font(.caption).foregroundStyle(.secondary)
-        Text([row.variant, "×\(row.quantity)"].compactMap { $0 }.joined(separator: " · ")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-      }.frame(maxWidth: .infinity, alignment: .leading)
-
-      VStack(alignment: .trailing, spacing: 5) {
-        HStack(spacing: 4) {
-          Image(systemName: "diamond.fill").font(.caption2)
-          Text("\(row.platinum)").font(.system(size: 17, weight: .bold)).monospacedDigit()
-        }.foregroundStyle(WFStyle.accent)
-        Text(t("platinum")).font(.system(size: 9, weight: .bold)).tracking(0.5).foregroundStyle(.secondary)
-      }.fixedSize(horizontal: true, vertical: false)
+    HStack(spacing: 12) {
+      if showsItem {
+        MarketIcon(url: row.icon)
+      } else {
+        Image(systemName: "person.fill").font(.subheadline).foregroundStyle(WFStyle.accent)
+          .frame(width: 36, height: 36).background(WFStyle.accent.opacity(0.16), in: Circle())
+          .accessibilityHidden(true)
+      }
+      VStack(alignment: .leading, spacing: 3) {
+        Text(showsItem ? row.name : row.user).font(.system(size: 15, weight: .semibold)).foregroundStyle(.primary)
+          .lineLimit(showsItem ? 2 : 1).multilineTextAlignment(.leading)
+        Text([showsItem ? row.user : nil, row.variant, "×\(row.quantity)"].compactMap { $0 }.joined(separator: " · "))
+          .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+      }
+      Spacer(minLength: 4)
+      PlatinumLabel(value: row.platinum, size: 17)
     }
   }
 }
 
 private struct CopyMessageButton: View {
   let message: String
-  /// What was copied, so that a card that now shows another order does not say it was.
+  /// What was copied, so that a row that now shows another order does not say it was.
   @State private var copied: String?
 
   var body: some View {
@@ -168,8 +176,12 @@ private struct CopyMessageButton: View {
       UIPasteboard.general.string = message
       copied = message
     } label: {
-      Label(t(copied == message ? "messageCopied" : "copyMessage"), systemImage: copied == message ? "checkmark" : "doc.on.doc")
-        .font(.caption.weight(.semibold)).frame(maxWidth: .infinity)
-    }.buttonStyle(.bordered).tint(WFStyle.accent)
+      Image(systemName: copied == message ? "checkmark" : "doc.on.doc").font(.subheadline.weight(.semibold))
+        .foregroundStyle(WFStyle.accent)
+        .frame(width: 40, height: 40).background(WFStyle.accent.opacity(0.16), in: Circle())
+        .contentShape(Circle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(t(copied == message ? "messageCopied" : "copyMessage"))
   }
 }

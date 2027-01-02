@@ -24,14 +24,22 @@ struct MarketItemView: View {
             ForEach(item.variants, id: \.query) { Text($0.label).tag($0.query) }
           }.pickerStyle(.segmented)
         }
-        Picker(t("orderType"), selection: $type) {
-          Text(t("sell")).tag("sell")
-          Text(t("buy")).tag("buy")
-        }.pickerStyle(.segmented).padding(.bottom, 8)
+        HStack(spacing: 10) {
+          priceTile("sell", rows.map { WFHub.bestPrices(rows: $0) }?.sell)
+          priceTile("buy", rows.map { WFHub.bestPrices(rows: $0) }?.buy)
+        }.padding(.bottom, 4)
         if let rows {
           let orders = type == "sell" ? rows.sell : rows.buy
-          if orders.isEmpty { ContentUnavailableView(t("noDataFound"), systemImage: "tray") }
-          ForEach(Array(orders.enumerated()), id: \.offset) { _, row in MarketOrderCard(row: row) }
+          if orders.isEmpty {
+            ContentUnavailableView(t("noDataFound"), systemImage: "tray")
+          } else {
+            MarketGroup {
+              ForEach(Array(orders.enumerated()), id: \.offset) { index, row in
+                if index > 0 { MarketDivider() }
+                MarketOrderRow(row: row)
+              }
+            }
+          }
         } else if let errorKey {
           ContentUnavailableView {
             Label(t("unableToLoad"), systemImage: "wifi.slash")
@@ -66,25 +74,61 @@ struct MarketItemView: View {
     .seasonalBackground()
   }
 
+  /// The item as the large card of the Codex, with the ways out of the market under it.
   private var header: some View {
-    HStack(spacing: 14) {
-      ThumbnailImage(url: item.icon.flatMap { URL(string: $0) }, maxPixelSize: 256)
-        .padding(8)
-        .frame(width: 88, height: 88).background(WFStyle.artwork).clipShape(RoundedRectangle(cornerRadius: 10))
-      VStack(alignment: .leading, spacing: 10) {
-        Text(item.name).font(.system(size: 20, weight: .heavy))
+    VStack(spacing: 10) {
+      HStack(spacing: 12) {
+        Text(item.name).textCase(.uppercase).font(.system(size: 22, weight: .black)).foregroundStyle(WFStyle.gold)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        ThumbnailImage(url: item.icon.flatMap { URL(string: $0) }, maxPixelSize: 512, showsPlaceholder: false)
+          .frame(width: 112, height: 112)
+      }
+      .padding(16)
+      .background(WFStyle.artwork)
+      .clipShape(RoundedRectangle(cornerRadius: 12))
+      .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(WFStyle.gold.opacity(0.35)))
+      HStack(spacing: 10) {
         if let url = URL(string: item.link) {
-          Link(destination: url) { Label(t("openOnMarket"), systemImage: "safari") }.font(.subheadline)
+          Link(destination: url) { action("warframe.market", icon: "safari") }
+            .accessibilityLabel(t("openOnMarket"))
         }
         if let codex = item.codex {
           NavigationLink {
             ItemScreen(category: codex.category, slug: codex.slug, title: item.name)
           } label: {
-            Label(t("codex"), systemImage: "book")
-          }.font(.subheadline)
+            action(t("codex"), icon: "book")
+          }
         }
+      }.buttonStyle(.plain)
+    }
+  }
+
+  private func action(_ title: String, icon: String) -> some View {
+    Label(title, systemImage: icon).font(.subheadline.weight(.semibold)).foregroundStyle(WFStyle.accent)
+      .lineLimit(1).minimumScaleFactor(0.7)
+      .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 44)
+      .background(Color(uiColor: .secondarySystemBackground), in: Capsule())
+      .contentShape(Capsule())
+  }
+
+  /// The best price of one side; the chosen one decides which orders are listed.
+  private func priceTile(_ side: String, _ price: Int64?) -> some View {
+    let chosen = type == side
+    return Button {
+      type = side
+    } label: {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(t(side)).font(.subheadline.weight(.semibold)).foregroundStyle(chosen ? Color.primary : Color.secondary)
+        PlatinumLabel(value: price, size: 26)
       }
-    }.padding(.bottom, 8)
+      .padding(14)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(chosen ? WFStyle.accent.opacity(0.14) : Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+      .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(chosen ? WFStyle.accent.opacity(0.6) : .clear))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(chosen ? .isSelected : [])
   }
 
   private func load() async {

@@ -10,8 +10,8 @@ use std::fs;
 use std::path::PathBuf;
 use wfhub_api::worldstate::{Names, PLATFORMS, SECTIONS, parse_section, shards_needed};
 use wfhub_core::{
-  FIRST_PARTY_SECTIONS, FIRST_PARTY_UNSUPPORTED, HomeResponse, activity_routes, cycle_routes, first_party_supports, parse_activity, parse_cycle,
-  parse_home,
+  FIRST_PARTY_SECTIONS, FIRST_PARTY_UNSUPPORTED, HomeResponse, activity_route, activity_sections, cycle_routes, first_party_supports, parse_activity,
+  parse_cycle, parse_home,
 };
 
 fn api() -> PathBuf {
@@ -48,7 +48,13 @@ fn the_supported_sections_are_the_ones_the_api_serves() {
   for section in FIRST_PARTY_SECTIONS.iter().chain(FIRST_PARTY_UNSUPPORTED) {
     assert!(SECTIONS.contains(section), "{section} is not served by the API");
   }
-  for route in activity_routes().into_iter().chain(cycle_routes()).filter(|route| route.endpoint != "cycles") {
+  for route in activity_sections()
+    .into_iter()
+    .flat_map(|section| section.routes)
+    .chain([activity_route("voidTrader".into(), String::new())])
+    .chain(cycle_routes())
+    .filter(|route| route.endpoint != "cycles")
+  {
     assert!(SECTIONS.contains(&route.endpoint.as_str()), "the apps show {} but the API has no such section", route.endpoint);
   }
 }

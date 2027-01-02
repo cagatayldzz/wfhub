@@ -251,7 +251,13 @@ mod tests {
     assert!(!first_party_supports("arbitration".into()));
     assert_eq!(urls(&router.plan("pc".into(), "arbitration".into(), T)), ["https://api.warframestat.us/pc/arbitration/"]);
     // Every section the apps show is either served by the first party or explicitly not.
-    for route in crate::activity_routes().into_iter().chain(crate::cycle_routes()).filter(|route| route.endpoint != "cycles") {
+    for route in crate::activity_sections()
+      .into_iter()
+      .flat_map(|section| section.routes)
+      .chain([crate::activity_route("voidTrader".into(), String::new())])
+      .chain(crate::cycle_routes())
+      .filter(|route| route.endpoint != "cycles")
+    {
       let (served, not_served) =
         (FIRST_PARTY_SECTIONS.contains(&route.endpoint.as_str()), FIRST_PARTY_UNSUPPORTED.contains(&route.endpoint.as_str()));
       assert!(served != not_served, "{} must be in exactly one of the two lists", route.endpoint);

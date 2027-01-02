@@ -29,7 +29,50 @@ enum Market {
 
 func platinumText(_ value: Int64?) -> String { value.map { "\($0)p" } ?? "–" }
 
-/// An item with its best prices, opening its market page.
+/// Rows of the market in one rounded card, as the groups of the settings.
+struct MarketGroup<Content: View>: View {
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    LazyVStack(spacing: 0) { content }
+      .background(Color(uiColor: .secondarySystemBackground))
+      .clipShape(RoundedRectangle(cornerRadius: 12))
+  }
+}
+
+struct MarketDivider: View {
+  var body: some View { Divider().padding(.leading, 12) }
+}
+
+struct MarketIcon: View {
+  let url: String?
+  var size: CGFloat = 48
+
+  var body: some View {
+    ThumbnailImage(url: url.flatMap { URL(string: $0) }, maxPixelSize: 256)
+      .padding(size / 12)
+      .frame(width: size, height: size).background(WFStyle.artwork).clipShape(RoundedRectangle(cornerRadius: 8))
+  }
+}
+
+/// A price in platinum, a dash while there is none.
+struct PlatinumLabel: View {
+  let value: Int64?
+  let size: CGFloat
+
+  var body: some View {
+    HStack(spacing: 4) {
+      Image(systemName: "diamond.fill").font(.system(size: size * 0.6))
+      Text(value.map(String.init) ?? "–").font(.system(size: size, weight: .black)).monospacedDigit()
+    }
+    .foregroundStyle(WFStyle.accent)
+    .fixedSize()
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(value.map(String.init) ?? "–") \(t("platinum"))")
+  }
+}
+
+/// An item with its best prices, opening its market page. A row of a `MarketGroup`.
 struct MarketPriceRow: View {
   let item: MarketItem
   var quantity: Int64 = 1
@@ -40,22 +83,21 @@ struct MarketPriceRow: View {
       MarketItemView(item: item)
     } label: {
       HStack(spacing: 12) {
-        ThumbnailImage(url: item.icon.flatMap { URL(string: $0) }, maxPixelSize: 128)
-          .padding(4)
-          .frame(width: 48, height: 48).background(WFStyle.artwork).clipShape(RoundedRectangle(cornerRadius: 8))
-        VStack(alignment: .leading, spacing: 4) {
+        MarketIcon(url: item.icon)
+        VStack(alignment: .leading, spacing: 3) {
           Text(quantity > 1 ? "\(quantity)× \(item.name)" : item.name)
             .font(.system(size: 15, weight: .semibold)).foregroundStyle(.primary).multilineTextAlignment(.leading)
-          Text(
-            [item.variants.first?.label, "\(t("sell")) \(platinumText(prices?.sell))", "\(t("buy")) \(platinumText(prices?.buy))"]
-              .compactMap { $0 }.joined(separator: " · ")
-          ).font(.caption).foregroundStyle(.secondary)
+          Text([item.variants.first?.label, "\(t("buy")) \(platinumText(prices?.buy))"].compactMap { $0 }.joined(separator: " · "))
+            .font(.caption).foregroundStyle(.secondary)
         }
-        Spacer(minLength: 0)
-        Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+        Spacer(minLength: 4)
+        VStack(alignment: .trailing, spacing: 2) {
+          PlatinumLabel(value: prices?.sell, size: 17)
+          Text(t("sell")).font(.caption2).foregroundStyle(.secondary)
+        }
+        Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
       }
-      .padding(10)
-      .background(Color(uiColor: .secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 12))
+      .padding(10).contentShape(Rectangle())
     }.buttonStyle(.plain)
   }
 }
@@ -72,7 +114,7 @@ struct CodexPriceCard: View {
     VStack(alignment: .leading, spacing: 8) {
       if let item {
         Text(t("marketPrices")).font(.headline)
-        MarketPriceRow(item: item, prices: prices)
+        MarketGroup { MarketPriceRow(item: item, prices: prices) }
       }
     }
     .task(id: platform) {
@@ -96,16 +138,20 @@ struct MarketSetCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       if let set {
-        Text(t("setOrParts")).font(.headline).padding(.top, 12)
-        MarketPriceRow(item: set.set, prices: prices[set.set.slug])
-        ForEach(set.parts, id: \.item.slug) { part in
-          MarketPriceRow(item: part.item, quantity: part.quantity, prices: prices[part.item.slug])
+        HomeSectionHeader(title: t("setOrParts"))
+        MarketGroup {
+          MarketPriceRow(item: set.set, prices: prices[set.set.slug])
+          ForEach(set.parts, id: \.item.slug) { part in
+            MarketDivider()
+            MarketPriceRow(item: part.item, quantity: part.quantity, prices: prices[part.item.slug])
+          }
+          HStack {
+            Text(t("partsTotal")).font(.headline)
+            Spacer()
+            PlatinumLabel(value: partsTotal(parts: set.parts, prices: prices), size: 20)
+          }
+          .padding(14).background(WFStyle.accent.opacity(0.12))
         }
-        HStack {
-          Text(t("partsTotal"))
-          Spacer()
-          Text(platinumText(partsTotal(parts: set.parts, prices: prices))).monospacedDigit()
-        }.font(.system(size: 16, weight: .bold)).foregroundStyle(WFStyle.accent).padding(.horizontal, 10)
       }
     }
     .task(id: platform) {
@@ -121,7 +167,7 @@ struct MarketSetCard: View {
   }
 }
 
-/// The favorite items on top of the market, refreshed every minute.
+/// The favorite items side by side on top of the market, refreshed every minute.
 struct MarketFavorites: View {
   @AppStorage("platform") private var platform = "pc"
   @AppStorage("marketFavorites") private var stored = ""
@@ -129,10 +175,22 @@ struct MarketFavorites: View {
 
   var body: some View {
     let items = favoriteSlugs(stored: stored).compactMap { Market.book.item(slug: $0) }
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: 10) {
       if !items.isEmpty {
-        Text(t("favorites")).font(.headline)
-        ForEach(items, id: \.slug) { MarketPriceRow(item: $0, prices: prices[$0.slug]) }
+        HomeSectionHeader(title: t("favorites"))
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(alignment: .top, spacing: 10) {
+            ForEach(items, id: \.slug) { item in
+              NavigationLink {
+                MarketItemView(item: item)
+              } label: {
+                tile(item, prices[item.slug])
+              }.buttonStyle(.plain)
+            }
+          }.padding(.horizontal, 16)
+        }
+        // The strip runs to the edges of the screen.
+        .padding(.horizontal, -16)
       }
     }
     .task(id: stored + platform) {
@@ -147,5 +205,23 @@ struct MarketFavorites: View {
       }
     }
     .onChange(of: platform) { prices = [:] }
+  }
+
+  private func tile(_ item: MarketItem, _ price: BestPrices?) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      ThumbnailImage(url: item.icon.flatMap { URL(string: $0) }, maxPixelSize: 256)
+        .frame(height: 64).frame(maxWidth: .infinity)
+        .padding(8).background(WFStyle.artwork).clipShape(RoundedRectangle(cornerRadius: 8))
+      // Two lines are kept, so that the tiles are equally tall.
+      Text(item.name).font(.caption.weight(.bold)).foregroundStyle(.primary).lineLimit(2, reservesSpace: true)
+        .multilineTextAlignment(.leading)
+      PlatinumLabel(value: price?.sell, size: 20)
+      Text("\(t("buy")) \(platinumText(price?.buy))").font(.caption2).foregroundStyle(.secondary)
+    }
+    .padding(10)
+    .frame(width: 144, alignment: .leading)
+    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+    .contentShape(Rectangle())
+    .accessibilityElement(children: .combine)
   }
 }

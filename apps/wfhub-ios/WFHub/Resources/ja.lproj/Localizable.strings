@@ -329,3 +329,7 @@
 "feedInactive" = "未出現";
 "feedImportant" = "重要";
 "feedPrimeAccess" = "プライムアクセス";
+"activitiesWorld" = "ワールド";
+"activitiesVendors" = "商人と報酬";
+"recentOrders" = "最新の注文";
+"search" = "検索";
