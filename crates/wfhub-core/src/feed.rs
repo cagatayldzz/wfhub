@@ -2,7 +2,7 @@
 //! is translated and formatted here, so iOS and Android only draw; they pick the icon and the colour from `look`.
 
 use crate::text::title_of;
-use crate::{CoreError, Json, is_web_link, num_of, parse, str_of, translate, translate_data, translate_format};
+use crate::{public_url, CoreError, Json, is_web_link, num_of, parse, str_of, translate, translate_data, translate_format};
 
 /// A small label with an icon: the footer of a card.
 #[derive(Clone, Debug, uniffi::Record)]
@@ -486,7 +486,7 @@ fn news(text: &Text, value: &Json) -> FeedCard {
     // 1970 is how a pinned link without a date arrives.
     date: word(value, "date").filter(|date| !date.starts_with("1970")).map(str::to_string),
     // Stand-ins for "no picture": one of them has been deleted and shows an error picture.
-    image: word(value, "imageLink").filter(|url| !url.contains("5ZXFzOw") && !url.contains("news-placeholder")).map(str::to_string),
+    image: word(value, "imageLink").filter(|url| !url.contains("5ZXFzOw") && !url.contains("news-placeholder")).map(|_| public_url("sections/news.jpg".into())),
     link: word(value, "link").map(str::to_string).filter(|link| is_web_link(link.clone())),
     ..Default::default()
   }

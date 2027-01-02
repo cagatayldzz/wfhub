@@ -1,5 +1,5 @@
 use crate::routes::capitalized;
-use crate::{ActivityEntry, CoreError, Json, cycle_routes, expiry_unix, is_web_link, num_of, parse, parse_activity, str_of};
+use crate::{public_url, ActivityEntry, CoreError, Json, cycle_routes, expiry_unix, is_web_link, num_of, parse, parse_activity, str_of};
 
 /// The answer of one `HomeRequest`; `body` is `None` when the request failed.
 #[derive(Clone, Debug, uniffi::Record)]
@@ -251,7 +251,7 @@ fn news_card(item: &Json, language: &str) -> NewsCard {
   let title = translated(language).or_else(|| translated("en")).or_else(|| str_of(item, "message")).unwrap_or("News");
   NewsCard {
     title: title.to_string(),
-    image: owned(item, "imageLink"),
+    image: owned(item, "imageLink").map(|_| public_url("sections/news.jpg".into())),
     date: owned(item, "date"),
     link: owned(item, "link").filter(|l| is_web_link(l.clone())),
   }

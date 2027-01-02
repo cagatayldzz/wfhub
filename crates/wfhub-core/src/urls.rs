@@ -139,21 +139,26 @@ pub fn activity_image_url(endpoint: String) -> String {
   public_url(format!("activities/{name}.png"))
 }
 
+/// WFHub's own picture of a category: every item of a category shares it, so new game content needs none. Takes the Codex
+/// categories and the ones of the mastery checklist; never a picture from the game.
 #[uniffi::export]
 pub fn category_image_url(category: String) -> String {
-  public_url(format!("codex/{}.png", if category == "misc" { "gear" } else { &category }))
-}
-
-/// Image of a Codex entry: absolute addresses stay, file names live in the WFCD image repository.
-#[uniffi::export]
-pub fn codex_image_url(value: String) -> Option<String> {
-  if value.is_empty() {
-    None
-  } else if value.contains("://") {
-    Some(value)
-  } else {
-    Some(format!("https://raw.githubusercontent.com/WFCD/warframe-items/master/data/img/{}", percent_encode_path(&value)))
-  }
+  let name = match category.as_str() {
+    "misc" => "gear",
+    "kitgun" => "secondary",
+    "zaw" => "melee",
+    "amp" | "archgun" => "arch-gun",
+    "archmelee" => "arch-melee",
+    "sentinel" | "moa" | "hound" | "robotic" => "sentinels",
+    "beast" => "pets",
+    "necramech" | "drifter-intrinsic" => "warframes",
+    "k-drive" => "archwing",
+    "railjack-intrinsic" => "railjack",
+    "starchart" | "steel-path" => "node",
+    "founders" | "china-founders" => "skins",
+    other => other,
+  };
+  public_url(format!("codex/{name}.png"))
 }
 
 pub(crate) fn percent_encode_path(value: &str) -> String {
@@ -216,9 +221,8 @@ mod tests {
   }
 
   #[test]
-  fn codex_images() {
-    assert_eq!(codex_image_url("https://x.y/a.png".into()).as_deref(), Some("https://x.y/a.png"));
-    assert_eq!(codex_image_url("a b.png".into()).as_deref(), Some("https://raw.githubusercontent.com/WFCD/warframe-items/master/data/img/a%20b.png"));
-    assert_eq!(codex_image_url(String::new()), None);
+  fn category_pictures() {
+    assert_eq!(category_image_url("warframes".into()), format!("{SITE}/public/codex/warframes.png"));
+    assert_eq!(category_image_url("zaw".into()), format!("{SITE}/public/codex/melee.png"));
   }
 }

@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 use crate::urls::{SITE, mastery_url_on};
-use crate::{CoreError, Json, parse, str_of};
+use crate::{category_image_url, CoreError, Json, parse, str_of};
 
 /// The category whose mark ids have no `category:` in front (it was the only one once).
 const BARE: &str = "warframes";
@@ -126,7 +126,7 @@ pub fn parse_mastery(category: String, body: String) -> Result<Vec<MasteryEntry>
     let id = if category == BARE { key } else { format!("{category}:{key}") };
     if seen.insert(id.clone()) {
       let level = row.get("level").and_then(Json::as_i64);
-      entries.push(MasteryEntry { id, name, image: text(row, "image"), level, mastery, group: text(row, "group") });
+      entries.push(MasteryEntry { id, name, image: Some(category_image_url(category.clone())), level, mastery, group: text(row, "group") });
     }
   }
   Ok(entries)
@@ -166,7 +166,7 @@ mod tests {
     let entries =
       read("primary", r#"[{"name":"A","mastery":3000,"level":null,"image":""},{"name":"B","mastery":4000,"level":40},{"name":"a","mastery":1}]"#);
     assert_eq!(entries.len(), 2);
-    assert_eq!((entries[0].level, entries[0].image.clone(), entries[1].level), (None, None, Some(40)));
+    assert_eq!((entries[0].level, entries[1].level), (None, Some(40)));
     let progress = mastery_progress(entries, vec!["primary:b".into(), "primary:gone".into(), "a".into()]);
     assert_eq!(progress, MasteryProgress { completed: 1, total: 2, points: 4000 });
   }

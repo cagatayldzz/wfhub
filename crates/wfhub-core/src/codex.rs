@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use crate::text::title_of;
-use crate::{CoreError, Json, codex_image_url, field_label, parse, show, str_of};
+use crate::{CoreError, Json, category_image_url, field_label, parse, public_url, show, str_of};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct CodexCard {
@@ -80,7 +80,7 @@ fn stat(value: &Json, unit: Unit) -> Option<String> {
 
 /// The list of a category (`category_url`). Entries without a slug can not be opened and are left out.
 #[uniffi::export]
-pub fn parse_category(body: String) -> Result<Vec<CodexCard>, CoreError> {
+pub fn parse_category(category: String, body: String) -> Result<Vec<CodexCard>, CoreError> {
   let Json::Array(items) = parse(&body)? else { return Err(CoreError::Shape) };
   Ok(
     items
@@ -89,7 +89,7 @@ pub fn parse_category(body: String) -> Result<Vec<CodexCard>, CoreError> {
         Some(CodexCard {
           slug: str_of(item, "slug")?.to_string(),
           title: title_of(item),
-          image: str_of(item, "imageName").and_then(|n| codex_image_url(n.into())),
+          image: Some(category_image_url(category.clone())),
         })
       })
       .collect(),
@@ -112,7 +112,7 @@ pub fn parse_codex_counts(body: String) -> Result<HashMap<String, u32>, CoreErro
 
 /// The detail of one item (`item_url`).
 #[uniffi::export]
-pub fn parse_item(body: String) -> Result<CodexItem, CoreError> {
+pub fn parse_item(category: String, body: String) -> Result<CodexItem, CoreError> {
   let item = parse(&body)?;
   if !item.is_object() {
     return Err(CoreError::Shape);
@@ -135,7 +135,7 @@ pub fn parse_item(body: String) -> Result<CodexItem, CoreError> {
         .map(|a| Ability {
           name: str_of(a, "name").unwrap_or("Ability").into(),
           description: str_of(a, "description").map(Into::into),
-          image: str_of(a, "imageName").and_then(|n| codex_image_url(n.into())),
+          image: Some(public_url("codex/ability.png".into())),
         })
         .collect()
     })
@@ -146,7 +146,7 @@ pub fn parse_item(body: String) -> Result<CodexItem, CoreError> {
   }
   Ok(CodexItem {
     title: title_of(&item),
-    image: str_of(&item, "imageName").and_then(|n| codex_image_url(n.into())),
+    image: Some(category_image_url(category)),
     description: str_of(&item, "description").filter(|d| !d.is_empty()).map(Into::into),
     stats,
     abilities,
@@ -192,12 +192,12 @@ mod tests {
 
   #[test]
   fn reads_category_and_item() {
-    let tiles = parse_category(r#"[{"slug":"ash","name":"Ash","imageName":"ash.png"},{"name":"No slug"}]"#.into()).unwrap();
+    let tiles = parse_category("warframes".into(), r#"[{"slug":"ash","name":"Ash","imageName":"ash.png"},{"name":"No slug"}]"#.into()).unwrap();
     assert_eq!(tiles.len(), 1);
-    assert!(tiles[0].image.as_deref().unwrap().ends_with("data/img/ash.png"));
+    assert!(tiles[0].image.as_deref().unwrap().ends_with("codex/warframes.png"));
     assert_eq!(filter_tiles(tiles, "xyz".into()).len(), 0);
 
-    let item = parse_item(
+    let item = parse_item("primary".into(), 
       r#"{"name":"Serration","health":100,"description":"Hi","abilities":[{"name":"Slash"}],"damage":{"total":5,"types":{"slash":3,"tag":"x"},"ownId":"1","link":"u"}}"#.into(),
     )
     .unwrap();
@@ -218,7 +218,7 @@ mod tests {
 
   #[test]
   fn shows_weapon_stats_and_leaves_missing_ones_out() {
-    let item = parse_item(
+    let item = parse_item("primary".into(), 
       r#"{"name":"Braton","health":null,"masteryReq":0,"criticalChance":0.12,"criticalMultiplier":1.6,"procChance":0.060000002,
         "fireRate":8.75,"reloadTime":2,"trigger":"Auto","damage":{"total":24,"slash":8.1599998,"heat":0}}"#
         .into(),
@@ -239,7 +239,7 @@ mod tests {
     );
     assert_eq!(shown(&item.damage), ["Slash: 8.16", "Total: 24"]);
 
-    let melee = parse_item(r#"{"name":"Skana","fireRate":0.833,"blockingAngle":55}"#.into()).unwrap();
+    let melee = parse_item("primary".into(), r#"{"name":"Skana","fireRate":0.833,"blockingAngle":55}"#.into()).unwrap();
     assert_eq!(shown(&melee.stats), ["Attack Speed: 0.83"]);
   }
 }

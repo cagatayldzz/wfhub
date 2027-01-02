@@ -79,7 +79,7 @@ struct DataScreen: View {
                     NavigationLink {
                       ItemScreen(category: route.endpoint, slug: slug, title: itemTitle(item))
                     } label: {
-                      CodexTile(item: item)
+                      CodexTile(item: item, category: route.endpoint)
                     }.buttonStyle(.plain)
                   }
                 }

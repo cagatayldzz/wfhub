@@ -167,7 +167,7 @@ private fun CategoryTile(title: String, image: String, count: UInt?, onClick: ()
 
 @Composable
 fun CategoryScreen(nav: NavController, category: String) {
-  val state = load(category) { parseCategory(Http.get(categoryUrl(category))) }
+  val state = load(category) { parseCategory(category, Http.get(categoryUrl(category))) }
   var query by rememberSaveable { mutableStateOf("") }
   DetailScreen(nav, td(categoryRoutes().firstOrNull { it.endpoint == category }?.title ?: category)) {
     LoadedContent(state) { tiles ->
@@ -183,7 +183,7 @@ fun CategoryScreen(nav: NavController, category: String) {
 
 @Composable
 fun ItemScreen(nav: NavController, category: String, slug: String) {
-  val state = load(category to slug) { parseItem(Http.get(itemUrl(category, slug))) }
+  val state = load(category to slug) { parseItem(category, Http.get(itemUrl(category, slug))) }
   val market = rememberCodexPrice(category, slug, LocalSettings.current.platform)
   DetailScreen(nav, state.value?.title ?: "") {
     LoadedContent(state) { ItemView(it, market) { item -> nav.navigate(Routes.marketItem(item)) } }

@@ -1,11 +1,10 @@
 //! The Codex search across all categories, over the index the API publishes (`/api/search.json`).
 
 use crate::urls::SITE;
-use crate::{CoreError, Json, category_routes, parse};
+use crate::{category_image_url, CoreError, Json, category_routes, parse};
 use std::sync::Arc;
 
 /// Where the images of the index are when it only names the file.
-const IMAGE_BASE: &str = "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/img/";
 
 #[uniffi::export]
 pub fn search_index_url() -> String {
@@ -97,7 +96,7 @@ impl SearchIndex {
       for row in rows {
         let text = |index: usize| row.get(index).and_then(Json::as_str).filter(|text| !text.is_empty());
         let (Some(slug), Some(name)) = (text(0), text(1)) else { continue };
-        let image = text(2).map(|image| if image.contains("://") { image.to_string() } else { format!("{IMAGE_BASE}{image}") });
+        let image = Some(category_image_url(category.clone()));
         let hit = SearchHit { category: category.clone(), category_title: route.title.clone(), slug: slug.into(), title: name.into(), image };
         entries.push(Entry { folded: fold(name), hit });
       }
@@ -159,7 +158,7 @@ mod tests {
   fn builds_images_and_refuses_the_wrong_shape() {
     let index = SearchIndex::new(INDEX.into()).unwrap();
     let hit = &index.search("ash".into(), Some("warframes".into()), 1)[0];
-    assert_eq!(hit.image.as_deref(), Some(format!("{IMAGE_BASE}ash.png").as_str()));
+    assert!(hit.image.as_deref().unwrap().ends_with("codex/warframes.png"));
     assert!(SearchIndex::new("[]".into()).is_err());
     assert!(SearchIndex::new("x".into()).is_err());
   }

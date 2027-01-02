@@ -1,5 +1,5 @@
 use crate::text::{scalar, title_of};
-use crate::{CoreError, Json, field_label, is_web_link, num_of, parse, show, str_of};
+use crate::{public_url, CoreError, Json, field_label, is_web_link, num_of, parse, show, str_of};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct InfoField {
@@ -196,7 +196,7 @@ fn entry(endpoint: &str, value: &Json) -> ActivityEntry {
     sections: sections(value),
     notes,
     date: owned(value, "date"),
-    image: owned(value, "imageLink"),
+    image: owned(value, "imageLink").map(|_| public_url("sections/news.jpg".into())),
     link: owned(value, "link").filter(|link| is_web_link(link.clone())),
     search: search.to_lowercase(),
     alert,
