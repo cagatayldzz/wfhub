@@ -44,6 +44,9 @@ struct HomeView: View {
           Divider()
         }
 
+        ChecklistCard()
+          .padding(.horizontal, 16).padding(.top, 12)
+
         if !data.events.isEmpty {
           sectionHeader(t("events"), subtitle: t("latestEvents"), endpoint: "events")
           VStack(spacing: 12) {

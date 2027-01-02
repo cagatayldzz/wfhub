@@ -9,7 +9,7 @@ private func currentList(_ stored: String, at date: Date) -> ObjectiveList {
   objectiveList(stored: stored, language: currentLanguageCode(), nowUnix: Int64(date.timeIntervalSince1970))
 }
 
-/// The Codex card for the checklist, with today's progress.
+/// The Home screen's way into the checklist, with today's progress.
 struct ChecklistCard: View {
   @AppStorage(storageKey) private var stored = ""
 
