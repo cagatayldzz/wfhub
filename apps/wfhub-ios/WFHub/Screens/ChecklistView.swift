@@ -10,7 +10,7 @@ private func currentList(_ stored: String, at date: Date) -> ObjectiveList {
 }
 
 /// The Home screen's way into the checklist, with today's progress.
-struct ChecklistCard: View {
+struct ChecklistRow: View {
   @AppStorage(storageKey) private var stored = ""
 
   var body: some View {
@@ -19,25 +19,16 @@ struct ChecklistCard: View {
     } label: {
       TimelineView(.periodic(from: .now, by: 15)) { context in
         let list = currentList(stored, at: context.date)
-        let total = max(Int(list.total), 1)
-        WFCard {
-          HStack(spacing: 14) {
-            ZStack {
-              Circle().stroke(WFStyle.accent.opacity(0.18), lineWidth: 6)
-              Circle().trim(from: 0, to: Double(list.done) / Double(total))
-                .stroke(WFStyle.accent, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-              Text("\(list.done)/\(list.total)").font(.caption.bold().monospacedDigit())
-            }
-            .frame(width: 52, height: 52)
-            .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-              Text(t("dailyChecklist")).font(.headline)
-              Text(tf("checklistProgress", Int(list.done), Int(list.total))).font(.subheadline).foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+        HomeRow(title: t("dailyChecklist"), detail: tf("checklistProgress", Int(list.done), Int(list.total))) {
+          ZStack {
+            Circle().stroke(WFStyle.accent.opacity(0.25), lineWidth: 3)
+            Circle().trim(from: 0, to: Double(list.done) / Double(max(Int(list.total), 1)))
+              .stroke(WFStyle.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+              .rotationEffect(.degrees(-90))
           }
+          .frame(width: 22, height: 22)
+        } trailing: {
+          Image(systemName: "chevron.right")
         }
       }
     }

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The Home screen, the Tenno's overview: the open worlds and the resets on top, then what there is to do today, what is open right
-/// now and what is new. Which requests it makes and how their answers are read is the core's (`home_requests`, `parse_home`).
+/// The Home screen, the Tenno's overview, kept to what matters now: the resets and the open worlds, today's objectives, Baro and
+/// what is running for a limited time. Everything else is on the Activities and Codex tabs. Which requests it makes and how their answers are read is the core's (`home_requests`, `parse_home`).
 /// Android: `HomeScreen`.
 struct HomeView: View {
   @EnvironmentObject private var ads: AdsManager
@@ -23,7 +23,7 @@ struct HomeView: View {
 
   var body: some View {
     ScrollView {
-      LazyVStack(alignment: .leading, spacing: 12) {
+      LazyVStack(alignment: .leading, spacing: 28) {
         HomeHeader(name: name)
 
         if let other = alternativeProvider(current: WorldState.provider(for: providerChoice), failed: data.failed) {
@@ -36,87 +36,12 @@ struct HomeView: View {
           }
         }
 
-        if !data.cycles.isEmpty {
-          HomeSectionHeader(title: t("homeWorlds")) { CyclesView() }
-          HomeCycleStrip(cycles: data.cycles)
+        // Until the first answer for this platform the screen keeps its shape, instead of filling up piece by piece.
+        if loading || loadedPlatform != platform {
+          HomeSkeleton()
+        } else {
+          content
         }
-
-        if let trader = data.trader {
-          NavigationLink {
-            screen("voidTrader", "Baro Ki'Teer")
-          } label: {
-            HomeTraderCard(trader: trader)
-          }.buttonStyle(.plain)
-        }
-
-        ChecklistCard()
-
-        if data.sortie != nil || data.archonHunt != nil || data.steelPath != nil {
-          HomeSectionHeader(title: t("homeToday"))
-          if let sortie = data.sortie {
-            NavigationLink {
-              screen("sortie", "Sortie")
-            } label: {
-              HomeHuntCard(title: td("Sortie"), hunt: sortie)
-            }.buttonStyle(.plain)
-          }
-          if let hunt = data.archonHunt {
-            NavigationLink {
-              screen("archonHunt", "Archon Hunt")
-            } label: {
-              HomeHuntCard(title: t("archonHunt"), hunt: hunt)
-            }.buttonStyle(.plain)
-          }
-          if let honor = data.steelPath {
-            NavigationLink {
-              screen("steelPath", "Steel Path")
-            } label: {
-              HomeHonorCard(honor: honor)
-            }.buttonStyle(.plain)
-          }
-        }
-
-        if !data.fissures.isEmpty {
-          HomeSectionHeader(title: t("fissures")) { screen("fissures", "Fissures") }
-          HomeFissureGrid(fissures: data.fissures) { screen("fissures", "Fissures") }
-        }
-
-        if let circuit = data.circuit {
-          HomeSectionHeader(title: t("homeCircuit"))
-          HomeCircuitCard(circuit: circuit)
-        }
-
-        if !data.alerts.isEmpty {
-          HomeSectionHeader(title: t("alerts")) { screen("alerts", "Alerts") }
-          ForEach(Array(data.alerts.prefix(3).enumerated()), id: \.offset) { _, entry in
-            if let alert = entry.alert { AlertDetailCard(entry: entry, alert: alert) }
-          }
-        }
-
-        if !data.events.isEmpty {
-          HomeSectionHeader(title: t("events")) { screen("events", "Events") }
-          ForEach(Array(data.events.enumerated()), id: \.offset) { _, event in HomeEventCard(event: event) }
-        }
-
-        if let nightwave = data.nightwave {
-          NavigationLink {
-            screen("nightwave", "Nightwave")
-          } label: {
-            HomeNightwaveCard(nightwave: nightwave)
-          }.buttonStyle(.plain)
-        }
-
-        if ads.ready {
-          HomeAdBanner().padding(.vertical, 8)
-        }
-
-        if !data.news.isEmpty {
-          HomeSectionHeader(title: t("news")) { screen("news", "News") }
-          HomeNewsCarousel(news: data.news)
-        }
-
-        HomeSectionHeader(title: t("codex")) { CodexCategoriesView() }
-        codexRow
 
         footer
       }
@@ -133,24 +58,114 @@ struct HomeView: View {
     }
   }
 
-  private func screen(_ endpoint: String, _ fallback: String) -> DataScreen {
-    DataScreen(route: activityRoute(endpoint: endpoint, fallback: fallback), kind: .activity)
+  @ViewBuilder private var content: some View {
+    if !data.cycles.isEmpty {
+      block(t("homeWorlds"), destination: { CyclesView() }) { HomeCycleStrip(cycles: data.cycles) }
+    }
+
+    VStack(alignment: .leading, spacing: 12) {
+      HomeSectionHeader(title: t("homeToday"), top: 0)
+      today
+    }
+
+    if let trader = data.trader {
+      NavigationLink {
+        screen("voidTrader", "Baro Ki'Teer")
+      } label: {
+        HomeTraderCard(trader: trader)
+      }.buttonStyle(.plain)
+    }
+
+    if !data.alerts.isEmpty {
+      block(t("alerts"), destination: { screen("alerts", "Alerts") }) {
+        ForEach(Array(data.alerts.prefix(2).enumerated()), id: \.offset) { _, entry in
+          if let alert = entry.alert { AlertDetailCard(entry: entry, alert: alert) }
+        }
+      }
+    }
+
+    if !data.events.isEmpty {
+      block(t("events"), destination: { screen("events", "Events") }) { events }
+    }
+
+    if ads.ready {
+      HomeAdBanner()
+    }
   }
 
-  private var codexRow: some View {
-    HStack(spacing: 8) {
-      ForEach(["warframes", "primary", "secondary", "melee"], id: \.self) { category in
+  private var today: some View {
+    HomeRows {
+      if let sortie = data.sortie {
         NavigationLink {
-          DataScreen(route: Route(title: t(category), endpoint: category), kind: .category)
+          screen("sortie", "Sortie")
         } label: {
-          HomeCodexTile(category: category)
+          HomeHuntRow(title: td("Sortie"), icon: "scope", hunt: sortie)
         }.buttonStyle(.plain)
+        HomeDivider()
+      }
+      if let hunt = data.archonHunt {
+        NavigationLink {
+          screen("archonHunt", "Archon Hunt")
+        } label: {
+          HomeHuntRow(title: t("archonHunt"), icon: "diamond.fill", hunt: hunt)
+        }.buttonStyle(.plain)
+        HomeDivider()
+      }
+      if let honor = data.steelPath {
+        NavigationLink {
+          screen("steelPath", "Steel Path")
+        } label: {
+          // Steel Essence is what Teshin takes.
+          HomeRow(title: honor.reward, detail: "\(t("homeTeshin")) · \(honor.cost) Steel Essence") {
+            Image(systemName: "shield.fill")
+          } trailing: {
+            HomeTimer(expiry: honor.expiry)
+          }
+        }.buttonStyle(.plain)
+        HomeDivider()
+      }
+      if let circuit = data.circuit {
+        HomeRow(title: t("homeCircuit"), detail: (circuit.warframes.isEmpty ? circuit.weapons : circuit.warframes).joined(separator: " · ")) {
+          Image(systemName: "arrow.triangle.2.circlepath")
+        } trailing: {
+          EmptyView()
+        }
+        HomeDivider()
+      }
+      ChecklistRow()
+    }
+  }
+
+  private var events: some View {
+    HomeRows {
+      ForEach(Array(data.events.prefix(3).enumerated()), id: \.offset) { index, event in
+        if index > 0 { HomeDivider() }
+        HomeRow(
+          title: event.title,
+          detail: [event.node, event.progress.map { String(format: "%.0f%%", $0) }].compactMap { $0 }.joined(separator: " · ")
+        ) {
+          Image(systemName: "flag.fill")
+        } trailing: {
+          HomeTimer(expiry: event.expiry)
+        }
       }
     }
   }
 
+  private func block<Destination: View, Content: View>(
+    _ title: String, @ViewBuilder destination: @escaping () -> Destination, @ViewBuilder content: () -> Content
+  ) -> some View {
+    VStack(alignment: .leading, spacing: 12) {
+      HomeSectionHeader(title: title, top: 0, destination: destination)
+      content()
+    }
+  }
+
+  private func screen(_ endpoint: String, _ fallback: String) -> DataScreen {
+    DataScreen(route: activityRoute(endpoint: endpoint, fallback: fallback), kind: .activity)
+  }
+
   @ViewBuilder private var footer: some View {
-    if loading { ProgressView().frame(maxWidth: .infinity).padding() }
     if !data.stale.isEmpty {
       Text(t("showingLastKnownData")).font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity)
     }
@@ -181,12 +196,24 @@ struct HomeView: View {
   @MainActor private func load() async {
     let selectedPlatform = platform
     let language = resolveLanguage(preferred: [locale.language.languageCode?.identifier ?? "en"])
-    let responses = await withTaskGroup(of: HomeResponse.self, returning: [HomeResponse].self) { group in
-      for request in homeRequests(platform: selectedPlatform) {
+    let responses = await WorldState.responses(platform: selectedPlatform, requests: homeRequests(platform: selectedPlatform))
+    guard !Task.isCancelled, platform == selectedPlatform else { return }
+    let refreshed = parseHome(responses: responses, language: language)
+    data = mergeHome(previous: data, refreshed: refreshed, previousPlatform: loadedPlatform.isEmpty ? selectedPlatform : loadedPlatform, platform: selectedPlatform)
+    loadedPlatform = selectedPlatform
+    loading = false
+  }
+}
+
+extension WorldState {
+  /// Makes the requests of the core (`home_requests`) at once; a request that fails has no body.
+  static func responses(platform: String, requests: [HomeRequest]) async -> [HomeResponse] {
+    await withTaskGroup(of: HomeResponse.self, returning: [HomeResponse].self) { group in
+      for request in requests {
         group.addTask {
           // The game state goes through the provider router (first party, fallback); the site's banners are a plain request.
           if let endpoint = request.endpoint {
-            let answer = try? await WorldState.get(platform: selectedPlatform, endpoint: endpoint)
+            let answer = try? await WorldState.get(platform: platform, endpoint: endpoint)
             return HomeResponse(key: request.key, body: answer?.text, stale: answer?.stale ?? false)
           }
           guard let url = URL(string: request.url) else { return HomeResponse(key: request.key, body: nil, stale: false) }
@@ -197,11 +224,6 @@ struct HomeView: View {
       for await response in group { responses.append(response) }
       return responses
     }
-    guard !Task.isCancelled, platform == selectedPlatform else { return }
-    let refreshed = parseHome(responses: responses, language: language)
-    data = mergeHome(previous: data, refreshed: refreshed, previousPlatform: loadedPlatform.isEmpty ? selectedPlatform : loadedPlatform, platform: selectedPlatform)
-    loadedPlatform = selectedPlatform
-    loading = false
   }
 }
 

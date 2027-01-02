@@ -28,9 +28,12 @@ struct HomeTimer: View {
 struct HomeSectionHeader<Destination: View>: View {
   let title: String
   let destination: (() -> Destination)?
+  /// Home spaces its blocks itself and passes 0.
+  var top: CGFloat = 12
 
-  init(title: String, @ViewBuilder destination: @escaping () -> Destination) {
+  init(title: String, top: CGFloat = 12, @ViewBuilder destination: @escaping () -> Destination) {
     self.title = title
+    self.top = top
     self.destination = destination
   }
 
@@ -49,13 +52,14 @@ struct HomeSectionHeader<Destination: View>: View {
         }
       }
     }
-    .padding(.top, 12)
+    .padding(.top, top)
   }
 }
 
 extension HomeSectionHeader where Destination == EmptyView {
-  init(title: String) {
+  init(title: String, top: CGFloat = 12) {
     self.title = title
+    self.top = top
     destination = nil
   }
 }
@@ -204,227 +208,117 @@ private func shardLook(_ shard: String?) -> (name: String, color: Color)? {
   }
 }
 
-/// The Sortie or the Archon Hunt: who, and the three missions in order.
-struct HomeHuntCard: View {
+/// Several rows on one surface, so that a block of the Home screen reads as one thing.
+struct HomeRows<Content: View>: View {
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    VStack(spacing: 0) { content }
+      .background(Color(uiColor: .secondarySystemBackground))
+      .clipShape(RoundedRectangle(cornerRadius: 16))
+  }
+}
+
+/// The line between two rows, starting after the icons.
+struct HomeDivider: View {
+  var body: some View { Divider().padding(.leading, 66) }
+}
+
+struct HomeRow<Icon: View, Trailing: View>: View {
   let title: String
+  let detail: String
+  var tint: Color = WFStyle.accent
+  @ViewBuilder let icon: Icon
+  @ViewBuilder let trailing: Trailing
+
+  var body: some View {
+    HStack(spacing: 12) {
+      icon
+        .font(.body.weight(.semibold)).foregroundStyle(tint)
+        .frame(width: 40, height: 40)
+        .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(title).font(.subheadline.weight(.semibold))
+        Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+      }
+      Spacer(minLength: 8)
+      trailing.font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+    }
+    .multilineTextAlignment(.leading)
+    .padding(.horizontal, 14).padding(.vertical, 12)
+    .contentShape(Rectangle())
+    .accessibilityElement(children: .combine)
+  }
+}
+
+/// The Sortie or the Archon Hunt in one row; the missions are on its own screen.
+struct HomeHuntRow: View {
+  let title: String
+  let icon: String
   let hunt: HomeHunt
 
   var body: some View {
     let shard = shardLook(hunt.shard)
-    let color = shard?.color ?? WFStyle.accent
-    WFCard {
+    HomeRow(
+      title: title, detail: [hunt.boss, shard?.name ?? td(hunt.faction)].filter { !$0.isEmpty }.joined(separator: " · "),
+      tint: shard?.color ?? WFStyle.accent
+    ) {
+      Image(systemName: icon)
+    } trailing: {
+      HomeTimer(expiry: hunt.expiry)
+    }
+  }
+}
+
+/// The shape of the Home screen while nothing of it has loaded yet.
+struct HomeSkeleton: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var dim = false
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 28) {
       VStack(alignment: .leading, spacing: 12) {
-        HStack(alignment: .top) {
-          VStack(alignment: .leading, spacing: 2) {
-            Text(title.uppercased()).font(.caption.weight(.black)).foregroundStyle(color)
-            Text(hunt.boss).font(.headline)
-            if !hunt.faction.isEmpty { Text(td(hunt.faction)).font(.caption).foregroundStyle(.secondary) }
-          }
-          Spacer(minLength: 8)
-          HomeTimer(expiry: hunt.expiry).font(.footnote.weight(.bold)).foregroundStyle(.secondary)
+        bar(width: 110, height: 18)
+        HStack(spacing: 10) {
+          ForEach(0..<3, id: \.self) { _ in surface(height: 124).frame(width: 128) }
         }
-        ForEach(Array(hunt.steps.enumerated()), id: \.offset) { index, step in
-          HStack(alignment: .top, spacing: 10) {
-            Text("\(index + 1)").font(.caption.bold().monospacedDigit()).foregroundStyle(color)
-              .frame(width: 22, height: 22).background(color.opacity(0.16), in: Circle())
-            VStack(alignment: .leading, spacing: 1) {
-              Text(td(step.missionType)).font(.subheadline.weight(.semibold))
-              Text([step.node, step.modifier].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
-            }
-          }
-        }
-        if let shard {
-          Label(shard.name, systemImage: "diamond.fill").font(.caption.weight(.bold)).foregroundStyle(shard.color)
-            .padding(.horizontal, 10).padding(.vertical, 6).background(shard.color.opacity(0.14), in: Capsule())
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .clipped()
       }
-    }
-    .contentShape(Rectangle())
-    .accessibilityElement(children: .combine)
-  }
-}
-
-struct HomeHonorCard: View {
-  let honor: HomeHonor
-
-  var body: some View {
-    WFCard {
-      HStack(spacing: 12) {
-        Image(systemName: "shield.fill").font(.title3).foregroundStyle(WFStyle.accent)
-          .frame(width: 44, height: 44).background(WFStyle.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: cardRadius))
-          .accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 2) {
-          Text(t("homeTeshin")).font(.caption).foregroundStyle(.secondary)
-          Text(honor.reward).font(.subheadline.weight(.bold))
-          // Steel Essence is what Teshin takes.
-          Text("\(honor.cost) Steel Essence").font(.caption).foregroundStyle(WFStyle.accent)
-        }
-        Spacer(minLength: 8)
-        HomeTimer(expiry: honor.expiry).font(.footnote.weight(.bold)).foregroundStyle(.secondary)
-      }
-    }
-    .contentShape(Rectangle())
-    .accessibilityElement(children: .combine)
-  }
-}
-
-/// How many fissures are open for each relic tier, on the normal star chart or on the Steel Path.
-struct HomeFissureGrid<Destination: View>: View {
-  let fissures: [HomeFissure]
-  @ViewBuilder let destination: () -> Destination
-  /// The same preference as the Fissures screen, so that it opens on what was looked at here.
-  @AppStorage("fissureMode") private var mode = "normal"
-
-  var body: some View {
-    let hard = mode == "steelPath"
-    VStack(spacing: 10) {
-      Picker(t("fissures"), selection: Binding(get: { hard ? "steelPath" : "normal" }, set: { mode = $0 })) {
-        Text(t("normal")).tag("normal")
-        Text(t("steelPath")).tag("steelPath")
-      }.pickerStyle(.segmented)
-      TimelineView(.periodic(from: .now, by: 30)) { context in
-        let tally = fissureTally(fissures: fissures, hard: hard, nowUnix: Int64(context.date.timeIntervalSince1970))
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-          ForEach(tally, id: \.tier) { item in
-            NavigationLink {
-              destination()
-            } label: {
-              VStack(spacing: 2) {
-                Text("\(item.count)").font(.title2.weight(.black).monospacedDigit())
-                Text(td(item.tier.uppercased())).font(.caption.weight(.semibold)).foregroundStyle(WFStyle.accent)
+      VStack(alignment: .leading, spacing: 12) {
+        bar(width: 90, height: 18)
+        HomeRows {
+          ForEach(0..<4, id: \.self) { index in
+            if index > 0 { HomeDivider() }
+            HStack(spacing: 12) {
+              bar(width: 40, height: 40)
+              VStack(alignment: .leading, spacing: 8) {
+                bar(width: 120, height: 12)
+                bar(width: 180, height: 10)
               }
-              .frame(maxWidth: .infinity).padding(.vertical, 10)
-              .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: cardRadius))
-              .opacity(item.count == 0 ? 0.45 : 1)
-              .contentShape(Rectangle())
+              Spacer(minLength: 0)
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
+            .padding(.horizontal, 14).padding(.vertical, 12)
           }
         }
       }
+      surface(height: 132)
     }
-  }
-}
-
-struct HomeCircuitCard: View {
-  let circuit: HomeCircuit
-
-  var body: some View {
-    WFCard {
-      VStack(alignment: .leading, spacing: 12) {
-        if !circuit.warframes.isEmpty { row(t("warframes"), circuit.warframes, icon: "figure.martial.arts") }
-        if !circuit.weapons.isEmpty { row("Incarnon · \(t("steelPath"))", circuit.weapons, icon: "shield.fill") }
-      }
+    .opacity(dim ? 0.45 : 1)
+    .onAppear {
+      guard !reduceMotion else { return }
+      withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { dim = true }
     }
+    // VoiceOver hears the system's own "in progress" instead of empty shapes.
+    .accessibilityRepresentation { ProgressView() }
   }
 
-  private func row(_ title: String, _ names: [String], icon: String) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
-      Label(title, systemImage: icon).font(.caption.weight(.bold)).foregroundStyle(WFStyle.accent)
-      Text(names.joined(separator: " · ")).font(.subheadline.weight(.medium))
-    }
-    .accessibilityElement(children: .combine)
-  }
-}
-
-struct HomeEventCard: View {
-  let event: EventCard
-
-  var body: some View {
-    WFCard {
-      VStack(alignment: .leading, spacing: 8) {
-        HStack(alignment: .top) {
-          Text(event.title).font(.headline).lineLimit(2)
-          Spacer(minLength: 8)
-          HomeTimer(expiry: event.expiry).font(.footnote.weight(.bold)).foregroundStyle(.secondary)
-        }
-        Text(event.node).font(.subheadline).foregroundStyle(.secondary)
-        if let progress = event.progress {
-          HStack(spacing: 8) {
-            ProgressView(value: min(max(progress, 0), 100), total: 100).tint(WFStyle.accent)
-            Text(String(format: "%.0f%%", progress)).font(.caption.bold().monospacedDigit())
-          }
-        }
-      }
-    }
-    .accessibilityElement(children: .combine)
-  }
-}
-
-struct HomeNightwaveCard: View {
-  let nightwave: NightwaveSummary
-
-  var body: some View {
-    WFCard {
-      HStack(spacing: 12) {
-        Image(systemName: "dot.radiowaves.left.and.right").font(.title3).foregroundStyle(WFStyle.accent)
-          .frame(width: 44, height: 44).background(WFStyle.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: cardRadius))
-          .accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 2) {
-          Text(t("nightwave")).font(.headline)
-          Text(tf("seasonNumber", Int(nightwave.season ?? 0))).font(.caption).foregroundStyle(.secondary)
-        }
-        Spacer(minLength: 8)
-        HomeTimer(expiry: nightwave.expiry).font(.footnote.weight(.bold)).foregroundStyle(.secondary)
-        Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
-      }
-    }
-    .padding(.top, 12)
-    .contentShape(Rectangle())
-    .accessibilityElement(children: .combine)
-  }
-}
-
-struct HomeNewsCarousel: View {
-  let news: [NewsCard]
-
-  var body: some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack(alignment: .top, spacing: 12) {
-        ForEach(Array(news.enumerated()), id: \.offset) { _, item in
-          if let link = item.link, let url = URL(string: link) {
-            Link(destination: url) { card(item) }.buttonStyle(.plain)
-          } else {
-            card(item)
-          }
-        }
-      }.padding(.horizontal, 16)
-    }
-    .padding(.horizontal, -16)
+  private func bar(width: CGFloat, height: CGFloat) -> some View {
+    RoundedRectangle(cornerRadius: min(height / 2, 10)).fill(Color.primary.opacity(0.1)).frame(width: width, height: height)
   }
 
-  private func card(_ item: NewsCard) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
-      ThumbnailImage(url: item.image.flatMap(URL.init(string:)), contentMode: .fill, maxPixelSize: 800)
-        .frame(width: 250, height: 132)
-        .clipShape(RoundedRectangle(cornerRadius: cardRadius))
-      Text(item.title).font(.subheadline.weight(.bold)).lineLimit(2).multilineTextAlignment(.leading)
-      if let date = item.date.flatMap(screenDate) {
-        Text(date, format: .dateTime.day().month().year()).font(.caption).foregroundStyle(.secondary)
-      }
-    }
-    .frame(width: 250, alignment: .leading)
-    .contentShape(Rectangle())
-    .accessibilityElement(children: .combine)
-  }
-}
-
-/// A small way into a Codex category: four of them share a row on the narrowest phone.
-struct HomeCodexTile: View {
-  let category: String
-
-  var body: some View {
-    VStack(spacing: 4) {
-      ThumbnailImage(url: URL(string: categoryImageUrl(category: category)), maxPixelSize: 300)
-        .frame(height: 56).frame(maxWidth: .infinity)
-      Text(t(category)).font(.caption.weight(.bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-    }
-    .padding(8)
-    .frame(maxWidth: .infinity)
-    .background(WFStyle.artwork)
-    .clipShape(RoundedRectangle(cornerRadius: cardRadius))
-    .contentShape(Rectangle())
-    .accessibilityElement(children: .combine)
+  private func surface(height: CGFloat) -> some View {
+    RoundedRectangle(cornerRadius: cardRadius).fill(Color(uiColor: .secondarySystemBackground)).frame(height: height)
   }
 }

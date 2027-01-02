@@ -1,5 +1,6 @@
 package com.wfhub.cagatayldzz.ui.screens
 
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.CircularProgressIndicator
@@ -82,23 +83,10 @@ private fun currentList(): ObjectiveList {
 
 /** The Home screen's way into the checklist, with today's progress. */
 @Composable
-fun ChecklistCard(onClick: () -> Unit) {
+fun ChecklistRow(onClick: () -> Unit) {
   val list = currentList()
-  WFCard(onClick = onClick) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-      Box(contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(
-          progress = { list.done.toFloat() / maxOf(list.total.toInt(), 1) }, modifier = Modifier.size(52.dp), strokeWidth = 6.dp,
-          trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-        )
-        Text("${list.done}/${list.total}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-      }
-      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(t("dailyChecklist"), fontWeight = FontWeight.Bold)
-        Text(tf("checklistProgress", list.done, list.total), color = MaterialTheme.colorScheme.onSurfaceVariant)
-      }
-      Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+  HomeRow(t("dailyChecklist"), tf("checklistProgress", list.done, list.total), Icons.Outlined.Checklist, onClick = onClick) {
+    Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
   }
 }
 

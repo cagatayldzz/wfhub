@@ -1,9 +1,14 @@
 package com.wfhub.cagatayldzz.ui.screens
 
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Diamond
+import androidx.compose.material.icons.outlined.Autorenew
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +35,7 @@ import com.wfhub.cagatayldzz.ui.*
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import uniffi.wfhub_core.HomeRequest
 import uniffi.wfhub_core.HomeResponse
 import uniffi.wfhub_core.HomeState
 import uniffi.wfhub_core.mergeHome
@@ -47,34 +52,29 @@ fun HomeScreen(nav: NavController) {
   val last = remember { arrayOfNulls<Pair<String, HomeState>>(1) }
   val state = load(Triple(settings.platform, language, settings.worldStateProvider), refreshSeconds = 60) {
     val platform = settings.platform
-    val responses = coroutineScope {
-      homeRequests(platform).map { request ->
-        async {
-          val endpoint = request.endpoint
-          // The game state goes through the provider router (first party, fallback); the site's banners are a plain request.
-          if (endpoint != null) {
-            val answer = WorldState.getOrNull(platform, endpoint)
-            HomeResponse(request.key, answer?.body, answer?.stale == true)
-          } else {
-            HomeResponse(request.key, Http.getOrNull(request.url), false)
-          }
-        }
-      }.awaitAll()
-    }
+    val responses = homeResponses(platform, homeRequests(platform))
     val refreshed = parseHome(responses, language)
     val merged = last[0]?.let { (previousPlatform, previous) -> mergeHome(previous, refreshed, previousPlatform, platform) } ?: refreshed
     last[0] = platform to merged
     merged
   }
   val uri = LocalUriHandler.current
-  var steelPath by rememberSaveable { mutableStateOf(false) }
   fun open(endpoint: String) = nav.navigate(Routes.activity(endpoint))
+
+  // Until the first answer the screen keeps its shape, instead of filling up piece by piece.
+  if (state.value == null && state.loading) {
+    LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
+      item { HomeHeader(settings.tennoName) }
+      item { HomeSkeleton() }
+    }
+    return
+  }
 
   LoadedContent(state) { home ->
     LazyColumn(
       Modifier.fillMaxWidth(),
       contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+      verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
       item { HomeHeader(settings.tennoName) }
       // The data source does not answer: choosing the other one loads the screen again through it.
@@ -89,49 +89,58 @@ fun HomeScreen(nav: NavController) {
       }
       items(home.banners.size) { index -> home.banners[index].let { banner -> HomeBannerCard(banner) { uri.openUri(banner.link) } } }
       if (home.cycles.isNotEmpty()) {
-        item { HomeSectionHeader(t("homeWorlds")) { nav.navigate("cycles") } }
-        item { HomeCycleStrip(home.cycles) { nav.navigate("cycles") } }
+        item {
+          Block(t("homeWorlds"), { nav.navigate("cycles") }) { HomeCycleStrip(home.cycles) { nav.navigate("cycles") } }
+        }
       }
-      home.trader?.let { trader -> item { HomeTraderCard(trader) { open("voidTrader") } } }
-      item { ChecklistCard { nav.navigate("checklist") } }
-      if (home.sortie != null || home.archonHunt != null || home.steelPath != null) {
-        item { HomeSectionHeader(t("homeToday")) }
-        home.sortie?.let { sortie -> item { HomeHuntCard(td("Sortie"), sortie) { open("sortie") } } }
-        home.archonHunt?.let { hunt -> item { HomeHuntCard(t("archonHunt"), hunt) { open("archonHunt") } } }
-        home.steelPath?.let { honor -> item { HomeHonorCard(honor) { open("steelPath") } } }
-      }
-      if (home.fissures.isNotEmpty()) {
-        item { HomeSectionHeader(t("fissures")) { open("fissures") } }
-        item { HomeFissureGrid(home.fissures, steelPath, { steelPath = it }) { open("fissures") } }
-      }
-      home.circuit?.let { circuit ->
-        item { HomeSectionHeader(t("homeCircuit")) }
-        item { HomeCircuitCard(circuit) }
-      }
-      val alerts = home.alerts.filter { it.alert != null }.take(3)
-      if (alerts.isNotEmpty()) {
-        item { HomeSectionHeader(t("alerts")) { open("alerts") } }
-        items(alerts.size) { index -> alerts[index].let { entry -> entry.alert?.let { AlertDetailCard(entry, it) } } }
-      }
-      if (home.events.isNotEmpty()) {
-        item { HomeSectionHeader(t("events")) { open("events") } }
-        items(home.events.size) { HomeEventCard(home.events[it]) }
-      }
-      home.nightwave?.let { nightwave -> item { HomeNightwaveCard(nightwave) { open("nightwave") } } }
-      if (com.wfhub.cagatayldzz.ads.Ads.ready) {
-        item { com.wfhub.cagatayldzz.ads.HomeAdBanner(Modifier.padding(vertical = 8.dp)) }
-      }
-      if (home.news.isNotEmpty()) {
-        item { HomeSectionHeader(t("news")) { open("news") } }
-        item { HomeNewsCarousel(home.news) { uri.openUri(it) } }
-      }
-      item { HomeSectionHeader(t("codex")) { nav.openTab("codex") } }
       item {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          for (category in listOf("warframes", "primary", "secondary", "melee")) {
-            HomeCodexTile(category, Modifier.weight(1f)) { nav.navigate(Routes.category(category)) }
+        Block(t("homeToday")) {
+          HomeRows {
+            home.sortie?.let { sortie ->
+              HomeHuntRow(td("Sortie"), Icons.Outlined.MyLocation, sortie) { open("sortie") }
+              HomeDivider()
+            }
+            home.archonHunt?.let { hunt ->
+              HomeHuntRow(t("archonHunt"), Icons.Outlined.Diamond, hunt) { open("archonHunt") }
+              HomeDivider()
+            }
+            home.steelPath?.let { honor ->
+              // Steel Essence is what Teshin takes.
+              HomeRow(honor.reward, "${t("homeTeshin")} · ${honor.cost} Steel Essence", Icons.Outlined.Shield, onClick = { open("steelPath") }) {
+                HomeTimer(honor.expiry, color = MaterialTheme.colorScheme.onSurfaceVariant)
+              }
+              HomeDivider()
+            }
+            home.circuit?.let { circuit ->
+              HomeRow(t("homeCircuit"), circuit.warframes.ifEmpty { circuit.weapons }.joinToString(" · "), Icons.Outlined.Autorenew)
+              HomeDivider()
+            }
+            ChecklistRow { nav.navigate("checklist") }
           }
         }
+      }
+      home.trader?.let { trader -> item { HomeTraderCard(trader) { open("voidTrader") } } }
+      val alerts = home.alerts.filter { it.alert != null }.take(2)
+      if (alerts.isNotEmpty()) {
+        item {
+          Block(t("alerts"), { open("alerts") }) { alerts.forEach { entry -> entry.alert?.let { AlertDetailCard(entry, it) } } }
+        }
+      }
+      if (home.events.isNotEmpty()) {
+        item {
+          Block(t("events"), { open("events") }) {
+            HomeRows {
+              home.events.take(3).forEachIndexed { index, event ->
+                if (index > 0) HomeDivider()
+                val detail = listOfNotNull(event.node, event.progress?.let { "%.0f%%".format(it) }).joinToString(" · ")
+                HomeRow(event.title, detail, Icons.Outlined.Flag) { HomeTimer(event.expiry, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+              }
+            }
+          }
+        }
+      }
+      if (com.wfhub.cagatayldzz.ads.Ads.ready) {
+        item { com.wfhub.cagatayldzz.ads.HomeAdBanner() }
       }
       if (home.stale.isNotEmpty()) {
         item {
@@ -148,4 +157,29 @@ fun HomeScreen(nav: NavController) {
       }
     }
   }
+}
+
+/** A titled part of the Home screen. */
+@Composable
+private fun Block(title: String, onViewAll: (() -> Unit)? = null, content: @Composable () -> Unit) {
+  Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    HomeSectionHeader(title, top = 0.dp, onViewAll = onViewAll)
+    content()
+  }
+}
+
+/** Makes the requests of the core (`home_requests`) at once; a request that fails has no body. */
+internal suspend fun homeResponses(platform: String, requests: List<HomeRequest>): List<HomeResponse> = coroutineScope {
+  requests.map { request ->
+    async {
+      val endpoint = request.endpoint
+      // The game state goes through the provider router (first party, fallback); the site's banners are a plain request.
+      if (endpoint != null) {
+        val answer = WorldState.getOrNull(platform, endpoint)
+        HomeResponse(request.key, answer?.body, answer?.stale == true)
+      } else {
+        HomeResponse(request.key, Http.getOrNull(request.url), false)
+      }
+    }
+  }.awaitAll()
 }
