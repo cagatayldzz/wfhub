@@ -7,7 +7,7 @@ pub struct InfoField {
   pub value: String,
 }
 
-/// A sub row of an entry: a fissure variant, a Nightwave challenge or a Baro item.
+/// A sub row of an entry: a fissure variant or a Nightwave challenge.
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct SubRow {
   pub title: String,
@@ -16,6 +16,31 @@ pub struct SubRow {
   /// Daily, Weekly or Elite Weekly (Nightwave).
   pub kind: Option<String>,
   pub image: Option<String>,
+}
+
+/// One reward of an alert.
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct AlertReward {
+  pub name: String,
+  pub count: i64,
+  /// forma, reactor, catalyst, blueprint, mod, endo, kuva, nitain or item: picks the icon and the colour.
+  pub kind: String,
+}
+
+/// What only an alert has. Both providers answer this shape.
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct AlertInfo {
+  /// gift (Gifts of the Lotus), nightmare, archwing or normal.
+  pub variant: String,
+  pub mission_type: String,
+  pub faction: String,
+  /// "10–20", `None` when the server sent no level.
+  pub levels: Option<String>,
+  /// Only for defense, where the number means waves.
+  pub waves: Option<i64>,
+  /// 0 when there are none.
+  pub credits: i64,
+  pub rewards: Vec<AlertReward>,
 }
 
 /// One card of an activity screen.
@@ -37,6 +62,8 @@ pub struct ActivityEntry {
   /// Lower case text the search matches besides the title.
   pub search: String,
   pub tier: Option<String>,
+  /// Only on the alerts screen.
+  pub alert: Option<AlertInfo>,
 }
 
 #[derive(Clone, Debug, uniffi::Record)]
@@ -109,11 +136,66 @@ fn sections(value: &Json) -> Vec<SubRow> {
       title,
     });
   }
-  for entry in list("inventory") {
-    let ducats = entry.get("ducats").and_then(Json::as_i64).unwrap_or(0);
-    out.push(plain(owned(&entry, "item").unwrap_or_else(|| "Item".into()), String::new(), Some(format!("{ducats} ◈"))));
-  }
   out
+}
+
+fn reward_kind(name: &str) -> &'static str {
+  let name = name.to_lowercase();
+  // A blueprint is a blueprint whatever it builds.
+  [
+    ("blueprint", "blueprint"),
+    ("forma", "forma"),
+    ("reactor", "reactor"),
+    ("catalyst", "catalyst"),
+    ("endo", "endo"),
+    ("kuva", "kuva"),
+    ("nitain", "nitain"),
+    (" mod", "mod"),
+  ]
+  .iter()
+  .find(|(word, _)| name.split_whitespace().any(|part| part == word.trim()))
+  .map_or("item", |(_, kind)| *kind)
+}
+
+fn alert_info(alert: &Json) -> Option<AlertInfo> {
+  let mission = alert.get("mission").filter(|m| m.is_object())?;
+  let reward = mission.get("reward").cloned().unwrap_or(Json::Null);
+  let list = |key: &str| reward.get(key).and_then(Json::as_array).cloned().unwrap_or_default();
+  let one = |name: &str, count: i64| AlertReward { name: name.to_string(), count, kind: reward_kind(name).into() };
+  let mut rewards: Vec<AlertReward> = list("items").iter().filter_map(Json::as_str).map(|name| one(name, 1)).collect();
+  rewards.extend(list("countedItems").iter().filter_map(|c| str_of(c, "type").map(|name| one(name, num_of(c, "count").map_or(1, |n| n as i64)))));
+  let flag = |key: &str| mission.get(key).and_then(Json::as_bool) == Some(true);
+  let variant = if str_of(alert, "tag") == Some("LotusGift") {
+    "gift"
+  } else if flag("nightmare") {
+    "nightmare"
+  } else if flag("archwingRequired") {
+    "archwing"
+  } else {
+    "normal"
+  };
+  let number = |key: &str| num_of(mission, key).map(|n| n as i64).filter(|n| *n > 0);
+  let levels = match (number("minEnemyLevel"), number("maxEnemyLevel")) {
+    (Some(min), Some(max)) if min != max => Some(format!("{min}–{max}")),
+    (Some(level), _) | (None, Some(level)) => Some(level.to_string()),
+    (None, None) => None,
+  };
+  let mission_type = owned(mission, "type").unwrap_or_default();
+  // The legacy provider sends some factions as the game's code (`FC_DAZANNAH`).
+  let faction = owned(mission, "faction").unwrap_or_default();
+  let faction = match faction.strip_prefix("FC_") {
+    Some(code) => crate::routes::capitalized(&code.to_lowercase()),
+    None => faction,
+  };
+  Some(AlertInfo {
+    variant: variant.into(),
+    waves: number("maxWaveNum").filter(|_| mission_type.contains("Defense")),
+    mission_type,
+    faction,
+    levels,
+    credits: num_of(&reward, "credits").map_or(0, |n| n as i64),
+    rewards,
+  })
 }
 
 fn entry(endpoint: &str, value: &Json) -> ActivityEntry {
@@ -135,6 +217,15 @@ fn entry(endpoint: &str, value: &Json) -> ActivityEntry {
       notes.push(items.join(", "));
     }
   }
+  let alert = (endpoint == "alerts").then(|| alert_info(value)).flatten();
+  let search = match &alert {
+    Some(alert) => {
+      let mut words = vec![alert.mission_type.clone(), alert.faction.clone()];
+      words.extend(alert.rewards.iter().map(|reward| reward.name.clone()));
+      words.join(" ")
+    }
+    None => scalar(value, "item").unwrap_or_default(),
+  };
   ActivityEntry {
     badge: owned(value, "tier").map(|tier| tier.to_uppercase()),
     tier: owned(value, "tier"),
@@ -145,7 +236,8 @@ fn entry(endpoint: &str, value: &Json) -> ActivityEntry {
     date: owned(value, "date"),
     image: owned(value, "imageLink"),
     link: owned(value, "link").filter(|link| is_web_link(link.clone())),
-    search: scalar(value, "item").unwrap_or_default().to_lowercase(),
+    search: search.to_lowercase(),
+    alert,
     title,
     detail,
   }
@@ -278,6 +370,26 @@ mod tests {
     let page = parse_activity("constructionProgress".into(), r#"{"fomorianProgress":"56.5","razorbackProgress":"abc"}"#.into()).unwrap();
     assert_eq!(page.progress[0].percent, Some(56.5));
     assert_eq!(page.progress[1].percent, None);
+  }
+
+  #[test]
+  fn alerts_are_told_apart() {
+    let page = parse_activity(
+      "alerts".into(),
+      r#"[{"tag":"LotusGift","mission":{"node":"A","type":"Defense","faction":"Corpus","minEnemyLevel":10,"maxEnemyLevel":20,"maxWaveNum":6,
+            "reward":{"credits":10000,"items":[],"countedItems":[{"count":1,"type":"Forma"},{"count":1,"type":"Orokin Reactor"}]}}},
+          {"mission":{"node":"B","type":"Extermination","faction":"FC_DAZANNAH","nightmare":true,"maxWaveNum":227,
+            "reward":{"items":["Forma Blueprint"]}}}]"#
+        .into(),
+    )
+    .unwrap();
+    let gift = page.entries[0].alert.as_ref().unwrap();
+    assert_eq!((gift.variant.as_str(), gift.levels.as_deref(), gift.waves, gift.credits), ("gift", Some("10–20"), Some(6), 10000));
+    assert_eq!(gift.rewards.iter().map(|r| r.kind.as_str()).collect::<Vec<_>>(), ["forma", "reactor"]);
+    let nightmare = page.entries[1].alert.as_ref().unwrap();
+    assert_eq!((nightmare.variant.as_str(), nightmare.faction.as_str(), nightmare.waves), ("nightmare", "Dazannah", None));
+    assert_eq!(nightmare.rewards[0].kind, "blueprint");
+    assert_eq!(filter_entries(page.entries, "reactor".into(), "All".into()).len(), 1);
   }
 
   #[test]

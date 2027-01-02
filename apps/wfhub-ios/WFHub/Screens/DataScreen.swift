@@ -5,11 +5,11 @@ struct DataScreen: View {
   let kind: RouteKind
   @AppStorage("platform") private var platform = "pc"
   @State private var data: Any?
+  /// The alerts screen shows the core's entries (the same as on Android) in place of the raw answer.
+  @State private var alerts: [ActivityEntry] = []
   @State private var stale = false
   @State private var errorKey: String?
   @State private var search = ""
-  @State private var tier = "All"
-  private static let tiers = ["All", "Lith", "Meso", "Neo", "Axi", "Requiem", "Omnia"]
   private var isFissures: Bool { route.endpoint == "fissures" }
 
   private var url: URL? {
@@ -29,14 +29,27 @@ struct DataScreen: View {
         } actions: {
           Button(t("retry")) { Task { await load() } }
         }
+      } else if isFissures, let items = data as? [[String: Any]] {
+        VStack(spacing: 0) {
+          if stale {
+            Text(t("showingLastKnownData")).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 16).padding(.vertical, 6)
+          }
+          FissuresView(items: items, refresh: load)
+        }
       } else if let data {
         VStack(spacing: 0) {
           if stale {
             Text(t("showingLastKnownData")).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 16).padding(.vertical, 6)
           }
-          if isFissures { tierFilter }
           ScrollView {
-            if let items = data as? [[String: Any]] {
+            if route.endpoint == "alerts" {
+              if alerts.isEmpty { ContentUnavailableView(t("noDataFound"), systemImage: "tray") }
+              LazyVStack(spacing: 10) {
+                ForEach(Array(filterEntries(entries: alerts, query: search, tier: "All").enumerated()), id: \.offset) { _, entry in
+                  if let alert = entry.alert { AlertDetailCard(entry: entry, alert: alert) }
+                }
+              }.padding(12)
+            } else if let items = data as? [[String: Any]] {
               if items.isEmpty { ContentUnavailableView("noDataFound", systemImage: "tray") }
               if kind == .category {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
@@ -68,6 +81,10 @@ struct DataScreen: View {
             } else if let object = data as? [String: Any] {
               if route.endpoint == "nightwave" {
                 NightwaveView(value: object)
+              } else if route.endpoint == "archonHunt" {
+          HuntView(value: object)
+        } else if route.endpoint == "voidTrader" {
+                TraderView(value: object)
               } else if route.endpoint == "constructionProgress" {
                 ConstructionProgressView(value: object)
               } else {
@@ -96,26 +113,7 @@ struct DataScreen: View {
     }
   }
 
-  private var tierFilter: some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack(spacing: 8) {
-        ForEach(Self.tiers, id: \.self) { name in
-          Button {
-            tier = name
-          } label: {
-            Text(td(name == "All" ? "All" : name.uppercased()))
-              .font(.subheadline.weight(.semibold))
-              .padding(.horizontal, 14).padding(.vertical, 8)
-              .background(tier == name ? WFStyle.accent : Color(uiColor: .secondarySystemBackground), in: Capsule())
-              .foregroundStyle(tier == name ? Color(uiColor: .systemBackground) : Color.primary)
-          }.buttonStyle(.plain)
-        }
-      }.padding(.horizontal, 12).padding(.vertical, 8)
-    }.background(.bar)
-  }
-
   private func matches(_ item: [String: Any]) -> Bool {
-    if isFissures { return tier == "All" || (item["tier"] as? String)?.caseInsensitiveCompare(tier) == .orderedSame }
     return search.isEmpty || itemTitle(item).localizedCaseInsensitiveContains(search)
       || (item["item"] as? String ?? "").localizedCaseInsensitiveContains(search)
   }
@@ -125,17 +123,20 @@ struct DataScreen: View {
     do {
       let result: Any
       var isStale = false
+      var parsedAlerts: [ActivityEntry] = []
       switch kind {
       case .activity:
         let answer = try await WorldState.get(platform: selectedPlatform, endpoint: route.endpoint)
         result = try JSONSerialization.jsonObject(with: Data(answer.text.utf8))
         isStale = answer.stale
+        if route.endpoint == "alerts" { parsedAlerts = try parseActivity(endpoint: route.endpoint, body: answer.text).entries }
       case .category:
         guard let url else { errorKey = failureMessageKey(kind: .decoding); return }
         result = try await API.fetch(url)
       }
       guard !Task.isCancelled, selectedPlatform == platform else { return }
       stale = isStale
+      alerts = parsedAlerts
       if route.endpoint == "news", let news = result as? [[String: Any]] {
         data = news.sorted { ($0["date"] as? String ?? "") > ($1["date"] as? String ?? "") }
       } else if route.endpoint == "flashSales", let sales = result as? [[String: Any]] {

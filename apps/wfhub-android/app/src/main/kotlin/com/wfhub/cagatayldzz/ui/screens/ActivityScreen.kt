@@ -72,6 +72,8 @@ private fun flashSales(body: String): List<FlashSale> = runCatching {
 /** One world state endpoint: the Rust core reads the JSON into an `ActivityPage`, this only draws it. */
 @Composable
 fun ActivityScreen(nav: NavController, endpoint: String) {
+  if (endpoint == "voidTrader") return TraderScreen(nav)
+  if (endpoint == "archonHunt") return HuntScreen(nav)
   val settings = LocalSettings.current
   val route = activityRoute(endpoint, endpoint)
   val state = load(settings.platform to endpoint, refreshSeconds = 60) {
@@ -108,7 +110,14 @@ private fun ActivityPageView(endpoint: String, data: ActivityData) {
       items(sales) { FlashSaleCard(it) }
     } else {
       if (entries.isEmpty() && page.progress.isEmpty()) item { Text(t("noDataFound"), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-      items(entries) { if (endpoint == "news") NewsDetailRow(it) else EntryCard(it) }
+      items(entries) {
+        val alert = it.alert
+        when {
+          endpoint == "news" -> NewsDetailRow(it)
+          alert != null -> AlertDetailCard(it, alert)
+          else -> EntryCard(it)
+        }
+      }
     }
   }
 }
@@ -244,22 +253,20 @@ private fun EntryCard(entry: ActivityEntry) {
   }
 }
 
-/** A numbered mission (fissure variants) or a Baro item with its ducats. */
+/** A numbered mission (fissure variants). */
 @Composable
 private fun SubRowView(row: SubRow) {
   val theme = LocalColorTheme.current
-  val ducats = row.trailing?.endsWith("◈") == true
   HorizontalDivider(Modifier.padding(vertical = 4.dp))
   Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-    if (!ducats) row.trailing?.let {
+    row.trailing?.let {
       Box(Modifier.size(26.dp).clip(CircleShape).background(theme.face), contentAlignment = Alignment.Center) {
         Text(it, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = theme.onFace)
       }
     }
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-      Text(row.title, fontSize = 15.sp, fontWeight = if (ducats) FontWeight.Normal else FontWeight.Bold)
+      Text(row.title, fontSize = 15.sp, fontWeight = FontWeight.Bold)
       if (row.detail.isNotEmpty()) Text(row.detail, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (ducats) row.trailing?.let { Text(it, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
   }
 }
