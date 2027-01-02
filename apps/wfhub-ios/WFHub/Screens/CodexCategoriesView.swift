@@ -58,13 +58,14 @@ struct CodexCategoriesView: View {
   private var masteryRow: some View {
     HStack(spacing: 12) {
       Image(systemName: "checklist").font(.title3).foregroundStyle(WFStyle.accent)
-      Text(t("masteryRankChecklist")).font(.headline)
-      Spacer()
-      Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+        .accessibilityHidden(true)
+      Text(t("masteryRankChecklist")).font(.subheadline.bold()).foregroundStyle(.white)
+      Spacer(minLength: 0)
+      Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.white.opacity(0.55))
+        .accessibilityHidden(true)
     }
-    .padding(16)
-    .background(WFStyle.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(WFStyle.accent.opacity(0.35)))
+    .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: 52)
+    .background(WFStyle.artwork, in: RoundedRectangle(cornerRadius: 12))
     .contentShape(Rectangle())
   }
 
