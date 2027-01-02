@@ -116,6 +116,7 @@ struct HomeBannerCard: View {
     }
     .frame(height: 110)
     .clipShape(RoundedRectangle(cornerRadius: cardRadius))
+    .overlay(RoundedRectangle(cornerRadius: cardRadius).strokeBorder(WFStyle.gold.opacity(0.35)))
     .contentShape(Rectangle())
   }
 }

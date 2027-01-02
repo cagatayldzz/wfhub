@@ -168,7 +168,8 @@ private fun Reset(title: String, icon: ImageVector, expiry: String?, modifier: M
 
 @Composable
 fun HomeBannerCard(banner: HomeBanner, onClick: () -> Unit) {
-  Box(Modifier.fillMaxWidth().height(110.dp).clip(cardShape).clickable(onClick = onClick)) {
+  val border = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+  Box(Modifier.fillMaxWidth().height(110.dp).clip(cardShape).border(1.dp, border, cardShape).clickable(onClick = onClick)) {
     Artwork(banner.image, Modifier.matchParentSize(), ContentScale.Crop, Alignment.CenterStart)
     Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.5f)))
     Text(banner.title.uppercase(), fontSize = 22.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 20.dp))
