@@ -6,6 +6,7 @@ struct HomeView: View {
   @EnvironmentObject private var ads: AdsManager
   @AppStorage("tennoName") private var name = "Tenno"
   @AppStorage("platform") private var platform = "pc"
+  @AppStorage(WorldState.providerKey) private var providerChoice = ""
   @Environment(\.locale) private var locale
   @State private var data = HomeState(nightwave: nil, trader: nil, events: [], alerts: [], news: [], banners: [], failed: [], stale: [])
   @State private var loading = true
@@ -22,6 +23,10 @@ struct HomeView: View {
         Text("\(t("welcome")), \(name)")
           .font(.system(size: 28, weight: .heavy))
           .padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 12)
+
+        if let other = alternativeProvider(current: WorldState.provider(for: providerChoice), failed: data.failed) {
+          switchProviderCard(other)
+        }
 
         ForEach(Array(data.banners.enumerated()), id: \.offset) { _, banner in
           if let url = URL(string: banner.link) {
@@ -107,13 +112,29 @@ struct HomeView: View {
     }
     .navigationBarHidden(true)
     .refreshable { await load() }
-    .task(id: platform) {
+    .task(id: platform + providerChoice) {
       await load()
       while !Task.isCancelled {
         do { try await Task.sleep(nanoseconds: 60_000_000_000) } catch { return }
         await load()
       }
     }
+  }
+
+  /// Shown when the data source does not answer: choosing the other one loads the screen again through it.
+  private func switchProviderCard(_ other: WorldStateProvider) -> some View {
+    WFCard {
+      VStack(alignment: .leading, spacing: 10) {
+        Label(t("switchProviderTitle"), systemImage: "wifi.exclamationmark").font(.headline)
+        Text(t("switchProviderMessage")).font(.subheadline).foregroundStyle(.secondary)
+        Button(tf("switchProviderButton", WorldState.name(of: other))) {
+          loading = true
+          data.failed = []
+          providerChoice = providerSetting(provider: other)
+        }
+        .buttonStyle(.bordered)
+      }.frame(maxWidth: .infinity, alignment: .leading)
+    }.padding(.horizontal, 16).padding(.bottom, 12)
   }
 
   @ViewBuilder private func sectionHeader(_ title: String, subtitle: String, endpoint: String?) -> some View {

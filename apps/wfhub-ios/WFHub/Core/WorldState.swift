@@ -11,15 +11,25 @@ enum WorldState {
     let stale: Bool
   }
 
-  /// `legacy` (api.warframestat.us) unless the app is built for the rollout (`WFHubWorldStateProvider` in Info.plist, set in
-  /// project.yml: `wfhub`) or this device was switched (`defaults write ... worldStateProvider wfhub`). Rolling back is the old value.
-  private static func configured() -> WorldStateProvider {
-    let device = UserDefaults.standard.string(forKey: "worldStateProvider")
-    let build = Bundle.main.object(forInfoDictionaryKey: "WFHubWorldStateProvider") as? String
-    return providerFromSetting(value: device ?? build)
+  /// The preference that holds the player's choice; empty or missing while nothing was chosen.
+  static let providerKey = "worldStateProvider"
+  /// The choices, in the order they are listed.
+  static let providers: [WorldStateProvider] = [.wfHub, .legacy]
+
+  static func name(of provider: WorldStateProvider) -> String {
+    provider == .wfHub ? "WFHub" : "WarframeStat.us"
   }
 
-  private static let router = WorldStateRouter(preferred: configured())
+  /// The provider of a stored choice. While nothing was chosen it is the one the app was built with (`WFHubWorldStateProvider` in
+  /// Info.plist, set in project.yml): `legacy` (api.warframestat.us) unless changed there.
+  static func provider(for choice: String?) -> WorldStateProvider {
+    let build = Bundle.main.object(forInfoDictionaryKey: "WFHubWorldStateProvider") as? String
+    return providerFromSetting(value: choice.flatMap { $0.isEmpty ? nil : $0 } ?? build)
+  }
+
+  /// One router for each choice, so a change applies to the next request.
+  private static let wfhubRouter = WorldStateRouter(preferred: .wfHub)
+  private static let legacyRouter = WorldStateRouter(preferred: .legacy)
 
   private static var nowMs: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
@@ -28,6 +38,8 @@ enum WorldState {
   static func get(platform: String, endpoint: String) async throws -> Answer {
     var stale: Answer?
     var failure: Error?
+    let chosen = provider(for: UserDefaults.standard.string(forKey: providerKey))
+    let router = chosen == .wfHub ? wfhubRouter : legacyRouter
     for candidate in router.plan(platform: platform, endpoint: endpoint, nowMs: nowMs) {
       guard let url = URL(string: candidate.url) else { continue }
       let reply = await API.request(url, retryStatuses: false)

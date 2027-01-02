@@ -16,6 +16,7 @@
 //!   the stale answer is used, labelled as stale.
 
 use crate::PLATFORMS;
+use crate::home::PLATFORM_KEYS;
 use crate::urls::{SITE, WORLD_STATE as LEGACY};
 use std::sync::{Arc, Mutex};
 
@@ -112,6 +113,24 @@ pub fn provider_from_setting(value: Option<String>) -> WorldStateProvider {
   }
 }
 
+/// The value a setting stores for a provider: what [`provider_from_setting`] reads back.
+#[uniffi::export]
+pub fn provider_setting(provider: WorldStateProvider) -> String {
+  match provider {
+    WorldStateProvider::WfHub => "wfhub",
+    WorldStateProvider::Legacy => "legacy",
+  }
+  .to_string()
+}
+
+/// The provider to offer the player when sections of the Home screen (`failed`, their keys) could not be loaded. Only a failed
+/// section of the game state counts, and only with the legacy provider: with the first party the legacy one has already been tried.
+#[uniffi::export]
+pub fn alternative_provider(current: WorldStateProvider, failed: Vec<String>) -> Option<WorldStateProvider> {
+  let game_state_failed = failed.iter().any(|key| PLATFORM_KEYS.contains(&key.as_str()));
+  (current == WorldStateProvider::Legacy && game_state_failed).then_some(WorldStateProvider::WfHub)
+}
+
 #[derive(Default)]
 struct Health {
   /// Until when (ms) each provider is left alone: `[wfhub, legacy]`.
@@ -202,6 +221,18 @@ mod tests {
     // Even after failures the legacy router never asks the first party.
     router.judge(WorldStateProvider::Legacy, Some(503), false, T);
     assert_eq!(urls(&router.plan("xb1".into(), "fissures".into(), T)).len(), 1);
+  }
+
+  #[test]
+  fn the_other_provider_is_offered_only_when_the_game_state_failed_on_legacy() {
+    let failed = |keys: &[&str]| keys.iter().map(|key| key.to_string()).collect::<Vec<_>>();
+    assert_eq!(alternative_provider(WorldStateProvider::Legacy, failed(&["events"])), Some(WorldStateProvider::WfHub));
+    assert_eq!(alternative_provider(WorldStateProvider::Legacy, failed(&["banners"])), None, "banners do not come from a provider");
+    assert_eq!(alternative_provider(WorldStateProvider::Legacy, failed(&[])), None);
+    assert_eq!(alternative_provider(WorldStateProvider::WfHub, failed(&["events"])), None);
+    for provider in [WorldStateProvider::WfHub, WorldStateProvider::Legacy] {
+      assert_eq!(provider_from_setting(Some(provider_setting(provider))), provider);
+    }
   }
 
   #[test]

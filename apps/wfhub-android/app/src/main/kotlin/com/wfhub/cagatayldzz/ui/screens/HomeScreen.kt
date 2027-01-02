@@ -45,6 +45,7 @@ import uniffi.wfhub_core.HomeResponse
 import uniffi.wfhub_core.HomeState
 import uniffi.wfhub_core.mergeHome
 import uniffi.wfhub_core.NewsCard
+import uniffi.wfhub_core.alternativeProvider
 import uniffi.wfhub_core.categoryImageUrl
 import uniffi.wfhub_core.expiryUnix
 import uniffi.wfhub_core.homeRequests
@@ -58,7 +59,7 @@ fun HomeScreen(nav: NavController) {
   // What the screen showed last, with its platform: a section that fails to refresh keeps its last good value (marked stale), but
   // nothing of another platform is kept.
   val last = remember { arrayOfNulls<Pair<String, HomeState>>(1) }
-  val state = load(settings.platform to language, refreshSeconds = 60) {
+  val state = load(Triple(settings.platform, language, settings.worldStateProvider), refreshSeconds = 60) {
     val platform = settings.platform
     val responses = coroutineScope {
       homeRequests(platform).map { request ->
@@ -84,6 +85,16 @@ fun HomeScreen(nav: NavController) {
   LoadedContent(state) { home ->
     LazyColumn(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
       item { Text("${t("welcome")}, ${settings.tennoName}", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 24.dp, bottom = 12.dp)) }
+      // The data source does not answer: choosing the other one loads the screen again through it.
+      alternativeProvider(settings.worldStateProvider, home.failed)?.let { other ->
+        item {
+          WFCard(Modifier.padding(bottom = 12.dp), verticalSpacing = 10.dp) {
+            Text(t("switchProviderTitle"), fontWeight = FontWeight.Bold)
+            Text(t("switchProviderMessage"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Button(onClick = { settings.updateWorldStateProvider(other) }) { Text(tf("switchProviderButton", WorldState.name(other))) }
+          }
+        }
+      }
       item { ChecklistCard { nav.navigate("checklist") } }
       items(home.banners.size) { index -> home.banners[index].let { Banner(it.image, it.title, null, null) { uri.openUri(it.link) } } }
       home.nightwave?.let { nightwave ->

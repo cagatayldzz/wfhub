@@ -13,6 +13,14 @@ import uniffi.wfhub_core.providerFromSetting
  * `wfhub-core/src/provider.rs`); this does the requests.
  */
 object WorldState {
+  /** The choices, in the order they are listed. */
+  val providers = listOf(WorldStateProvider.WF_HUB, WorldStateProvider.LEGACY)
+
+  fun name(provider: WorldStateProvider) = if (provider == WorldStateProvider.WF_HUB) "WFHub" else "WarframeStat.us"
+
+  /** The provider of a stored choice; `null` is the one the app was built with. */
+  fun provider(choice: String?): WorldStateProvider = providerFromSetting(choice ?: BuildConfig.WORLDSTATE_PROVIDER)
+
   /** An answer of one section: `stale` when only an old copy of the game state could be had. */
   class Answer(val body: String, val provider: WorldStateProvider, val stale: Boolean)
 
@@ -20,7 +28,7 @@ object WorldState {
 
   /** Applies the device's own choice (`"wfhub"` or `"legacy"`); `null` keeps the one the app was built with. */
   fun configure(override: String?) {
-    router = WorldStateRouter(providerFromSetting(override ?: BuildConfig.WORLDSTATE_PROVIDER))
+    router = WorldStateRouter(provider(override))
   }
 
   /**

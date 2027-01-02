@@ -182,7 +182,7 @@ pub fn parse_home(responses: Vec<HomeResponse>, language: String) -> HomeState {
 }
 
 /// The keys whose answer depends on the platform (the site's banners do not).
-const PLATFORM_KEYS: [&str; 5] = ["nightwave", "voidTrader", "events", "alerts", "news"];
+pub(crate) const PLATFORM_KEYS: [&str; 5] = ["nightwave", "voidTrader", "events", "alerts", "news"];
 
 /// Puts the result of a refresh over what the screen shows, section by section. A section that failed keeps the value of the earlier
 /// refresh (and is listed in `stale`) instead of disappearing; a section that succeeded replaces it, even when it is empty (nothing is

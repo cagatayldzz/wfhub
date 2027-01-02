@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.util.Locale
+import uniffi.wfhub_core.WorldStateProvider
+import uniffi.wfhub_core.providerSetting
 import uniffi.wfhub_core.resolveLanguage
 
 /** The preferences of the iOS app (`tennoName`, `platform`, `appLanguage`, `appTheme`), kept in SharedPreferences. */
@@ -14,9 +16,19 @@ class Settings(context: Context) {
   /** The stars window and when it asks. */
   val rating = Rating(prefs)
 
+  /** The chosen source of the live game state; the one the app was built with while nothing was chosen. */
+  var worldStateProvider by mutableStateOf(WorldState.provider(prefs.getString("worldStateProvider", null)))
+    private set
+
   init {
-    // Switches the game state provider on this device without a build: `adb shell` can write `worldStateProvider` (`wfhub` or `legacy`).
     WorldState.configure(prefs.getString("worldStateProvider", null))
+  }
+
+  fun updateWorldStateProvider(value: WorldStateProvider) {
+    val choice = providerSetting(value)
+    prefs.edit().putString("worldStateProvider", choice).apply()
+    WorldState.configure(choice)
+    worldStateProvider = value
   }
 
   var tennoName by mutableStateOf(prefs.getString("tennoName", "Tenno") ?: "Tenno")
