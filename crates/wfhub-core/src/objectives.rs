@@ -99,7 +99,7 @@ fn reset_on(rule: ResetRule, date: NaiveDate) -> Option<i64> {
 }
 
 /// The last reset at or before `now` and the next one after it.
-fn period(rule: ResetRule, now: i64) -> Option<(i64, i64)> {
+pub(crate) fn period(rule: ResetRule, now: i64) -> Option<(i64, i64)> {
   let today = DateTime::from_timestamp(now, 0)?.date_naive();
   let last = (0..=7).filter_map(|back| reset_on(rule, today.checked_sub_days(Days::new(back))?)).find(|at| *at <= now)?;
   let next = (0..=7).filter_map(|ahead| reset_on(rule, today.checked_add_days(Days::new(ahead))?)).find(|at| *at > now)?;

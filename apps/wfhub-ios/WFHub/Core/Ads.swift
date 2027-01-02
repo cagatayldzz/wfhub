@@ -1,4 +1,5 @@
 import AppTrackingTransparency
+import Combine
 import GoogleMobileAds
 import SwiftUI
 import UserMessagingPlatform
@@ -22,6 +23,25 @@ final class AdsManager: ObservableObject {
     return view
   }()
   private let bannerDelegate = BannerDelegate()
+  private var removal: AnyCancellable?
+
+  init() {
+    // Buying "Remove ads" takes the banner away at once; a refund brings ads back.
+    removal = RemoveAds.shared.$owned.dropFirst().removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] owned in
+      Task { @MainActor in
+        if owned { self?.stopAds() } else { await self?.prepare() }
+      }
+    }
+  }
+
+  private func stopAds() {
+    ready = false
+    // No banner was made if no ad was ever loaded.
+    guard loadedWidth != 0 else { return }
+    loadedWidth = 0
+    banner.isAutoloadEnabled = false
+    banner.removeFromSuperview()
+  }
 
   // Loads once per width; the same BannerView is reused so scrolling never creates new ad requests.
   func loadBanner(width: CGFloat) {
@@ -45,6 +65,10 @@ final class AdsManager: ObservableObject {
     guard !updatingAds, UIApplication.shared.applicationState == .active else { return }
     updatingAds = true
     defer { updatingAds = false }
+
+    // Without ads there is nothing to ask consent for.
+    await RemoveAds.shared.refresh()
+    guard !RemoveAds.shared.owned else { return }
 
     if !consentFlowCompleted {
       do {
@@ -88,7 +112,7 @@ final class AdsManager: ObservableObject {
       await MobileAds.shared.start()
       sdkStarted = true
     }
-    guard UIApplication.shared.applicationState == .active else { return }
+    guard UIApplication.shared.applicationState == .active, !RemoveAds.shared.owned else { return }
     ready = true
   }
 }

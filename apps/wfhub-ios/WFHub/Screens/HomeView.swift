@@ -8,6 +8,7 @@ struct HomeView: View {
   @AppStorage("tennoName") private var name = "Tenno"
   @AppStorage("platform") private var platform = "pc"
   @AppStorage(WorldState.providerKey) private var providerChoice = ""
+  @AppStorage(HomeLayout.storageKey) private var storedLayout = ""
   @Environment(\.locale) private var locale
   @State private var data = HomeView.empty
   @State private var loading = true
@@ -58,57 +59,71 @@ struct HomeView: View {
     }
   }
 
+  /// The parts in the order the user chose (`EditHomeView`), without the hidden ones.
   @ViewBuilder private var content: some View {
-    if !data.cycles.isEmpty {
-      block(t("homeWorlds"), destination: { CyclesView() }) { HomeCycleStrip(cycles: data.cycles) }
-    }
-
-    VStack(alignment: .leading, spacing: 12) {
-      HomeSectionHeader(title: t("homeToday"), top: 0)
-      today
-    }
-
-    HomeRows {
-      NavigationLink {
-        MasteryChecklistView().seasonalBackground()
-      } label: {
-        HomeRow(title: t("masteryRankChecklist"), detail: "") {
-          Image(systemName: "checklist")
-        } trailing: {
-          Image(systemName: "chevron.right")
-        }
-      }.buttonStyle(.plain)
-    }
-
-    if let trader = data.trader {
-      NavigationLink {
-        screen("voidTrader", "Baro Ki'Teer")
-      } label: {
-        HomeTraderCard(trader: trader)
-      }.buttonStyle(.plain)
-    }
-
-    if !data.alerts.isEmpty {
-      block(t("alerts"), destination: { screen("alerts", "Alerts") }) {
-        HomeRows {
-          ForEach(Array(data.alerts.prefix(2).enumerated()), id: \.offset) { index, entry in
-            if index > 0 { HomeDivider() }
-            if let alert = entry.alert { AlertHomeRow(entry: entry, alert: alert) }
-          }
-        }
-      }
-    }
-
-    if !data.events.isEmpty {
-      block(t("events"), destination: { screen("events", "Events") }) { events }
-    }
-
-    if !data.news.isEmpty {
-      block(t("news"), destination: { screen("news", "News") }) { news }
-    }
+    ForEach(HomeLayout(stored: storedLayout).visible) { part($0) }
 
     if ads.ready {
       HomeAdBanner()
+    }
+  }
+
+  @ViewBuilder private func part(_ part: HomeBlock) -> some View {
+    switch part {
+    case .worlds:
+      if !data.cycles.isEmpty {
+        block(t("homeWorlds"), destination: { CyclesView() }) { HomeCycleStrip(cycles: data.cycles) }
+      }
+
+    case .today:
+      VStack(alignment: .leading, spacing: 12) {
+        HomeSectionHeader(title: t("homeToday"), top: 0)
+        today
+      }
+
+    case .mastery:
+      HomeRows {
+        NavigationLink {
+          MasteryChecklistView().seasonalBackground()
+        } label: {
+          HomeRow(title: t("masteryRankChecklist"), detail: "") {
+            Image(systemName: "checklist")
+          } trailing: {
+            Image(systemName: "chevron.right")
+          }
+        }.buttonStyle(.plain)
+      }
+
+    case .trader:
+      if let trader = data.trader {
+        NavigationLink {
+          screen("voidTrader", "Baro Ki'Teer")
+        } label: {
+          HomeTraderCard(trader: trader)
+        }.buttonStyle(.plain)
+      }
+
+    case .alerts:
+      if !data.alerts.isEmpty {
+        block(t("alerts"), destination: { screen("alerts", "Alerts") }) {
+          HomeRows {
+            ForEach(Array(data.alerts.prefix(2).enumerated()), id: \.offset) { index, entry in
+              if index > 0 { HomeDivider() }
+              if let alert = entry.alert { AlertHomeRow(entry: entry, alert: alert) }
+            }
+          }
+        }
+      }
+
+    case .events:
+      if !data.events.isEmpty {
+        block(t("events"), destination: { screen("events", "Events") }) { events }
+      }
+
+    case .news:
+      if !data.news.isEmpty {
+        block(t("news"), destination: { screen("news", "News") }) { news }
+      }
     }
   }
 

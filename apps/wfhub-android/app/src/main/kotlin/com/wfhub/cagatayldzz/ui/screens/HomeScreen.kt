@@ -30,6 +30,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.wfhub.cagatayldzz.data.HomeBlock
+import com.wfhub.cagatayldzz.data.HomeLayout
 import com.wfhub.cagatayldzz.data.Http
 import com.wfhub.cagatayldzz.data.WorldState
 import com.wfhub.cagatayldzz.data.load
@@ -91,84 +93,103 @@ fun HomeScreen(nav: NavController) {
         }
       }
       items(home.banners.size) { index -> home.banners[index].let { banner -> HomeBannerCard(banner) { uri.openUri(banner.link) } } }
-      if (home.cycles.isNotEmpty()) {
-        item {
-          Block(t("homeWorlds"), { nav.navigate("cycles") }) { HomeCycleStrip(home.cycles) { nav.navigate("cycles") } }
-        }
-      }
-      item {
-        Block(t("homeToday")) {
-          HomeRows {
-            home.sortie?.let { sortie ->
-              HomeHuntRow(td("Sortie"), Icons.Outlined.MyLocation, sortie) { open("sortie") }
-              HomeDivider()
-            }
-            home.archonHunt?.let { hunt ->
-              HomeHuntRow(t("archonHunt"), Icons.Outlined.Diamond, hunt) { open("archonHunt") }
-              HomeDivider()
-            }
-            home.steelPath?.let { honor ->
-              // Steel Essence is what Teshin takes.
-              HomeRow(honor.reward, "${t("homeTeshin")} · ${honor.cost} Steel Essence", Icons.Outlined.Shield, onClick = { open("steelPath") }) {
-                HomeTimer(honor.expiry, color = MaterialTheme.colorScheme.onSurfaceVariant)
-              }
-              HomeDivider()
-            }
-            home.circuit?.let { circuit ->
-              HomeRow(t("homeCircuit"), circuit.warframes.ifEmpty { circuit.weapons }.joinToString(" · "), Icons.Outlined.Autorenew)
-              HomeDivider()
-            }
-            ChecklistRow { nav.navigate("checklist") }
-          }
-        }
-      }
-      item {
-        HomeRows {
-          HomeRow(t("masteryRankChecklist"), "", Icons.Outlined.Checklist, onClick = { nav.navigate("mastery") }) {
-            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-          }
-        }
-      }
-      home.trader?.let { trader -> item { HomeTraderCard(trader) { open("voidTrader") } } }
-      val alerts = home.alerts.filter { it.alert != null }.take(2)
-      if (alerts.isNotEmpty()) {
-        item {
-          Block(t("alerts"), { open("alerts") }) {
-            HomeRows {
-              alerts.forEachIndexed { index, entry ->
-                if (index > 0) HomeDivider()
-                entry.alert?.let { AlertHomeRow(entry, it) }
+      // The parts in the order the user chose (`EditHomeScreen`), without the hidden ones.
+      HomeLayout.of(settings.homeLayout).visible.forEach { part ->
+        when (part) {
+          HomeBlock.Worlds -> {
+            if (home.cycles.isNotEmpty()) {
+              item {
+                Block(t("homeWorlds"), { nav.navigate("cycles") }) { HomeCycleStrip(home.cycles) { nav.navigate("cycles") } }
               }
             }
           }
-        }
-      }
-      if (home.events.isNotEmpty()) {
-        item {
-          Block(t("events"), { open("events") }) {
-            HomeRows {
-              home.events.take(3).forEachIndexed { index, event ->
-                if (index > 0) HomeDivider(14.dp)
-                val detail = listOfNotNull(event.node, event.progress?.let { "%.0f%%".format(it) }).joinToString(" · ")
-                HomeRow(event.title, detail) { HomeTimer(event.expiry, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-              }
-            }
-          }
-        }
-      }
-      // The three newest; the rest is behind "View all".
-      if (home.news.isNotEmpty()) {
-        item {
-          Block(t("news"), { open("news") }) {
-            HomeRows {
-              home.news.take(3).forEachIndexed { index, item ->
-                if (index > 0) HomeDivider(14.dp)
-                val date = item.date?.let { expiryUnix(it) }?.let { seconds ->
-                  val locale = java.util.Locale.forLanguageTag(language)
-                  java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", locale)
-                    .format(java.time.Instant.ofEpochSecond(seconds).atZone(java.time.ZoneId.systemDefault()))
+          HomeBlock.Today -> {
+            item {
+              Block(t("homeToday")) {
+                HomeRows {
+                  home.sortie?.let { sortie ->
+                    HomeHuntRow(td("Sortie"), Icons.Outlined.MyLocation, sortie) { open("sortie") }
+                    HomeDivider()
+                  }
+                  home.archonHunt?.let { hunt ->
+                    HomeHuntRow(t("archonHunt"), Icons.Outlined.Diamond, hunt) { open("archonHunt") }
+                    HomeDivider()
+                  }
+                  home.steelPath?.let { honor ->
+                    // Steel Essence is what Teshin takes.
+                    HomeRow(honor.reward, "${t("homeTeshin")} · ${honor.cost} Steel Essence", Icons.Outlined.Shield, onClick = { open("steelPath") }) {
+                      HomeTimer(honor.expiry, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    HomeDivider()
+                  }
+                  home.circuit?.let { circuit ->
+                    HomeRow(t("homeCircuit"), circuit.warframes.ifEmpty { circuit.weapons }.joinToString(" · "), Icons.Outlined.Autorenew)
+                    HomeDivider()
+                  }
+                  ChecklistRow { nav.navigate("checklist") }
                 }
-                HomeRow(item.title, date.orEmpty(), onClick = item.link?.let { link -> { uri.openUri(link) } })
+              }
+            }
+          }
+          HomeBlock.Mastery -> {
+            item {
+              HomeRows {
+                HomeRow(t("masteryRankChecklist"), "", Icons.Outlined.Checklist, onClick = { nav.navigate("mastery") }) {
+                  Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+              }
+            }
+          }
+          HomeBlock.Trader -> {
+            home.trader?.let { trader -> item { HomeTraderCard(trader) { open("voidTrader") } } }
+          }
+          HomeBlock.Alerts -> {
+            val alerts = home.alerts.filter { it.alert != null }.take(2)
+            if (alerts.isNotEmpty()) {
+              item {
+                Block(t("alerts"), { open("alerts") }) {
+                  HomeRows {
+                    alerts.forEachIndexed { index, entry ->
+                      if (index > 0) HomeDivider()
+                      entry.alert?.let { AlertHomeRow(entry, it) }
+                    }
+                  }
+                }
+              }
+            }
+          }
+          HomeBlock.Events -> {
+            if (home.events.isNotEmpty()) {
+              item {
+                Block(t("events"), { open("events") }) {
+                  HomeRows {
+                    home.events.take(3).forEachIndexed { index, event ->
+                      if (index > 0) HomeDivider(14.dp)
+                      val detail = listOfNotNull(event.node, event.progress?.let { "%.0f%%".format(it) }).joinToString(" · ")
+                      HomeRow(event.title, detail) { HomeTimer(event.expiry, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                  }
+                }
+              }
+            }
+          }
+          HomeBlock.News -> {
+            // The three newest; the rest is behind "View all".
+            if (home.news.isNotEmpty()) {
+              item {
+                Block(t("news"), { open("news") }) {
+                  HomeRows {
+                    home.news.take(3).forEachIndexed { index, item ->
+                      if (index > 0) HomeDivider(14.dp)
+                      val date = item.date?.let { expiryUnix(it) }?.let { seconds ->
+                        val locale = java.util.Locale.forLanguageTag(language)
+                        java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+                          .format(java.time.Instant.ofEpochSecond(seconds).atZone(java.time.ZoneId.systemDefault()))
+                      }
+                      HomeRow(item.title, date.orEmpty(), onClick = item.link?.let { link -> { uri.openUri(link) } })
+                    }
+                  }
+                }
               }
             }
           }
