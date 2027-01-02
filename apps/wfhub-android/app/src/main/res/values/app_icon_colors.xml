@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by scripts/app/app-icons.py. -->
+<resources>
+  <color name="ic_launcher_background_tau">#220D09</color>
+  <color name="ic_launcher_background_corpus">#071C2A</color>
+  <color name="ic_launcher_background_infested">#0E220E</color>
+  <color name="ic_launcher_background_void">#150D28</color>
+  <color name="ic_launcher_background_stalker">#191B1C</color>
+</resources>
