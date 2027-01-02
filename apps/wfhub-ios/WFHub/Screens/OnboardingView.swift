@@ -1,9 +1,11 @@
 import SwiftUI
+import UserNotifications
 
 /// The welcome screens of the first launch: the language (the one of the phone, or English when the phone's is not one of
 /// ours, and it can be changed here), what the app offers, the look (theme and appearance) and the profile (Tenno name and
-/// platform). A player who updates is shown what is new instead of the tour. Skip goes to the last page, and everything can be
-/// changed later in the settings, where the tour can be watched again (`replay`): it has no look or profile to set.
+/// platform), with the reminders and the parts of the Home screen. A player who updates is shown what is new instead of the
+/// tour. Skip goes to the last page, and everything can be changed later in the settings, where the tour can be watched again
+/// (`replay`): it has nothing to set. Android: `OnboardingScreen`.
 struct OnboardingView: View {
   /// Set once these screens are done. Named after the version that brought them: a new name shows them once more to everyone
   /// (the screens before 3.0 used `onboarded`).
@@ -16,6 +18,15 @@ struct OnboardingView: View {
   @AppStorage("platform") private var storedPlatform = "pc"
   @AppStorage("appTheme") private var appearance = "system"
   @AppStorage(AppTheme.storageKey) private var colorTheme = AppTheme.standard.rawValue
+  @AppStorage(HomeLayout.storageKey) private var storedLayout = ""
+  @AppStorage(StartTab.storageKey) private var startTab = StartTab.home.rawValue
+  @AppStorage(NotificationPrefs.baroKey) private var notifyBaro = false
+  @AppStorage(NotificationPrefs.cetusKey) private var notifyCetus = false
+  @AppStorage(NotificationPrefs.vallisKey) private var notifyVallis = false
+  @AppStorage(NotificationPrefs.dailyKey) private var notifyDaily = false
+  @AppStorage(NotificationPrefs.weeklyKey) private var notifyWeekly = false
+  @State private var notifyDenied = false
+  @State private var appIcon = UIApplication.shared.alternateIconName
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   // Development shortcut: `--onboarding --onboarding-page 2` opens that page.
   @State private var page: Int = {
@@ -30,11 +41,12 @@ struct OnboardingView: View {
   @State private var provider = WorldState.provider(for: UserDefaults.standard.string(forKey: WorldState.providerKey))
   @FocusState private var editingName: Bool
 
-  private enum Step { case welcome, news, live, explore, track, look, profile }
+  private enum Step { case welcome, news, live, explore, track, widgets, notify, look, home, profile }
 
   private var steps: [Step] {
-    if replay { return [.welcome, .live, .explore, .track] }
-    return returning ? [.welcome, .news, .look, .profile] : [.welcome, .live, .explore, .track, .look, .profile]
+    if replay { return [.welcome, .live, .explore, .track, .widgets] }
+    let setup: [Step] = [.widgets, .notify, .look, .home, .profile]
+    return (returning ? [.welcome, .news] : [.welcome, .live, .explore, .track]) + setup
   }
   private var lastPage: Int { steps.count - 1 }
 
@@ -82,6 +94,9 @@ struct OnboardingView: View {
       name = storedName == "Tenno" ? "" : storedName
       platform = storedPlatform
     }
+    // iCloud can answer while these screens are up (`ProfileSync`): finishing must not write the old values over it.
+    .onChange(of: storedName) { _, value in if !replay { name = value == "Tenno" ? "" : value } }
+    .onChange(of: storedPlatform) { _, value in platform = value }
   }
 
   private func finish() {
@@ -112,9 +127,15 @@ struct OnboardingView: View {
       featurePage(
         active, title: "onboardingNewsTitle", detail: "onboardingNewsDetail",
         features: [
+          Feature(icon: "square.grid.2x2.fill", key: "whatsNewWidgetsText"),
+          Feature(icon: "bell.fill", key: "onboardingNewsNotify"),
           Feature(icon: "checklist", key: "onboardingChecklist"),
+          Feature(icon: "antenna.radiowaves.left.and.right", key: "onboardingNightwaveTrack"),
+          Feature(icon: "tag.fill", key: "onboardingMarketTools"),
           Feature(icon: "magnifyingglass", key: "onboardingSearch"),
-          Feature(icon: "scope", key: "onboardingNewsStats")
+          Feature(icon: "scope", key: "onboardingNewsStats"),
+          Feature(icon: "rectangle.3.group.fill", key: "onboardingNewsHome"),
+          Feature(icon: "app.fill", key: "onboardingNewsIcons")
         ]
       ) { ChecklistDemo(active: active, accent: look.accent) }
     case .live:
@@ -124,7 +145,8 @@ struct OnboardingView: View {
           Feature(icon: "clock.arrow.circlepath", key: "onboardingCycles"),
           Feature(icon: "bolt.fill", key: "onboardingActivities"),
           Feature(icon: "bag.badge.questionmark", key: "onboardingBaro"),
-          Feature(icon: "antenna.radiowaves.left.and.right", key: "onboardingNightwave")
+          Feature(icon: "antenna.radiowaves.left.and.right", key: "onboardingNightwave"),
+          Feature(icon: "exclamationmark.triangle.fill", key: "onboardingAlerts")
         ]
       ) { CycleDemo(active: active, accent: look.accent) }
     case .explore:
@@ -132,7 +154,9 @@ struct OnboardingView: View {
         active, title: "onboardingExploreTitle",
         features: [
           Feature(icon: "bag.fill", key: "onboardingMarket"),
+          Feature(icon: "tag.fill", key: "onboardingMarketTools"),
           Feature(icon: "book.fill", key: "onboardingCodex"),
+          Feature(icon: "scope", key: "onboardingNewsStats"),
           Feature(icon: "magnifyingglass", key: "onboardingSearch")
         ]
       ) { SearchDemo(active: active, accent: look.accent) }
@@ -141,11 +165,25 @@ struct OnboardingView: View {
         active, title: "onboardingTrackTitle",
         features: [
           Feature(icon: "checklist", key: "onboardingChecklist"),
+          Feature(icon: "plus.circle.fill", key: "onboardingObjectives"),
+          Feature(icon: "antenna.radiowaves.left.and.right", key: "onboardingNightwaveTrack"),
           Feature(icon: "checkmark.seal.fill", key: "onboardingMastery"),
           Feature(icon: "iphone", key: "checklistLocalNote")
         ]
       ) { ChecklistDemo(active: active, accent: look.accent) }
+    case .widgets:
+      featurePage(
+        active, title: "whatsNewWidgetsTitle", detail: "onboardingWidgetsHint", isNew: true,
+        features: [
+          Feature(icon: "globe.europe.africa.fill", key: "widgetCyclesDescription"),
+          Feature(icon: "cart.fill", key: "widgetBaroDescription"),
+          Feature(icon: "checklist", key: "widgetChecklistDescription"),
+          Feature(icon: "lock.fill", key: "onboardingWidgetsLock")
+        ]
+      ) { WidgetDemo(active: active, accent: look.accent) }
+    case .notify: notifyPage(active)
     case .look: lookPage(active)
+    case .home: homePage(active)
     case .profile: profilePage(active)
     }
   }
@@ -226,6 +264,8 @@ struct OnboardingView: View {
         .reveal(active, order: 0)
       NameTiles(active: active, accent: look.accent)
       VStack(spacing: 10) {
+        Text(verbatim: "3.0").font(.caption.weight(.heavy)).foregroundStyle(look.onFace)
+          .padding(.horizontal, 10).padding(.vertical, 4).background(look.face, in: Capsule())
         pageTitle("onboardingWelcome")
         hint("onboardingTagline")
       }
@@ -273,11 +313,12 @@ struct OnboardingView: View {
   }
 
   private func featurePage<Demo: View>(
-    _ active: Bool, title: String, detail: String? = nil, features: [Feature], @ViewBuilder demo: () -> Demo
+    _ active: Bool, title: String, detail: String? = nil, isNew: Bool = false, features: [Feature], @ViewBuilder demo: () -> Demo
   ) -> some View {
     let picture = demo()
     return scrollingPage {
       VStack(spacing: 8) {
+        if isNew { newBadge }
         pageTitle(title)
         if let detail { hint(detail) }
       }
@@ -306,6 +347,145 @@ struct OnboardingView: View {
       .accessibilityHidden(true)
   }
 
+  private var newBadge: some View {
+    Text(t("onboardingNew")).font(.caption.weight(.heavy)).textCase(.uppercase).foregroundStyle(look.accent)
+      .padding(.horizontal, 10).padding(.vertical, 4).background(look.accent.opacity(0.14), in: Capsule())
+  }
+
+  /// A card of rows, as the feature lists are.
+  private func card<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    VStack(spacing: 0) { content() }
+      .background(Color(uiColor: .secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 16))
+  }
+
+  private func switchRow(_ icon: String, _ title: String, isOn: Binding<Bool>) -> some View {
+    Toggle(isOn: isOn) {
+      HStack(spacing: 14) {
+        iconTile(icon)
+        Text(title).font(.subheadline.weight(.medium))
+      }
+    }
+    .tint(look.accent)
+    .padding(12)
+  }
+
+  private var rowDivider: some View { Divider().padding(.leading, 68) }
+
+  private func notifyPage(_ active: Bool) -> some View {
+    scrollingPage {
+      VStack(spacing: 8) {
+        newBadge
+        pageTitle("onboardingNotifyTitle")
+        hint("onboardingNotifyHint")
+      }
+      .reveal(active, order: 0)
+      NotificationDemo(active: active, accent: look.accent).reveal(active, order: 1)
+      card {
+        switchRow("cart.fill", t("notifyBaro"), isOn: asking($notifyBaro))
+        rowDivider
+        switchRow("moon.stars.fill", t("notifyCetus"), isOn: asking($notifyCetus))
+        rowDivider
+        switchRow("thermometer.sun.fill", t("notifyVallis"), isOn: asking($notifyVallis))
+        rowDivider
+        switchRow("sunrise.fill", t("notifyDaily"), isOn: asking($notifyDaily))
+        rowDivider
+        switchRow("calendar", t("notifyWeekly"), isOn: asking($notifyWeekly))
+      }
+      .reveal(active, order: 2)
+      if notifyDenied { hint("notifyDenied") }
+    }
+  }
+
+  /// A switch that stays off when the player does not allow notifications (as in `NotificationsView`).
+  private func asking(_ value: Binding<Bool>) -> Binding<Bool> {
+    Binding(
+      get: { value.wrappedValue },
+      set: { on in
+        value.wrappedValue = on
+        Task {
+          if on {
+            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+            if !granted { value.wrappedValue = false }
+            notifyDenied = !granted
+          }
+          NotificationScheduler.shared.reschedule()
+        }
+      })
+  }
+
+  private func homePage(_ active: Bool) -> some View {
+    scrollingPage {
+      VStack(spacing: 8) {
+        newBadge
+        pageTitle("onboardingHomeTitle")
+        hint("onboardingHomeHint")
+      }
+      .reveal(active, order: 0)
+      card {
+        let blocks = HomeLayout(stored: storedLayout).order
+        ForEach(Array(blocks.enumerated()), id: \.element) { index, block in
+          if index > 0 { Divider().padding(.leading, 16) }
+          Toggle(block.title, isOn: shown(block)).font(.subheadline.weight(.medium)).tint(look.accent)
+            .padding(.horizontal, 16).padding(.vertical, 9)
+        }
+      }
+      .reveal(active, order: 1)
+      VStack(alignment: .leading, spacing: 10) {
+        Text(t("startTab")).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+        Picker(t("startTab"), selection: $startTab) {
+          ForEach(StartTab.allCases) { Text(t($0.nameKey)).tag($0.rawValue) }
+        }
+        .pickerStyle(.segmented)
+      }
+      .reveal(active, order: 2)
+    }
+  }
+
+  private func shown(_ block: HomeBlock) -> Binding<Bool> {
+    Binding(
+      get: { !HomeLayout(stored: storedLayout).hidden.contains(block) },
+      set: { show in
+        var changed = HomeLayout(stored: storedLayout)
+        if show { changed.hidden.remove(block) } else { changed.hidden.insert(block) }
+        storedLayout = changed.stored
+      })
+  }
+
+  private var iconPicker: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Text(t("appIconTitle")).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+      ScrollView(.horizontal, showsIndicators: false) {
+        HStack(spacing: 10) {
+          ForEach(["", "Tau", "Corpus", "Infested", "Void", "Stalker"], id: \.self) { id in
+            iconButton(id)
+          }
+        }
+        .padding(2)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private func iconButton(_ id: String) -> some View {
+    let iconName = id.isEmpty ? nil : "AppIcon-\(id)"
+    let chosen = appIcon == iconName
+    return Button {
+      guard !chosen else { return }
+      Task { @MainActor in
+        try? await UIApplication.shared.setAlternateIconName(iconName)
+        appIcon = UIApplication.shared.alternateIconName
+      }
+    } label: {
+      Image("IconPreview-\(id.isEmpty ? "Default" : id)").resizable().frame(width: 56, height: 56)
+        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .padding(3)
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(chosen ? look.accent : .clear, lineWidth: 2.5))
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(t(id.isEmpty ? "themeDefault" : "theme\(id)"))
+    .accessibilityAddTraits(chosen ? .isSelected : [])
+  }
+
   private func lookPage(_ active: Bool) -> some View {
     scrollingPage {
       VStack(spacing: 8) {
@@ -320,6 +500,7 @@ struct OnboardingView: View {
       }
       .pickerStyle(.segmented)
       .reveal(active, order: 1)
+      iconPicker.reveal(active, order: 2)
       LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 8, alignment: .top)], spacing: 16) {
         ForEach(AppTheme.groups.flatMap(\.themes), id: \.self) { theme in
           themeButton(theme)
@@ -386,6 +567,8 @@ struct OnboardingView: View {
         Text(t("dataSourceHint")).font(.caption).foregroundStyle(.secondary)
       }
       .reveal(active, order: 3)
+      Label(t("onboardingSyncIos"), systemImage: "icloud").font(.caption).foregroundStyle(.secondary)
+        .reveal(active, order: 4)
     }
     .onTapGesture { editingName = false }
   }
@@ -573,6 +756,70 @@ private struct ChecklistDemo: View {
     }
     // The last step is a pause with everything ticked.
     .modifier(DemoLoop(active: active, count: objectives.count + 2, pause: .milliseconds(800), step: $step))
+  }
+}
+
+/// The three widgets in small, their numbers moving.
+private struct WidgetDemo: View {
+  let active: Bool
+  let accent: Color
+  @State private var step = 0
+
+  var body: some View {
+    DemoCard {
+      HStack(spacing: 10) {
+        tile("Cetus") {
+          Image(systemName: step % 2 == 0 ? "sun.max.fill" : "moon.stars.fill").font(.title2)
+            .foregroundStyle(step % 2 == 0 ? Color.orange : Color.indigo).contentTransition(.symbolEffect(.replace))
+        }
+        tile("Baro") {
+          Image(systemName: "cart.fill").font(.title2).foregroundStyle(accent)
+        }
+        tile("\(min(step + 1, 3))/3") {
+          ZStack {
+            Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 4)
+            Circle().trim(from: 0, to: Double(min(step + 1, 3)) / 3).stroke(accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+              .rotationEffect(.degrees(-90))
+          }
+          .frame(width: 28, height: 28)
+        }
+      }
+    }
+    .modifier(DemoLoop(active: active, count: 4, pause: .milliseconds(1100), step: $step))
+  }
+
+  private func tile<Picture: View>(_ label: String, @ViewBuilder picture: () -> Picture) -> some View {
+    VStack(spacing: 10) {
+      picture().frame(height: 32)
+      Text(label).font(.caption.weight(.bold)).monospacedDigit()
+    }
+    .frame(maxWidth: .infinity, minHeight: 92)
+    .background(Color(uiColor: .tertiarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 18))
+  }
+}
+
+/// Notifications arriving one after the other.
+private struct NotificationDemo: View {
+  let active: Bool
+  let accent: Color
+  @State private var step = 0
+
+  var body: some View {
+    let titles = [t("notifyBaroTitle"), tf("notifyCetusTitle", 5), t("notifyDailyTitle")]
+    HStack(spacing: 12) {
+      Image("Logo").resizable().scaledToFit().frame(width: 40, height: 40).clipShape(RoundedRectangle(cornerRadius: 9))
+      VStack(alignment: .leading, spacing: 2) {
+        Text(verbatim: "WFHub").font(.caption.weight(.bold)).foregroundStyle(accent)
+        Text(titles[step % titles.count]).font(.subheadline.weight(.medium)).lineLimit(2)
+      }
+      Spacer(minLength: 0)
+    }
+    .id(step)
+    .transition(.move(edge: .top).combined(with: .opacity))
+    .padding(12).frame(maxWidth: .infinity, minHeight: 72)
+    .background(Color(uiColor: .secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 20))
+    .accessibilityHidden(true)
+    .modifier(DemoLoop(active: active, count: 3, pause: .milliseconds(2000), step: $step))
   }
 }
 

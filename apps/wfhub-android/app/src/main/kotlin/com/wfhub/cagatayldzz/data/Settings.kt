@@ -43,8 +43,12 @@ class Settings(context: Context) {
     private set
   var colorTheme by mutableStateOf(prefs.getString("colorTheme", "standard") ?: "standard")
     private set
-  var onboarded by mutableStateOf(prefs.getBoolean("onboarded", false))
+  /** Whether the welcome screens of 3.0 are done; a player who updates sees them once more (iOS: `OnboardingView.seenKey`). */
+  var onboarded by mutableStateOf(prefs.getBoolean("onboarded-3.0", false))
     private set
+
+  /** Whether the player finished the welcome screens of an earlier version. */
+  val returning: Boolean get() = prefs.getBoolean("onboarded", false)
   var masteryMarks by mutableStateOf(prefs.getStringSet("masteryMarks", emptySet()).orEmpty().toSet())
     private set
 
@@ -104,7 +108,7 @@ class Settings(context: Context) {
   fun finishOnboarding(name: String, platform: String) {
     saveProfile(name, platform)
     onboarded = true
-    prefs.edit().putBoolean("onboarded", true).apply()
+    prefs.edit().putBoolean("onboarded", true).putBoolean("onboarded-3.0", true).apply()
   }
 
   fun updateColorTheme(value: String) {
