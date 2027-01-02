@@ -14,6 +14,12 @@
   --color-ink: #1a1204;
 
   --font-sans: -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
+
+  /* The corners of the Hexumi app: cards 14, buttons 12, small pieces 8, letter boxes 3. */
+  --radius-card: 14px;
+  --radius-control: 12px;
+  --radius-chip: 8px;
+  --radius-box: 3px;
 }
 
 /* The widths the design changes at (largest first: a later variant wins over an earlier one). They are `max-width`, as the design was drawn. */
@@ -30,7 +36,7 @@
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;
-    border-radius: 6px;
+    border-radius: var(--radius-chip);
   }
 
   /* Every heading of the site; each page sets its own size and margins where it differs. */

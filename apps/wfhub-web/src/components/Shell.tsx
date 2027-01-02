@@ -36,7 +36,7 @@ function LanguageSelect({ className }: { className?: string }) {
     <select
       aria-label={t.nav.language}
       className={cx(
-        "text-steel hover:text-fg rounded-full bg-transparent py-2 pr-2 pl-3 text-[14px] font-medium shadow-[inset_0_0_0_1px_var(--color-line)] [transition:color_.15s]",
+        "text-steel hover:text-fg rounded-control bg-transparent py-2 pr-2 pl-3 text-[14px] font-medium shadow-[inset_0_0_0_1px_var(--color-line)] [transition:color_.15s]",
         className
       )}
       value={lang}
@@ -61,7 +61,7 @@ function Header({ home = false }: { home?: boolean }) {
   const t = useT();
   const base = pathFor("home", lang);
   const link = cx(
-    "text-steel hover:text-fg rounded-full px-3.5 py-2 text-[14px] font-medium [transition:color_.15s]",
+    "text-steel hover:text-fg rounded-control px-3.5 py-2 text-[14px] font-medium [transition:color_.15s]",
     home ? "mobile:hidden" : "tiny:hidden"
   );
   return (

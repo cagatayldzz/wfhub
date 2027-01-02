@@ -31,8 +31,7 @@ export type LegalName = (typeof TABS)[number][0];
  */
 type Layout = "cards" | "article" | "folded" | "versions";
 
-const CARD =
-  "rounded-[20px] bg-panel shadow-[inset_0_0_0_1px_var(--color-line)]";
+const CARD = "rounded-card bg-panel shadow-[inset_0_0_0_1px_var(--color-line)]";
 
 const SectionContext = createContext<{ layout: Layout; first: boolean }>({
   layout: "cards",
@@ -52,7 +51,7 @@ function Tabs({ current }: { current: LegalName }) {
       {TABS.map(([name, label]) => (
         <a
           className={cx(
-            "rounded-full px-4 py-2 text-[14px] font-medium",
+            "rounded-control px-4 py-2 text-[14px] font-medium",
             name === current
               ? "bg-accent text-ink"
               : "text-soft hover:text-fg shadow-[inset_0_0_0_1px_var(--color-line)]"
@@ -157,7 +156,7 @@ export function Section({
         <summary className="after:text-accent mobile:px-5 flex cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 after:text-[24px] after:leading-none after:content-['+'] group-open:after:content-['−'] [&::-webkit-details-marker]:hidden">
           <h2 className="m-0 text-[17px] font-semibold">{title}</h2>
           {layout === "versions" && first && (
-            <span className="bg-accent text-ink mr-auto rounded-full px-2.5 py-0.5 text-[12px] font-semibold">
+            <span className="bg-accent text-ink rounded-chip mr-auto px-2.5 py-0.5 text-[12px] font-semibold">
               Latest
             </span>
           )}

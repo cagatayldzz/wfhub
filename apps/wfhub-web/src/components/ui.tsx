@@ -7,7 +7,7 @@ export const cx = (...parts: (string | false | null | undefined)[]) =>
 export const WRAP = "mx-auto w-[min(1160px,100%_-_32px)]";
 
 const BUTTON =
-  "inline-flex items-center justify-center gap-2 rounded-full text-[15px] font-medium [transition:background-color_.15s,box-shadow_.15s]";
+  "inline-flex items-center justify-center gap-2 rounded-control text-[15px] font-medium [transition:background-color_.15s,box-shadow_.15s]";
 const VARIANTS = {
   primary: "bg-accent text-ink hover:bg-accent-hi",
   ghost:

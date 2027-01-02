@@ -34,7 +34,7 @@ export default function AndroidTest() {
           <ol className="tablet:grid-cols-1 m-0 grid list-none grid-cols-3 gap-5 p-0">
             {t.steps.map((s, i) => (
               <li
-                className="bg-panel rounded-[20px] px-6 py-7 shadow-[inset_0_0_0_1px_var(--color-line)]"
+                className="bg-panel rounded-card px-6 py-7 shadow-[inset_0_0_0_1px_var(--color-line)]"
                 key={s.t}>
                 <span className="text-accent block text-[40px] leading-none font-medium tracking-[-.03em] opacity-90">
                   0{i + 1}
@@ -48,7 +48,7 @@ export default function AndroidTest() {
           </ol>
         </section>
 
-        <section className="mobile:px-5 mx-auto mb-12 max-w-[800px] rounded-3xl px-6 py-12 text-center shadow-[inset_0_0_0_1px_var(--color-line)] [background:radial-gradient(600px_300px_at_50%_0%,rgba(240,170,66,.18),transparent_70%),var(--color-panel)]">
+        <section className="mobile:px-5 mx-auto mb-12 max-w-[800px] rounded-card px-6 py-12 text-center shadow-[inset_0_0_0_1px_var(--color-line)] [background:radial-gradient(600px_300px_at_50%_0%,rgba(240,170,66,.18),transparent_70%),var(--color-panel)]">
           <h2 className="m-0 text-[clamp(24px,3vw,32px)] leading-[1.15] font-medium tracking-[-.02em]">
             {t.afterH2}
           </h2>

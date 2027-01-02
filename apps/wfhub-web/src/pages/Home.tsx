@@ -34,7 +34,7 @@ const LEAD =
   "mx-auto m-0 mt-4 max-w-[56ch] text-[clamp(16px,1.4vw,19px)] leading-normal text-steel";
 const LINK =
   "mt-5 inline-flex gap-1.5 text-[17px] font-medium text-accent-hi hover:underline hover:underline-offset-4";
-const TILE = "reveal bg-panel rounded-[28px]";
+const TILE = "reveal bg-panel rounded-card";
 
 export default function Home() {
   const t = useT().home;
@@ -48,7 +48,7 @@ export default function Home() {
             "tablet:pt-16 mobile:pt-10 flex flex-col items-center pt-24 text-center"
           )}>
           <a
-            className="bg-panel text-fg group inline-flex flex-wrap items-center justify-center gap-x-2 rounded-full px-4 py-2 text-[14px] font-medium shadow-[inset_0_0_0_1px_var(--color-line)]"
+            className="bg-panel text-fg group rounded-control inline-flex flex-wrap items-center justify-center gap-x-2 px-4 py-2 text-[14px] font-medium shadow-[inset_0_0_0_1px_var(--color-line)]"
             href={IOS}>
             <span className="bg-accent size-1.5 rounded-full" />
             {t.banner}
@@ -88,7 +88,7 @@ export default function Home() {
           aria-hidden="true">
           {SCREENS.map((n) => (
             <img
-              className="tablet:w-[240px] tablet:flex-none tablet:translate-y-0 mobile:w-[68vw] tablet:[&:nth-child(even)]:translate-y-0 h-auto w-[19%] min-w-0 snap-center rounded-[28px] shadow-[0_0_0_1px_var(--color-line),0_40px_80px_rgba(0,0,0,.6)] [&:nth-child(even)]:translate-y-8"
+              className="tablet:w-[240px] tablet:flex-none tablet:translate-y-0 mobile:w-[68vw] tablet:[&:nth-child(even)]:translate-y-0 rounded-card h-auto w-[19%] min-w-0 snap-center shadow-[0_0_0_1px_var(--color-line),0_40px_80px_rgba(0,0,0,.6)] [&:nth-child(even)]:translate-y-8"
               src={`/screens/${n}.webp`}
               width="600"
               height="1301"
@@ -152,10 +152,10 @@ export default function Home() {
             <div className="tablet:grid-cols-1 mobile:p-3 grid grid-cols-2 gap-3 p-5">
               {SHOWCASE.map((r, i) => (
                 <div
-                  className="bg-bg mobile:gap-3 mobile:px-4 flex items-center gap-4 rounded-2xl px-6 py-5"
+                  className="bg-bg mobile:gap-3 mobile:px-4 rounded-control flex items-center gap-4 px-6 py-5"
                   key={r.t}>
                   <img
-                    className="mobile:size-11 size-14 flex-none rounded-full"
+                    className="mobile:size-11 rounded-control size-14 flex-none"
                     src={"/" + r.img}
                     alt=""
                   />
