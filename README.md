@@ -22,60 +22,43 @@
 
 <br>
 
+WFHub follows what is happening in Warframe, lets you look up any item and checks what it sells for. Open the app and the
+fissures, cycles, Baro Ki'Teer and Nightwave are already there, with the time left counting down. No account is needed.
+The app is free with ads, and runs on iPhone and iPad; the Android version is in
+[closed testing](https://wfhub.cagatayldzz.com/android-test).
+
 <table>
   <tr>
-    <td width="68%"><img src="docs/images/website-desktop.svg" alt="The WFHub website: the headline, the download button and the key numbers"></td>
-    <td width="32%"><img src="docs/images/website-phone.svg" alt="The same page on a phone"></td>
+    <td width="25%"><img src="docs/store/app-store/iphone-1.png" alt="Home screen with Nightwave and events"></td>
+    <td width="25%"><img src="docs/store/app-store/iphone-2.png" alt="The list of activities"></td>
+    <td width="25%"><img src="docs/store/app-store/iphone-3.png" alt="Market orders with their prices in platinum"></td>
+    <td width="25%"><img src="docs/store/app-store/iphone-4.png" alt="The categories of the Codex"></td>
+  </tr>
+</table>
+
+## What you get
+
+| | |
+| --- | --- |
+| **Live activities** | Fissures, sorties, archon hunts, invasions, alerts, Baro Ki'Teer, the world cycles, Nightwave, events and news, for the platform you play on. [Where the data comes from](docs/data-and-integrations.md) |
+| **Codex** | 24 categories (Warframes, weapons, mods, relics, resources and more), with search across all of them. [How the catalogue is made](apps/wfhub-api/README.md#codex-catalogue) |
+| **Market** | Item search, the best buy and sell orders, set prices, favorites and a ready-made trade message. [Integrations](docs/data-and-integrations.md) |
+| **Checklists** | Mastery lists for weapons, companions and Warframes, and a daily and weekly checklist with your own objectives. [Mastery data](apps/wfhub-api/README.md#mastery-and-events) |
+| **Widgets** | World cycles, Baro Ki'Teer and your checklist on the Home Screen. [How they work](docs/architecture.md#home-screen-widgets) |
+| **Make it yours** | Notifications, a Home screen you can rearrange, themes, app icons and 15 languages. |
+
+## Website
+
+[wfhub.cagatayldzz.com](https://wfhub.cagatayldzz.com) is a static site in the same languages as the app.
+
+<table>
+  <tr>
+    <td width="74%"><img src="docs/images/website-desktop.png" alt="The WFHub website: the headline, the download button and the app screenshots"></td>
+    <td width="26%"><img src="docs/images/website-phone.png" alt="The same page on a phone"></td>
   </tr>
   <tr>
     <td align="center"><sub>Desktop</sub></td>
     <td align="center"><sub>Phone</sub></td>
-  </tr>
-</table>
-
-WFHub follows what is happening in Warframe, lets you look up any item and checks what it sells for. Open the app and the
-fissures, cycles, Baro Ki'Teer and Nightwave are already there, with the time left counting down. No account is needed.
-
-## What you get
-
-<table>
-  <tr>
-    <td width="33%" valign="top">
-      <h3>Live activities</h3>
-      Fissures, sorties, archon hunts, invasions, alerts, Baro Ki'Teer, the world cycles, Nightwave and events, for every
-      platform.<br><br>
-      <a href="docs/data-and-integrations.md">Where the data comes from →</a>
-    </td>
-    <td width="33%" valign="top">
-      <h3>Codex</h3>
-      Browse the 24 categories of the catalogue (Warframes, weapons, mods, relics, resources and more) and open any item for its
-      details.<br><br>
-      <a href="apps/wfhub-api/README.md#codex-catalogue">How the catalogue is made →</a>
-    </td>
-    <td width="33%" valign="top">
-      <h3>Market</h3>
-      The latest buy and sell orders for an item, with a link to its page on warframe.market.<br><br>
-      <a href="docs/data-and-integrations.md">Integrations →</a>
-    </td>
-  </tr>
-  <tr>
-    <td width="33%" valign="top">
-      <h3>Mastery</h3>
-      Checklists for every weapon, companion and Warframe category, kept on your device so you can tick them off as you rank
-      up.<br><br>
-      <a href="apps/wfhub-api/README.md#mastery-and-events">Mastery data →</a>
-    </td>
-    <td width="33%" valign="top">
-      <h3>15 languages</h3>
-      The apps are translated, and the shared core owns the translations, so the iOS and the Android app say the same
-      things.<br><br>
-      <a href="crates/README.md">The shared core →</a>
-    </td>
-    <td width="33%" valign="top">
-      <h3>Open source</h3>
-      The apps, the core, the API and the website live in this repository under the MIT License.<br><br>
-      <a href="docs/architecture.md">Architecture →</a>
-    </td>
   </tr>
 </table>
 
@@ -100,7 +83,8 @@ Each part has its own workflow in [`.github/workflows`](.github/workflows), whic
 | `android.yml` | `apps/wfhub-android`, `crates` | Android unit tests |
 | `ios.yml` | `apps/wfhub-ios`, `crates` | Shared core tests (there are no Swift tests) |
 
-A change to one of these workflow files also runs that workflow.
+A change to one of these workflow files also runs that workflow. [`mastery-sync.yml`](.github/workflows/mastery-sync.yml) runs daily and opens a pull request when the
+Warframe Wiki lists something new for the Mastery checklists.
 
 ## Run from source
 
