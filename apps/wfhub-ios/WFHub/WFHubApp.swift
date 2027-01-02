@@ -104,13 +104,13 @@ struct RootView: View {
 
   private var mainTabs: some View {
     TabView(selection: $selection) {
-      NavigationStack { HomeView().seasonalBackground() }.tabItem { Label(t("home"), systemImage: "house") }.tag(0)
-      NavigationStack { ActivitiesView().seasonalBackground() }.tabItem { Label(t("activities"), systemImage: "bolt") }.tag(1)
-      NavigationStack { MarketView().seasonalBackground() }.tabItem { Label(t("market"), systemImage: "bag") }.tag(2)
-      NavigationStack { CodexCategoriesView().seasonalBackground() }.tabItem { Label(t("codex"), systemImage: "book") }.tag(3)
+      NavigationStack { HomeView().seasonalBackground() }.tabItem { Label(t("home"), image: "TabHome") }.tag(0)
+      NavigationStack { ActivitiesView().seasonalBackground() }.tabItem { Label(t("activities"), image: "TabActivities") }.tag(1)
+      NavigationStack { MarketView().seasonalBackground() }.tabItem { Label(t("market"), image: "TabMarket") }.tag(2)
+      NavigationStack { CodexCategoriesView().seasonalBackground() }.tabItem { Label(t("codex"), image: "TabCodex") }.tag(3)
       NavigationStack {
         ProfileView { withAnimation { replayingTour = true } }.seasonalBackground()
-      }.tabItem { Label(t("settings"), systemImage: "gearshape") }.tag(4)
+      }.tabItem { Label(t("settings"), image: "TabSettings") }.tag(4)
     }
     .id(language + colorTheme)
   }
