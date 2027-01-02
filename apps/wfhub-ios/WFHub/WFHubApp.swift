@@ -8,7 +8,8 @@ struct WFHubApp: App {
   var body: some Scene {
     WindowGroup { RootView().environmentObject(ads) }
       .onChange(of: scenePhase, initial: true) { _, phase in
-        if phase == .active {
+        // Not over the welcome screens: the consent and tracking prompts wait until they are done (see RootView).
+        if phase == .active, UserDefaults.standard.bool(forKey: OnboardingView.seenKey) {
           Task { await ads.prepare() }
         }
       }
@@ -23,6 +24,7 @@ extension Route: Identifiable {
 struct RootView: View {
   @Environment(\.requestReview) private var requestReview
   @Environment(\.scenePhase) private var scenePhase
+  @EnvironmentObject private var ads: AdsManager
   @State private var rating = RatingCenter()
   @State private var selection =
     ProcessInfo.processInfo.arguments.firstIndex(of: "--preview-tab").flatMap { index in
@@ -32,10 +34,10 @@ struct RootView: View {
   @AppStorage("appLanguage") private var language = "system"
   @AppStorage("appTheme") private var theme = "system"
   @AppStorage(AppTheme.storageKey) private var colorTheme = AppTheme.standard.rawValue
-  // Everyone sees the welcome screens once, whoever has not been through them yet (a player who updates included).
+  // Everyone sees the welcome screens of 2.4 once, a player who updates and went through the earlier ones included.
   // Development shortcut: `--onboarding` shows them again.
   @State private var showOnboarding =
-    !UserDefaults.standard.bool(forKey: "onboarded") || ProcessInfo.processInfo.arguments.contains("--onboarding")
+    !UserDefaults.standard.bool(forKey: OnboardingView.seenKey) || ProcessInfo.processInfo.arguments.contains("--onboarding")
   private var colorScheme: ColorScheme? {
     switch theme {
     case "light": return .light
@@ -48,8 +50,9 @@ struct RootView: View {
       mainTabs
       if showOnboarding {
         OnboardingView {
-          UserDefaults.standard.set(true, forKey: "onboarded")
+          UserDefaults.standard.set(true, forKey: OnboardingView.seenKey)
           withAnimation { showOnboarding = false }
+          Task { await ads.prepare() }
         }
         .transition(.opacity)
       }
