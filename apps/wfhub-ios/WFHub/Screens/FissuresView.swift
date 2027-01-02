@@ -12,7 +12,6 @@ private struct Fissure: Identifiable {
   let tier: String
   let isHard: Bool
   let mode: Mode
-  let activation: Date?
   let expiry: Date?
 
   init(_ item: [String: Any], index: Int) {
@@ -26,7 +25,6 @@ private struct Fissure: Identifiable {
     tier = item["tier"] as? String ?? ""
     self.isHard = isHard
     mode = item["isStorm"] as? Bool == true ? .voidStorm : isHard ? .steelPath : .normal
-    activation = (item["activation"] as? String).flatMap(screenDate)
     expiry = (item["expiry"] as? String).flatMap(screenDate)
   }
 }
@@ -178,52 +176,23 @@ private struct FissureCard: View {
 
   var body: some View {
     let color = tierColor(fissure.tier)
-    VStack(alignment: .leading, spacing: 10) {
-      HStack(alignment: .top, spacing: 12) {
+    // The tier is in the group header and Steel Path in the picker; only a hard void storm has to say so.
+    let facts = [fissure.node, fissure.enemy.map(td), fissure.isHard && fissure.mode == .voidStorm ? t("steelPath") : nil]
+    WFCard {
+      HStack(spacing: 12) {
+        Image(systemName: "bolt.fill")
+          .font(.title3).foregroundStyle(color)
+          .frame(width: 40, height: 40)
+          .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+          .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 4) {
           Text(td(fissure.mission)).font(.headline)
-          Text(fissure.node).font(.subheadline).foregroundStyle(.secondary)
+          Text(facts.compactMap { $0 }.joined(separator: " · ")).font(.subheadline).foregroundStyle(.secondary)
         }
         Spacer(minLength: 0)
-        if let expiry = fissure.expiry {
-          Text(expiry, style: .timer)
-            .font(.title3.weight(.semibold).monospacedDigit())
-            .multilineTextAlignment(.trailing)
-            .frame(maxWidth: 110, alignment: .trailing)
-        }
-      }
-      HStack(spacing: 6) {
-        tag(td(fissure.tier.uppercased()), color: color)
-        if let enemy = fissure.enemy { tag(td(enemy), color: .secondary) }
-        if fissure.isHard { tag(t("steelPath"), color: WFStyle.accent, icon: "shield.fill") }
-      }
-      if let activation = fissure.activation, let expiry = fissure.expiry, activation < expiry {
-        ProgressView(timerInterval: activation...expiry, countsDown: false) {
-          EmptyView()
-        } currentValueLabel: {
-          EmptyView()
-        }
-        .tint(color)
-        .accessibilityHidden(true)
+        if let expiry = fissure.expiry { TimerPill(date: expiry) }
       }
     }
-    .padding(14)
-    .padding(.leading, 4)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Color(uiColor: .secondarySystemBackground))
-    .overlay(alignment: .leading) { color.frame(width: 4) }
-    .clipShape(RoundedRectangle(cornerRadius: 12))
     .accessibilityElement(children: .combine)
-  }
-
-  private func tag(_ text: String, color: Color, icon: String? = nil) -> some View {
-    HStack(spacing: 4) {
-      if let icon { Image(systemName: icon) }
-      Text(text).lineLimit(1)
-    }
-    .font(.caption.weight(.semibold))
-    .foregroundStyle(color)
-    .padding(.horizontal, 8).padding(.vertical, 4)
-    .background(color.opacity(0.14), in: Capsule())
   }
 }
