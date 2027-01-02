@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mağaza görselleri · WFHub</title>
+<title>Store assets · WFHub</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root { --gold: #e6c772; --card: #1c1c1e; --dim: #98989f; --line: rgba(84,84,88,.55); }
@@ -427,23 +427,23 @@ const AppIcon = (w, h) => `<img src="${ICON_SRC}" style="width:${w}px;height:${h
 
 /* ───────────── Boards, by group ───────────── */
 const TABS_ORDER = ['home', 'activities', 'market', 'codex', 'profile'];
-const SHOT_LABELS = ['Ana ekran', 'Etkinlikler', 'Pazar', 'Kodeks', 'Ayarlar'];
+const SHOT_LABELS = ['Home', 'Activities', 'Market', 'Codex', 'Settings'];
 const shots = (store, prefix, w, h, device) => TABS_ORDER.map((tab, i) => ({ id: `${store}/${prefix}-${i + 1}`, label: SHOT_LABELS[i], w, h, render: () => Shot(w, h, device, tab) }));
 
 const GROUPS = [
-  { title: 'Simge ve kapak', brand: true, boards: [
-    { id: 'app-store/icon', label: 'Uygulama simgesi', w: 1024, h: 1024, render: () => AppIcon(1024, 1024) },
-    { id: 'app-store/header', label: 'Mağaza kapağı', w: 3840, h: 1646, render: () => Cover(3840, 1646, 'phone') },
+  { title: 'Icon and cover', brand: true, boards: [
+    { id: 'app-store/icon', label: 'App icon', w: 1024, h: 1024, render: () => AppIcon(1024, 1024) },
+    { id: 'app-store/header', label: 'App Store header', w: 3840, h: 1646, render: () => Cover(3840, 1646, 'phone') },
   ] },
-  { title: 'iPhone 6,9 inç', boards: shots('app-store', 'iphone', 1179, 2556, 'phone') },
-  { title: 'iPad 13 inç', boards: shots('app-store', 'ipad', 2064, 2752, 'pad') },
+  { title: 'iPhone 6.9-inch', boards: shots('app-store', 'iphone', 1179, 2556, 'phone') },
+  { title: 'iPad 13-inch', boards: shots('app-store', 'ipad', 2064, 2752, 'pad') },
   { title: 'iPhone Duo', boards: shots('app-store', 'iphone-duo', 1398, 2034, 'duo') },
-  { title: 'Simge ve kapak', brand: true, boards: [
-    { id: 'google-play/icon', label: 'Uygulama simgesi', w: 512, h: 512, render: () => AppIcon(512, 512) },
-    { id: 'google-play/feature-graphic', label: 'Tanıtım görseli', w: 1024, h: 500, render: () => Cover(1024, 500, 'android') },
+  { title: 'Icon and cover', brand: true, boards: [
+    { id: 'google-play/icon', label: 'App icon', w: 512, h: 512, render: () => AppIcon(512, 512) },
+    { id: 'google-play/feature-graphic', label: 'Feature graphic', w: 1024, h: 500, render: () => Cover(1024, 500, 'android') },
   ] },
-  { title: 'Android telefon', boards: shots('google-play', 'phone', 1080, 1920, 'android') },
-  { title: 'Android tablet · 7 ve 10 inç', boards: shots('google-play', 'tablet', 1440, 2560, 'tablet') },
+  { title: 'Android phone', boards: shots('google-play', 'phone', 1080, 1920, 'android') },
+  { title: 'Android tablet · 7 and 10 inches', boards: shots('google-play', 'tablet', 1440, 2560, 'tablet') },
 ];
 
 const Board = (b) => `<div class="board" style="width:${b.w}px;height:${b.h}px">${b.render()}</div>`;
@@ -469,26 +469,26 @@ function initGallery() {
   const resolution = (b) => `${b.w} × ${b.h} px`;
   const button = (id, label, symbol) => `<button id="${id}" type="button" class="button icon-button" aria-label="${label}" title="${label}">${icon(symbol, 17)}</button>`;
   const zoomControls = (id, resetLabel) => `<div class="zoom-controls" role="group" aria-label="${resetLabel}">
-    <button id="${id}-out" type="button" aria-label="Uzaklaştır" title="Uzaklaştır">${icon('minus', 16)}</button>
+    <button id="${id}-out" type="button" aria-label="Zoom out" title="Zoom out">${icon('minus', 16)}</button>
     <button id="${id}-reset" type="button" class="zoom-reset" aria-label="${resetLabel}" title="${resetLabel}"></button>
-    <button id="${id}-in" type="button" aria-label="Yakınlaştır" title="Yakınlaştır">${icon('plus', 16)}</button>
+    <button id="${id}-in" type="button" aria-label="Zoom in" title="Zoom in">${icon('plus', 16)}</button>
   </div>`;
   document.body.className = 'gallery-page';
   document.body.innerHTML = `
     <header class="masthead"><div class="wrap brand"><img src="${ICON_SRC}" alt="">WFHub</div></header>
     <main class="wrap">
-      <div class="gallery-intro"><h1>Mağaza görselleri</h1><p>Ekran görüntülerini inceleyin ve ihtiyacınız olan PNG’leri indirin.</p></div>
-      <div class="store-tabs" role="tablist" aria-label="Mağaza">${stores.map((store) => `
+      <div class="gallery-intro"><h1>Store assets</h1><p>Browse screenshots and download the PNGs you need.</p></div>
+      <div class="store-tabs" role="tablist" aria-label="Store">${stores.map((store) => `
         <button type="button" class="store-tab" id="tab-${store.id}" role="tab" aria-controls="panel-${store.id}">
           ${icon(store.symbol, 18)}${store.label}<span class="tab-count" aria-hidden="true">${all.filter((b) => b.id.startsWith(`${store.id}/`)).length}</span>
         </button>`).join('')}</div>
       <div class="gallery-toolbar">
-        <div class="toolbar-items"><span class="zoom-label">Galeri boyutu</span>${zoomControls('gallery-zoom', 'Galeri boyutunu sıfırla')}</div>
+        <div class="toolbar-items"><span class="zoom-label">Gallery zoom</span>${zoomControls('gallery-zoom', 'Reset gallery zoom')}</div>
         <div class="toolbar-items">
-          <button id="select-store" type="button" class="text-button">Tümünü seç</button>
-          <button id="clear-selection" type="button" class="text-button">Seçimi temizle</button>
+          <button id="select-store" type="button" class="text-button">Select all</button>
+          <button id="clear-selection" type="button" class="text-button">Clear selection</button>
           <span id="selection-count" class="selection-count" aria-live="polite"></span>
-          <button id="download-selection" type="button" class="button primary">${icon('download', 17)} Seçilenleri indir (ZIP)</button>
+          <button id="download-selection" type="button" class="button primary">${icon('download', 17)} Download selected (ZIP)</button>
           <input id="store-folder" type="file" webkitdirectory hidden>
         </div>
       </div>
@@ -497,17 +497,17 @@ function initGallery() {
     </main>
     <dialog id="preview" class="preview-dialog" aria-labelledby="preview-title">
       <div class="preview-bar">
-        <div><h2 id="preview-title" class="preview-title"></h2><p id="preview-meta" class="preview-meta"></p><a id="preview-source" class="preview-source" target="_blank" rel="noopener">HTML tasarımını aç</a></div>
+        <div><h2 id="preview-title" class="preview-title"></h2><p id="preview-meta" class="preview-meta"></p><a id="preview-source" class="preview-source" target="_blank" rel="noopener">Open HTML design</a></div>
         <div class="preview-actions">
-          ${button('preview-prev', 'Önceki görsel', 'back')}${button('preview-next', 'Sonraki görsel', 'chevron')}
-          ${zoomControls('preview-zoom', 'Görseli pencereye sığdır')}
-          <button id="preview-original" type="button" class="button" title="Özgün piksel boyutu">1:1</button>
-          <a id="preview-download" class="button primary" download>${icon('download', 17)} PNG indir</a>
-          ${button('preview-close', 'Önizlemeyi kapat', 'close')}
+          ${button('preview-prev', 'Previous image', 'back')}${button('preview-next', 'Next image', 'chevron')}
+          ${zoomControls('preview-zoom', 'Fit image to window')}
+          <button id="preview-original" type="button" class="button" title="Actual pixel size">1:1</button>
+          <a id="preview-download" class="button primary" download>${icon('download', 17)} Download PNG</a>
+          ${button('preview-close', 'Close preview', 'close')}
         </div>
       </div>
       <p id="preview-status" class="gallery-status" role="status"></p>
-      <div id="preview-scroll" class="preview-scroll" tabindex="0" aria-label="Görsel önizlemesi">
+      <div id="preview-scroll" class="preview-scroll" tabindex="0" aria-label="Image preview">
         <div class="preview-canvas"><img id="preview-image" class="preview-image" alt=""></div>
       </div>
     </dialog>`;
@@ -528,14 +528,14 @@ function initGallery() {
   function card(b, group) {
     return `<article class="asset">
       <div class="asset-stage">
-        <button type="button" class="asset-preview" data-preview="${b.id}" aria-label="${group.title} · ${b.label} önizle">
+        <button type="button" class="asset-preview" data-preview="${b.id}" aria-label="Preview ${group.title} · ${b.label}">
           <img src="${png(b)}" width="${b.w}" height="${b.h}" alt="" ${group.brand ? '' : 'loading="lazy"'} decoding="async">
         </button>
-        <label class="asset-select" title="Görseli seç"><input type="checkbox" value="${b.id}" aria-label="${group.title} · ${b.label} seç"></label>
+        <label class="asset-select" title="Select image"><input type="checkbox" value="${b.id}" aria-label="Select ${group.title} · ${b.label}"></label>
       </div>
       <div class="asset-info">
         <div><h3>${b.label}</h3><p>${resolution(b)}</p></div>
-        <a class="button icon-button compact" href="${png(b)}" download="${filename(b)}" data-download="${b.id}" aria-label="${group.title} · ${b.label} indir" title="PNG indir">${icon('download', 16)}</a>
+        <a class="button icon-button compact" href="${png(b)}" download="${filename(b)}" data-download="${b.id}" aria-label="Download ${group.title} · ${b.label}" title="Download PNG">${icon('download', 16)}</a>
       </div>
     </article>`;
   }
@@ -544,10 +544,10 @@ function initGallery() {
     for (const input of document.querySelectorAll('.asset-select input')) input.checked = selected.has(input.value);
     for (const control of document.querySelectorAll('[data-group]')) {
       const boards = GROUPS[Number(control.dataset.group)].boards;
-      control.textContent = boards.every((b) => selected.has(b.id)) ? 'Grup seçimini kaldır' : 'Grubu seç';
+      control.textContent = boards.every((b) => selected.has(b.id)) ? 'Deselect group' : 'Select group';
     }
-    byId('select-store').textContent = storeBoards.every((b) => selected.has(b.id)) ? 'Mağaza seçimini kaldır' : 'Tümünü seç';
-    byId('selection-count').textContent = `${selected.size} seçili`;
+    byId('select-store').textContent = storeBoards.every((b) => selected.has(b.id)) ? 'Deselect all in this store' : 'Select all';
+    byId('selection-count').textContent = `${selected.size} selected`;
     byId('clear-selection').disabled = !selected.size;
     zipButton.disabled = !selected.size || archiving;
   }
@@ -606,7 +606,7 @@ function initGallery() {
     image.style.height = `${Math.round(b.h * scale)}px`;
     image.parentElement.style.width = `${image.width + 24}px`;
     image.parentElement.style.height = `${image.height + 24}px`;
-    byId('preview-zoom-reset').textContent = previewZoom === null ? 'Sığdır' : `${Math.round(scale * 100)}%`;
+    byId('preview-zoom-reset').textContent = previewZoom === null ? 'Fit' : `${Math.round(scale * 100)}%`;
     byId('preview-zoom-out').disabled = previewZoom !== null && scale <= .05;
     byId('preview-zoom-in').disabled = scale >= 3;
   }
@@ -670,7 +670,7 @@ function initGallery() {
       return;
     }
     folderRequest = { boards, download };
-    report('İndirme izni vermek için açılan pencerede docs/store klasörünü seçin.');
+    report('Choose the docs/store folder in the file picker to download images.');
     (dialog.open ? dialog : zipButton.parentElement).append(folderInput);
     folderInput.value = '';
     folderInput.click();
@@ -678,14 +678,14 @@ function initGallery() {
 
   async function exportSelection(boards, read) {
     archiving = true;
-    report('ZIP hazırlanıyor…');
+    report('Preparing ZIP…');
     updateSelection();
     try {
       const files = await Promise.all(boards.map(async (b) => ({ name: `${b.id}.png`, bytes: new Uint8Array(await read(b)) })));
-      saveFile(zipImages(files), 'wfhub-magaza-gorselleri.zip');
-      report(`${boards.length} görsel için ZIP indirmesi başlatıldı.`);
+      saveFile(zipImages(files), 'wfhub-store-assets.zip');
+      report(`ZIP download started (${boards.length} ${boards.length === 1 ? 'image' : 'images'}).`);
     } catch (error) {
-      report(`ZIP hazırlanamadı. ${error.message}`);
+      report(`Could not create the ZIP file. ${error.message}`);
     } finally {
       archiving = false;
       updateSelection();
@@ -743,7 +743,7 @@ function initGallery() {
     const b = all.find((item) => item.id === link.dataset.download);
     withLocalFiles([b], () => {
       saveFile(localFiles.get(png(b)), filename(b));
-      report(`${filename(b)} indirmesi başlatıldı.`);
+      report(`Download started for ${filename(b)}.`);
     });
   });
   zipButton.onclick = () => {
@@ -754,7 +754,7 @@ function initGallery() {
     }
     exportSelection(boards, async (b) => {
       const response = await fetch(png(b));
-      if (!response.ok) throw new Error(`${filename(b)} okunamadı.`);
+      if (!response.ok) throw new Error(`Could not read ${filename(b)}.`);
       return response.arrayBuffer();
     });
   };
@@ -765,7 +765,7 @@ function initGallery() {
     folderRequest = null;
     folderInput.value = '';
     if (!boards.every((b) => files.has(png(b)))) {
-      report('Seçilen görseller bulunamadı. Lütfen docs/store klasörünü seçin.');
+      report('The selected images could not be found. Choose the docs/store folder.');
       return;
     }
     localFiles = files;
