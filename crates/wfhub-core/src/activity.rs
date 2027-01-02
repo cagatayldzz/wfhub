@@ -141,20 +141,11 @@ fn sections(value: &Json) -> Vec<SubRow> {
 
 fn reward_kind(name: &str) -> &'static str {
   let name = name.to_lowercase();
-  // A blueprint is a blueprint whatever it builds.
-  [
-    ("blueprint", "blueprint"),
-    ("forma", "forma"),
-    ("reactor", "reactor"),
-    ("catalyst", "catalyst"),
-    ("endo", "endo"),
-    ("kuva", "kuva"),
-    ("nitain", "nitain"),
-    (" mod", "mod"),
-  ]
-  .iter()
-  .find(|(word, _)| name.split_whitespace().any(|part| part == word.trim()))
-  .map_or("item", |(_, kind)| *kind)
+  // A blueprint is a blueprint whatever it builds, so it is looked for first.
+  ["blueprint", "forma", "reactor", "catalyst", "endo", "kuva", "nitain", "mod"]
+    .into_iter()
+    .find(|kind| name.split_whitespace().any(|word| word == *kind))
+    .unwrap_or("item")
 }
 
 fn alert_info(alert: &Json) -> Option<AlertInfo> {

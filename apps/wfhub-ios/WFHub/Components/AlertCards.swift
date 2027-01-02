@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// The icon and colour of an alert, taken from its first reward; credits when it gives nothing else.
 private func rewardLook(_ kind: String?) -> (icon: String, color: Color) {
   switch kind {
   case "forma": return ("hexagon.fill", Color(red: 0.78, green: 0.60, blue: 0.23))
@@ -15,26 +16,30 @@ private func rewardLook(_ kind: String?) -> (icon: String, color: Color) {
   }
 }
 
-private func rewardText(_ reward: AlertReward) -> String {
-  reward.count > 1 ? "\(reward.count.formatted()) × \(reward.name)" : reward.name
-}
-
-/// One alert: what it gives first (icon and colour by reward), then where and how hard. Android: `AlertDetailCard`.
+/// One alert: what it gives, then where and how hard. Android: `AlertDetailCard`.
 struct AlertDetailCard: View {
   let entry: ActivityEntry
   let alert: AlertInfo
 
-  private var variant: (label: String, icon: String, color: Color)? {
+  private var variant: String? {
     switch alert.variant {
-    case "gift": return (t("alertGift"), "gift.fill", rewardLook("endo").color)
-    case "nightmare": return (t("alertNightmare"), "moon.fill", rewardLook("kuva").color)
-    case "archwing": return (t("alertArchwing"), "paperplane.fill", rewardLook("reactor").color)
+    case "gift": return t("alertGift")
+    case "nightmare": return t("alertNightmare")
+    case "archwing": return t("alertArchwing")
     default: return nil
     }
   }
-  private var headline: String {
-    if let main = alert.rewards.first { return rewardText(main) }
-    return alert.credits > 0 ? alert.credits.formatted() : td(entry.title)
+  private var variantIcon: String {
+    switch alert.variant {
+    case "nightmare": return "moon.fill"
+    case "archwing": return "paperplane.fill"
+    default: return "gift.fill"
+    }
+  }
+  private var rewards: String {
+    var parts = alert.rewards.map { $0.count > 1 ? "\($0.count.formatted()) × \($0.name)" : $0.name }
+    if alert.credits > 0 { parts.append("\(alert.credits.formatted()) cr") }
+    return parts.joined(separator: ", ")
   }
   private var facts: String {
     var parts = [alert.missionType, alert.faction].filter { !$0.isEmpty }.map { td($0) }
@@ -43,62 +48,40 @@ struct AlertDetailCard: View {
     return parts.joined(separator: " · ")
   }
 
+  private func timerPill(_ date: Date) -> some View {
+    HStack(spacing: 4) {
+      Image(systemName: "clock").accessibilityHidden(true)
+      // A timer text takes all the width it is offered; its hidden twin gives it the size of the digits.
+      Text("00:00:00").hidden().overlay(alignment: .trailing) { Text(date, style: .timer).multilineTextAlignment(.trailing) }
+    }
+    .font(.caption.bold().monospacedDigit()).foregroundStyle(.secondary)
+    .padding(.horizontal, 8).padding(.vertical, 4)
+    .background(Color.primary.opacity(0.08), in: Capsule())
+    .fixedSize()
+  }
+
   var body: some View {
     let look = rewardLook(alert.rewards.first?.kind)
     WFCard {
-      VStack(alignment: .leading, spacing: 12) {
-        HStack {
-          if let variant {
-            Label(variant.label, systemImage: variant.icon)
-              .font(.caption.bold()).foregroundStyle(variant.color)
-              .padding(.horizontal, 10).padding(.vertical, 5)
-              .background(variant.color.opacity(0.18), in: Capsule())
-          }
-          Spacer(minLength: 0)
-          if let expiry = entry.expiry, let date = screenDate(expiry), date > .now {
-            Label {
-              Text(date, style: .timer).monospacedDigit()
-            } icon: {
-              Image(systemName: "clock")
-            }.font(.caption.bold()).foregroundStyle(.secondary).fixedSize()
-          }
-        }
-        HStack(spacing: 12) {
-          Image(systemName: look.icon)
-            .font(.title2).foregroundStyle(look.color)
-            .frame(width: 48, height: 48)
-            .background(look.color.opacity(0.18), in: RoundedRectangle(cornerRadius: 12))
-            .accessibilityHidden(true)
-          VStack(alignment: .leading, spacing: 3) {
-            Text(headline).font(.headline).fixedSize(horizontal: false, vertical: true)
-            Text(entry.title).font(.footnote).foregroundStyle(.secondary)
-          }
-        }
-        // Credits are the headline when there is no item.
-        if alert.rewards.count > 1 || (alert.credits > 0 && !alert.rewards.isEmpty) {
-          VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(alert.rewards.dropFirst().enumerated()), id: \.offset) { _, reward in
-              chip(rewardLook(reward.kind), rewardText(reward))
+      HStack(alignment: .top, spacing: 12) {
+        Image(systemName: look.icon)
+          .font(.title3).foregroundStyle(look.color)
+          .frame(width: 40, height: 40)
+          .background(look.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 6) {
+          Text(entry.title).font(.headline).fixedSize(horizontal: false, vertical: true)
+          if !facts.isEmpty { Text(facts).font(.subheadline).foregroundStyle(.secondary) }
+          if !rewards.isEmpty { Text(rewards).font(.subheadline) }
+          HStack(spacing: 8) {
+            if let variant {
+              Label(variant, systemImage: variantIcon).font(.caption.weight(.semibold)).foregroundStyle(WFStyle.accent)
             }
-            if alert.credits > 0 { chip(rewardLook(nil), alert.credits.formatted()) }
+            Spacer(minLength: 0)
+            if let expiry = entry.expiry, let date = screenDate(expiry), date > .now { timerPill(date) }
           }
-        }
-        if !facts.isEmpty {
-          Text(facts).font(.footnote.weight(.medium)).foregroundStyle(.secondary)
         }
       }
     }
-    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(look.color.opacity(0.45), lineWidth: 1.5))
-  }
-
-  private func chip(_ look: (icon: String, color: Color), _ text: String) -> some View {
-    Label {
-      Text(text)
-    } icon: {
-      Image(systemName: look.icon).foregroundStyle(look.color)
-    }
-    .font(.caption.weight(.semibold))
-    .padding(.horizontal, 10).padding(.vertical, 6)
-    .background(look.color.opacity(0.14), in: Capsule())
   }
 }

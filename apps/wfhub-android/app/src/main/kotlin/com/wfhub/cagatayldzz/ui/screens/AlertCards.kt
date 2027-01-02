@@ -1,13 +1,11 @@
 package com.wfhub.cagatayldzz.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -39,9 +37,11 @@ import androidx.compose.ui.unit.sp
 import com.wfhub.cagatayldzz.ui.*
 import uniffi.wfhub_core.ActivityEntry
 import uniffi.wfhub_core.AlertInfo
+import uniffi.wfhub_core.expiryUnix
 
 private class Look(val icon: ImageVector, val color: Color)
 
+/** The icon and colour of an alert, taken from its first reward; credits when it gives nothing else. */
 private fun rewardLook(kind: String?): Look = when (kind) {
   "forma" -> Look(Icons.Filled.Hexagon, Color(0xFFC79A3B))
   "reactor" -> Look(Icons.Filled.Bolt, Color(0xFF3B8FD9))
@@ -55,69 +55,49 @@ private fun rewardLook(kind: String?): Look = when (kind) {
   else -> Look(Icons.Filled.Inventory2, Color(0xFF6E9A5B))
 }
 
-/** One alert: what it gives first (icon and colour by reward), then where and how hard. iOS: `AlertDetailCard`. */
-@OptIn(ExperimentalLayoutApi::class)
+/** One alert: what it gives, then where and how hard. iOS: `AlertDetailCard`. */
 @Composable
 fun AlertDetailCard(entry: ActivityEntry, alert: AlertInfo) {
-  val main = alert.rewards.firstOrNull()
-  val look = rewardLook(main?.kind)
   val variant = when (alert.variant) {
-    "gift" -> Triple(t("alertGift"), Icons.Filled.CardGiftcard, Color(0xFF2FA5A0))
-    "nightmare" -> Triple(t("alertNightmare"), Icons.Filled.Bolt, Color(0xFFC8453C))
-    "archwing" -> Triple(t("alertArchwing"), Icons.Filled.AutoAwesome, Color(0xFF3B8FD9))
+    "gift" -> t("alertGift")
+    "nightmare" -> t("alertNightmare")
+    "archwing" -> t("alertArchwing")
     else -> null
   }
-  WFCard(Modifier.border(1.5.dp, look.color.copy(alpha = 0.45f), RoundedCornerShape(12.dp)), verticalSpacing = 12.dp) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      variant?.let { (label, icon, color) ->
-        Row(
-          Modifier.clip(CircleShape).background(color.copy(alpha = 0.18f)).padding(horizontal = 10.dp, vertical = 5.dp),
-          verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-          Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(13.dp))
-          Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = color)
+  val rewards = (alert.rewards.map { if (it.count > 1) "%,d × %s".format(it.count, it.name) else it.name } +
+    listOfNotNull(alert.credits.takeIf { it > 0 }?.let { "%,d cr".format(it) })).joinToString(", ")
+  val facts = listOfNotNull(
+    alert.missionType.takeIf { it.isNotEmpty() }?.let { td(it) },
+    alert.faction.takeIf { it.isNotEmpty() }?.let { td(it) },
+    alert.levels?.let { tf("alertLevel", it) },
+    alert.waves?.let { tf("alertWaves", it) },
+  ).joinToString(" · ")
+  val look = rewardLook(alert.rewards.firstOrNull()?.kind)
+  WFCard {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+      Box(Modifier.size(40.dp).clip(RoundedCornerShape(9.dp)).background(look.color.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+        Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(22.dp))
+      }
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(entry.title, style = MaterialTheme.typography.titleMedium)
+        if (facts.isNotEmpty()) Text(facts, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (rewards.isNotEmpty()) Text(rewards, style = MaterialTheme.typography.bodyMedium)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+          variant?.let {
+            val icon = when (alert.variant) {
+              "nightmare" -> Icons.Filled.Bolt
+              "archwing" -> Icons.Filled.AutoAwesome
+              else -> Icons.Filled.CardGiftcard
+            }
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(13.dp))
+            Text(it, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+          }
+          Spacer(Modifier.weight(1f))
+          if (entry.expiry?.let { expiryUnix(it) }?.let { it > System.currentTimeMillis() / 1000 } == true) {
+            TimerLabel(entry.expiry, Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)).padding(horizontal = 8.dp, vertical = 4.dp))
+          }
         }
       }
-      Box(Modifier.weight(1f))
-      TimerLabel(entry.expiry)
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-      Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(look.color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-        Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(26.dp))
-      }
-      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        val headline = main?.let { if (it.count > 1) "%,d × %s".format(it.count, it.name) else it.name }
-          ?: if (alert.credits > 0) "%,d".format(alert.credits) else td(entry.title)
-        Text(headline, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(entry.title, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-      }
-    }
-    val extra = alert.rewards.drop(1)
-    // Credits are the headline when there is no item.
-    val credits = alert.credits.takeIf { it > 0 && main != null }
-    if (extra.isNotEmpty() || credits != null) {
-      FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        extra.forEach { RewardChip(rewardLook(it.kind), if (it.count > 1) "%,d × %s".format(it.count, it.name) else it.name) }
-        credits?.let { RewardChip(rewardLook(null), "%,d".format(it)) }
-      }
-    }
-    val facts = listOfNotNull(
-      alert.missionType.takeIf { it.isNotEmpty() }?.let { td(it) },
-      alert.faction.takeIf { it.isNotEmpty() }?.let { td(it) },
-      alert.levels?.let { tf("alertLevel", it) },
-      alert.waves?.let { tf("alertWaves", it) },
-    )
-    if (facts.isNotEmpty()) Text(facts.joinToString(" · "), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-  }
-}
-
-@Composable
-private fun RewardChip(look: Look, label: String) {
-  Row(
-    Modifier.clip(CircleShape).background(look.color.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 6.dp),
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
-  ) {
-    Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(13.dp))
-    Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
   }
 }
