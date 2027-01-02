@@ -5,6 +5,11 @@ import SwiftUI
 struct WFHubApp: App {
   @Environment(\.scenePhase) private var scenePhase
   @StateObject private var ads = AdsManager()
+  init() {
+    RemoveAds.shared.start()
+    ProfileSync.shared.start()
+    NotificationScheduler.register()
+  }
   var body: some Scene {
     WindowGroup { RootView().environmentObject(ads) }
       .onChange(of: scenePhase, initial: true) { _, phase in
@@ -34,7 +39,9 @@ struct RootView: View {
     ProcessInfo.processInfo.arguments.firstIndex(of: "--preview-tab").flatMap { index in
       let args = ProcessInfo.processInfo.arguments
       return index + 1 < args.count ? Int(args[index + 1]) : nil
-    } ?? 0
+    } ?? StartTab.stored.tabIndex
+  /// The tab the app opened on: changing the preference only counts from the next launch.
+  @State private var launchTab = StartTab.stored.tabIndex
   @AppStorage("appLanguage") private var language = "system"
   @AppStorage("appTheme") private var theme = "system"
   @AppStorage(AppTheme.storageKey) private var colorTheme = AppTheme.standard.rawValue
@@ -68,6 +75,7 @@ struct RootView: View {
       }
     }
     .onOpenURL { widgetLink = WidgetLink(url: $0) }
+    .notificationScheduling { widgetLink = $0 }
     .sheet(item: $widgetLink) { link in
       NavigationStack { widgetScreen(link).seasonalBackground() }
     }
@@ -78,7 +86,7 @@ struct RootView: View {
       } catch {
         return
       }
-      if scenePhase == .active, selection == 0, !showOnboarding, rating.recordRequestIfDue() {
+      if scenePhase == .active, selection == launchTab, !showOnboarding, rating.recordRequestIfDue() {
         requestReview()
       }
     }

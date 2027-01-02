@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::{challenge_slug, expiry_unix, num_of, parse, public_url, str_of, CoreError, Json};
+use crate::{expiry_unix, num_of, parse, public_url, str_of, CoreError, Json};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct NightwaveChallenge {
@@ -43,16 +43,18 @@ fn challenge(value: &Json, marks: &BTreeMap<String, i64>) -> NightwaveChallenge 
   let text = |key: &str| str_of(value, key).unwrap_or_default().to_string();
   let flag = |key: &str| value.get(key).and_then(Json::as_bool) == Some(true);
   let title = str_of(value, "title").unwrap_or("Challenge").to_string();
+  let kind = KINDS[if flag("isDaily") { 0 } else if flag("isElite") { 2 } else { 1 }];
   // An answer without ids still needs one that tells the challenges apart.
   let id = str_of(value, "id").map(str::to_string).unwrap_or_else(|| format!("{title}@{}", text("expiry")));
   NightwaveChallenge {
     done: marks.contains_key(&id),
     id,
     desc: text("desc"),
-    kind: KINDS[if flag("isDaily") { 0 } else if flag("isElite") { 2 } else { 1 }].to_string(),
+    kind: kind.to_string(),
     points: num_of(value, "reputation").map_or(0, |points| points as u32),
     expiry: str_of(value, "expiry").map(str::to_string),
-    image: public_url(format!("nightwave/{}.png", challenge_slug(title.clone()))),
+    // One picture per kind, so that a new challenge needs none of its own.
+    image: public_url(format!("nightwave/{}.png", kind.to_lowercase().replace(' ', "-"))),
     title,
   }
 }
@@ -121,7 +123,8 @@ mod tests {
     let page = page("");
     assert_eq!(page.season, Some(18));
     assert_eq!(page.challenges.iter().map(|item| item.id.as_str()).collect::<Vec<_>>(), ["day", "week", "elite"]);
-    assert!(page.challenges[1].image.ends_with("nightwave/gorgons-fury.png"));
+    let images: Vec<_> = page.challenges.iter().map(|item| item.image.rsplit('/').next().unwrap()).collect();
+    assert_eq!(images, ["daily.png", "weekly.png", "elite-weekly.png"]);
     assert_eq!((page.done, page.points_done, page.points_total), (0, 0, 12_500));
   }
 

@@ -10,6 +10,8 @@ struct SettingsView: View {
   @AppStorage("appTheme") private var theme = "system"
   @AppStorage(AppTheme.storageKey) private var colorTheme = AppTheme.standard.rawValue
   @AppStorage(WorldState.providerKey) private var providerChoice = ""
+  @AppStorage(StartTab.storageKey) private var startTab = StartTab.home.rawValue
+  @ObservedObject private var removeAds = RemoveAds.shared
   @State private var name = ""
   @State private var platform = "pc"
   @FocusState private var editingName: Bool
@@ -49,6 +51,24 @@ struct SettingsView: View {
             NavigationRow(icon: "paintpalette.fill", color: SettingColor.orange, title: "theme", value: t((AppTheme(rawValue: colorTheme) ?? .standard).nameKey))
           }
           SettingsDivider()
+          NavigationLink {
+            AppIconView()
+          } label: {
+            NavigationRow(icon: "app.fill", color: SettingColor.purple, title: "appIconTitle")
+          }
+          SettingsDivider()
+          NavigationLink {
+            EditHomeView()
+          } label: {
+            NavigationRow(icon: "square.grid.2x2.fill", color: SettingColor.blue, title: "editHomeScreen")
+          }
+          SettingsDivider()
+          NavigationLink {
+            WidgetHelpView()
+          } label: {
+            NavigationRow(icon: "rectangle.3.group.fill", color: SettingColor.teal, title: "widgetHelpTitle")
+          }
+          SettingsDivider()
           PickerRow(icon: "circle.lefthalf.filled", color: SettingColor.gray, title: "appearance", value: t(theme == "light" || theme == "dark" ? theme : "system")) {
             Picker(t("appearance"), selection: $theme) {
               ForEach(["system", "light", "dark"], id: \.self) { Text(t($0)).tag($0) }
@@ -72,9 +92,21 @@ struct SettingsView: View {
               ForEach(WorldState.providers, id: \.self) { Text(WorldState.name(of: $0)).tag($0) }
             }
           }
+          SettingsDivider()
+          PickerRow(icon: "house.fill", color: SettingColor.green, title: "startTab", value: t((StartTab(rawValue: startTab) ?? .home).nameKey)) {
+            Picker(t("startTab"), selection: $startTab) {
+              ForEach(StartTab.allCases) { Text(t($0.nameKey)).tag($0.rawValue) }
+            }
+          }
+          SettingsDivider()
+          NavigationLink {
+            NotificationsView()
+          } label: {
+            NavigationRow(icon: "bell.fill", color: SettingColor.orange, title: "notifications")
+          }
         }
 
-        SettingsGroup(title: "about", footer: versionLine) {
+        SettingsGroup(title: "about", footer: versionLine + "\n\n" + t("notAffiliated")) {
           Button(action: replayTour) {
             HStack(spacing: 12) {
               SettingsIcon(symbol: "play.fill", color: SettingColor.teal)
@@ -91,6 +123,45 @@ struct SettingsView: View {
             FeedbackView()
           } label: {
             NavigationRow(icon: "envelope.fill", color: SettingColor.green, title: "feedback")
+          }
+          SettingsDivider()
+          NavigationLink {
+            WhatsNewView()
+          } label: {
+            NavigationRow(icon: "sparkles", color: SettingColor.purple, title: "whatsNew")
+          }
+          SettingsDivider()
+          ShareLink(item: AboutLinks.store) {
+            LinkRow(icon: "square.and.arrow.up", color: SettingColor.blue, title: "shareApp")
+          }
+          SettingsDivider()
+          Link(destination: AboutLinks.website) {
+            LinkRow(icon: "safari.fill", color: SettingColor.teal, title: "website")
+          }
+          SettingsDivider()
+          Link(destination: AboutLinks.source) {
+            LinkRow(icon: "chevron.left.forwardslash.chevron.right", color: SettingColor.gray, title: "sourceCode")
+          }
+          if removeAds.owned {
+            SettingsDivider()
+            HStack(spacing: 12) {
+              SettingsIcon(symbol: "checkmark.seal.fill", color: SettingColor.green)
+              Text(t("adsRemoved"))
+              Spacer(minLength: 0)
+            }.settingsRow()
+          } else if let price = removeAds.price {
+            SettingsDivider()
+            Button {
+              Task { await removeAds.purchase() }
+            } label: {
+              NavigationRow(icon: "nosign", color: SettingColor.purple, title: "removeAds", value: price)
+            }.disabled(removeAds.busy)
+            SettingsDivider()
+            Button {
+              Task { await removeAds.restore() }
+            } label: {
+              NavigationRow(icon: "arrow.clockwise", color: SettingColor.blue, title: "restorePurchases")
+            }.disabled(removeAds.busy)
           }
           SettingsDivider()
           Link(destination: URL(string: privacyPolicyUrl())!) {
@@ -116,6 +187,13 @@ struct SettingsView: View {
         storedName = trimmed.isEmpty ? "Tenno" : trimmed
       }
       .onChange(of: platform) { _, value in storedPlatform = value }
+      // iCloud may change these while the screen is open.
+      .onChange(of: storedPlatform) { _, value in platform = value }
+      .onChange(of: storedName) { _, value in if !editingName { name = value } }
+      .task { await removeAds.load() }
+      .alert(t(removeAds.message ?? ""), isPresented: Binding(get: { removeAds.message != nil }, set: { if !$0 { removeAds.message = nil } })) {
+        Button(t("ok")) {}
+      }
   }
 
   private var versionLine: String {
@@ -150,7 +228,7 @@ private struct SettingsGroup<Content: View>: View {
       VStack(spacing: 0) { content }
         .tint(.primary).background(Color(uiColor: .secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 14))
       if let footer {
-        Text(footer).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 8)
+        Text(footer).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 8)
       }
     }
   }

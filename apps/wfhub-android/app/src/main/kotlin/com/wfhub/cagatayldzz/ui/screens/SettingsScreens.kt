@@ -78,6 +78,20 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import com.wfhub.cagatayldzz.BuildConfig
+import com.wfhub.cagatayldzz.data.Settings
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.NewReleases
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.runtime.LaunchedEffect
 
 
 @Composable
@@ -86,6 +100,10 @@ fun SettingsScreen(nav: NavController, onReplayTour: () -> Unit) {
   var name by rememberSaveable { mutableStateOf(settings.tennoName) }
   var platform by rememberSaveable { mutableStateOf(settings.platform) }
   val uri = LocalUriHandler.current
+  val context = LocalContext.current
+  val activity = context as? android.app.Activity
+  val removeAds = com.wfhub.cagatayldzz.billing.RemoveAds
+  LaunchedEffect(Unit) { removeAds.loadProduct() }
   val focus = LocalFocusManager.current
   val colors = MaterialTheme.colorScheme
   val activeTheme = colorThemes.firstOrNull { it.id == settings.colorTheme } ?: colorThemes.first()
@@ -128,6 +146,12 @@ fun SettingsScreen(nav: NavController, onReplayTour: () -> Unit) {
       SettingsGroup(t("settingsLook")) {
         SettingsRow(Icons.Filled.Palette, SettingColor.orange, t("theme"), value = t(activeTheme.title)) { nav.navigate("themes") }
         SettingsDivider()
+        SettingsRow(Icons.Filled.Apps, SettingColor.purple, t("appIconTitle")) { nav.navigate("app-icon") }
+        SettingsDivider()
+        SettingsRow(Icons.Filled.Dashboard, SettingColor.blue, t("editHomeScreen")) { nav.navigate("editHome") }
+        SettingsDivider()
+        SettingsRow(Icons.Filled.Widgets, SettingColor.teal, t("widgetHelpTitle")) { nav.navigate("widget-help") }
+        SettingsDivider()
         val appearances = listOf(Choice("system", t("system")), Choice("light", t("light")), Choice("dark", t("dark")))
         SettingsPicker(Icons.Filled.Contrast, SettingColor.gray, t("appearance"), settings.theme, appearances, settings::updateTheme)
       }
@@ -140,21 +164,42 @@ fun SettingsScreen(nav: NavController, onReplayTour: () -> Unit) {
         SettingsPicker(Icons.Filled.Dns, SettingColor.teal, t("dataSource"), providerSetting(settings.worldStateProvider), sources) {
           settings.updateWorldStateProvider(providerFromSetting(it))
         }
+        SettingsDivider()
+        SettingsPicker(Icons.Filled.Home, SettingColor.green, t("startTab"), settings.startTab, Settings.START_TABS.map { Choice(it, t(it)) }, settings::updateStartTab)
+        SettingsDivider()
+        SettingsRow(Icons.Filled.Notifications, SettingColor.orange, t("notifications")) { nav.navigate("notifications") }
       }
 
-      SettingsGroup(t("about"), footer = "WFHub · ${t("version")} ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") {
+      SettingsGroup(t("about"), footer = "WFHub · ${t("version")} ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n\n${t("notAffiliated")}") {
         SettingsRow(Icons.Filled.PlayArrow, SettingColor.teal, t("replayTour"), titleColor = colors.primary, end = null, onClick = onReplayTour)
         SettingsDivider()
         SettingsRow(Icons.Filled.Star, SettingColor.yellow, t("rateApp"), end = Icons.AutoMirrored.Filled.OpenInNew) { settings.rating.openByHand() }
         SettingsDivider()
         SettingsRow(Icons.Filled.Email, SettingColor.green, t("feedback")) { nav.navigate("feedback") }
         SettingsDivider()
+        SettingsRow(Icons.Filled.NewReleases, SettingColor.purple, t("whatsNew")) { nav.navigate("whatsNew") }
+        SettingsDivider()
+        SettingsRow(Icons.Filled.Share, SettingColor.blue, t("shareApp"), end = null) { AboutLinks.share(context) }
+        SettingsDivider()
+        SettingsRow(Icons.Filled.Public, SettingColor.teal, t("website"), end = Icons.AutoMirrored.Filled.OpenInNew) { uri.openUri(AboutLinks.WEBSITE) }
+        SettingsDivider()
+        SettingsRow(Icons.Filled.Code, SettingColor.gray, t("sourceCode"), end = Icons.AutoMirrored.Filled.OpenInNew) { uri.openUri(AboutLinks.SOURCE) }
+        val price = removeAds.price
+        if (removeAds.owned) {
+          SettingsDivider()
+          SettingsRow(Icons.Filled.CheckCircle, SettingColor.green, t("adsRemoved"), end = null) {}
+        } else if (price != null) {
+          SettingsDivider()
+          SettingsRow(Icons.Filled.Block, SettingColor.purple, t("removeAds"), value = price, end = null) { activity?.let(removeAds::purchase) }
+          SettingsDivider()
+          SettingsRow(Icons.Filled.Refresh, SettingColor.blue, t("restorePurchases"), end = null) { removeAds.restore() }
+        }
+        SettingsDivider()
         SettingsRow(Icons.Filled.PrivacyTip, SettingColor.gray, t("privacyPolicy"), end = Icons.AutoMirrored.Filled.OpenInNew) {
           uri.openUri(privacyPolicyUrl())
         }
         // Shown only where the consent form says people may change their ad choices (as on iOS).
         if (com.wfhub.cagatayldzz.ads.Ads.privacyOptionsRequired) {
-          val activity = LocalContext.current as? android.app.Activity
           SettingsDivider()
           SettingsRow(Icons.Filled.PrivacyTip, SettingColor.gray, t("privacyOptions")) {
             activity?.let(com.wfhub.cagatayldzz.ads.Ads::showPrivacyOptions)
@@ -162,6 +207,13 @@ fun SettingsScreen(nav: NavController, onReplayTour: () -> Unit) {
         }
       }
     }
+  }
+  removeAds.message?.let { key ->
+    AlertDialog(
+      onDismissRequest = { removeAds.message = null },
+      confirmButton = { TextButton(onClick = { removeAds.message = null }) { Text(t("ok")) } },
+      title = { Text(t(key)) },
+    )
   }
 }
 

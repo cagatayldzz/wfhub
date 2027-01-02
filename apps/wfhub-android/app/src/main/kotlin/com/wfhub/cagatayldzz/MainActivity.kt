@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.wfhub.cagatayldzz.data.AppIcons
 import com.wfhub.cagatayldzz.data.Settings
 import com.wfhub.cagatayldzz.ui.WFHubApp
 import com.wfhub.cagatayldzz.widget.WFWidget
@@ -23,7 +24,8 @@ class MainActivity : ComponentActivity() {
     val settings = Settings(applicationContext)
     val previewOnboarding = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
       intent.getBooleanExtra("onboarding", false)
-    com.wfhub.cagatayldzz.ads.Ads.prepare(this)
+    // Ads only once it is known that they were not bought away.
+    com.wfhub.cagatayldzz.billing.RemoveAds.start(this) { com.wfhub.cagatayldzz.ads.Ads.prepare(this) }
     // Not again when the activity is rebuilt or brought back from the recent apps.
     if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
       widgetScreen = intent.getStringExtra(EXTRA_WIDGET)
@@ -36,9 +38,16 @@ class MainActivity : ComponentActivity() {
     widgetScreen = intent.getStringExtra(EXTRA_WIDGET)
   }
 
+  override fun onResume() {
+    super.onResume()
+    com.wfhub.cagatayldzz.billing.RemoveAds.loadProduct()
+    com.wfhub.cagatayldzz.billing.RemoveAds.refresh()
+  }
+
   override fun onStop() {
     super.onStop()
     WFWidget.appLeft(applicationContext)
+    if (!isChangingConfigurations) AppIcons.apply(applicationContext)
   }
 
   companion object {

@@ -40,6 +40,7 @@ import com.wfhub.cagatayldzz.ui.screens.CategoryScreen
 import com.wfhub.cagatayldzz.ui.screens.ChecklistScreen
 import com.wfhub.cagatayldzz.ui.screens.CodexScreen
 import com.wfhub.cagatayldzz.ui.screens.CyclesScreen
+import com.wfhub.cagatayldzz.ui.screens.EditHomeScreen
 import com.wfhub.cagatayldzz.ui.screens.FeedbackScreen
 import com.wfhub.cagatayldzz.ui.screens.HomeScreen
 import com.wfhub.cagatayldzz.ui.screens.ItemScreen
@@ -49,8 +50,16 @@ import com.wfhub.cagatayldzz.ui.screens.SearchScreen
 import com.wfhub.cagatayldzz.ui.screens.SettingsScreen
 import com.wfhub.cagatayldzz.ui.screens.MasteryScreen
 import com.wfhub.cagatayldzz.ui.screens.MasteryCategoryScreen
+import com.wfhub.cagatayldzz.ui.screens.NotificationsScreen
+import com.wfhub.cagatayldzz.notify.Notifications
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.wfhub.cagatayldzz.ui.screens.OnboardingScreen
 import com.wfhub.cagatayldzz.ui.screens.ThemeScreen
+import com.wfhub.cagatayldzz.ui.screens.AppIconScreen
+import com.wfhub.cagatayldzz.ui.screens.WidgetHelpScreen
+import com.wfhub.cagatayldzz.ui.screens.WhatsNewScreen
 
 private class Tab(val route: String, val titleKey: String, val icon: ImageVector)
 
@@ -83,14 +92,20 @@ fun WFHubApp(
       OnboardingScreen(settings) { showPreview = false }
       return@WFHubTheme
     }
+    // The pending notifications follow the app coming to the front, the platform, the data source and the language.
+    val context = LocalContext.current
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { Notifications.refresh(context) }
+    LaunchedEffect(settings.platform, settings.worldStateProvider, settings.languageCode) { Notifications.refresh(context) }
     val nav = rememberNavController()
     val route by nav.currentBackStackEntryAsState()
     val current = route?.destination?.route
-    // A few seconds into a launch, on the home tab: the stars window when it is time.
+    // The tab the app opened on, kept: changing the preference only counts from the next launch.
+    val startTab = rememberSaveable { settings.startTab }
+    // A few seconds into a launch, still on that tab: the stars window when it is time.
     LaunchedEffect(Unit) {
       settings.rating.countLaunch()
       kotlinx.coroutines.delay(4000)
-      if (nav.currentDestination?.route == "home") settings.rating.askIfDue()
+      if (nav.currentDestination?.route == startTab) settings.rating.askIfDue()
     }
     if (settings.rating.open) RatingDialog { rated -> settings.rating.close(rated) }
     // The welcome tour, asked for again in the settings; over the app, which stays where it was.
@@ -121,7 +136,7 @@ fun WFHubApp(
       containerColor = androidx.compose.ui.graphics.Color.Transparent,
       contentColor = MaterialTheme.colorScheme.onBackground,
     ) { padding ->
-      AppNavHost(nav, padding) { replayingTour = true }
+      AppNavHost(nav, startTab, padding) { replayingTour = true }
       // After the graph above exists: opens what a tapped widget asked for.
       LaunchedEffect(widgetScreen) {
         val target = when (widgetScreen) {
@@ -147,9 +162,10 @@ internal fun NavController.openTab(route: String) {
 }
 
 @Composable
-private fun AppNavHost(nav: NavHostController, padding: PaddingValues, onReplayTour: () -> Unit) {
+private fun AppNavHost(nav: NavHostController, startTab: String, padding: PaddingValues, onReplayTour: () -> Unit) {
   val text = NavType.StringType
-  NavHost(nav, startDestination = "home", modifier = Modifier.padding(padding)) {
+  NavHost(nav, startDestination = startTab, modifier = Modifier.padding(padding)) {
+    composable("whatsNew") { WhatsNewScreen(nav) }
     composable("home") { HomeScreen(nav) }
     composable("checklist") { ChecklistScreen(nav) }
     composable("activities") { ActivitiesScreen(nav) }
@@ -162,7 +178,11 @@ private fun AppNavHost(nav: NavHostController, padding: PaddingValues, onReplayT
     composable("search") { SearchScreen(nav) }
     composable("cycles") { CyclesScreen(nav) }
     composable("feedback") { FeedbackScreen(nav) }
+    composable("notifications") { NotificationsScreen(nav) }
     composable("themes") { ThemeScreen(nav) }
+    composable("app-icon") { AppIconScreen(nav) }
+    composable("widget-help") { WidgetHelpScreen(nav) }
+    composable("editHome") { EditHomeScreen(nav) }
     composable("mastery") { MasteryScreen(nav) }
     composable("mastery/{category}", listOf(navArgument("category") { type = text })) {
       MasteryCategoryScreen(nav, it.arguments?.getString("category").orEmpty())

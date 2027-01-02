@@ -74,6 +74,15 @@ class Settings(context: Context) {
     prefs.edit().putBoolean("nightwaveHideDone", value).apply()
   }
 
+  /** The order and visibility of the parts of the Home screen (`HomeLayout`); empty is the default. */
+  var homeLayout by mutableStateOf(prefs.getString("homeLayout", "") ?: "")
+    private set
+
+  fun updateHomeLayout(value: String) {
+    homeLayout = value
+    prefs.edit().putString("homeLayout", value).apply()
+  }
+
   /** The favorite market items as the core stores them (`favorite_slugs`). */
   var marketFavorites by mutableStateOf(prefs.getString("marketFavorites", "") ?: "")
     private set
@@ -81,6 +90,15 @@ class Settings(context: Context) {
   fun updateMarketFavorites(value: String) {
     marketFavorites = value
     prefs.edit().putString("marketFavorites", value).apply()
+  }
+
+  /** The route of the tab the app opens on: `home`, `activities`, `market` or `codex`. */
+  var startTab by mutableStateOf(prefs.getString("startTab", null)?.takeIf { it in START_TABS } ?: "home")
+    private set
+
+  fun updateStartTab(value: String) {
+    startTab = value
+    prefs.edit().putString("startTab", value).apply()
   }
 
   fun finishOnboarding(name: String, platform: String) {
@@ -128,5 +146,10 @@ class Settings(context: Context) {
   private fun deviceLanguages(): List<String> {
     val locales = android.content.res.Resources.getSystem().configuration.locales
     return (0 until locales.size()).map { locales[it].let { l -> l.language + "-" + l.country } } + Locale.getDefault().language
+  }
+
+  companion object {
+    /** The tabs the app can open on; the names are their routes and translation keys. */
+    val START_TABS = listOf("home", "activities", "market", "codex")
   }
 }

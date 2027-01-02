@@ -32,20 +32,21 @@ import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
 import com.wfhub.cagatayldzz.BuildConfig
+import com.wfhub.cagatayldzz.billing.RemoveAds
 
 private const val TAG = "WFHubAds"
 
 /** What iOS's `AdsManager` does: asks for consent (Google's UMP), then starts the Mobile Ads SDK; `ready` says banners may load. */
 object Ads {
-  var ready by mutableStateOf(false)
-    private set
+  private var sdkReady by mutableStateOf(false)
+  val ready get() = sdkReady && !RemoveAds.owned
   var privacyOptionsRequired by mutableStateOf(false)
     private set
   private var started = false
   private var sdkStarted = false
 
   fun prepare(activity: Activity) {
-    if (started) return
+    if (started || RemoveAds.owned || activity.isDestroyed) return
     started = true
     val consent = UserMessagingPlatform.getConsentInformation(activity)
     consent.requestConsentInfoUpdate(
@@ -73,11 +74,11 @@ object Ads {
   private fun update(activity: Activity, consent: ConsentInformation) {
     privacyOptionsRequired = consent.privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
     if (!consent.canRequestAds()) {
-      ready = false
+      sdkReady = false
       return
     }
     if (sdkStarted) {
-      ready = true
+      sdkReady = true
       return
     }
     sdkStarted = true
@@ -87,7 +88,7 @@ object Ads {
     // once it says it is up.
     Thread {
       try {
-        MobileAds.initialize(context) { main.post { ready = true } }
+        MobileAds.initialize(context) { main.post { sdkReady = true } }
       } catch (e: Throwable) {
         Log.w(TAG, "Mobile Ads did not start: ${e.message}")
         sdkStarted = false
@@ -97,6 +98,15 @@ object Ads {
 
   private var banner: AdView? = null
   private var bannerWidth = 0
+
+  /** "Remove ads" was bought: the banner goes, and with `ready` false no other is made. */
+  fun remove() {
+    banner?.let {
+      (it.parent as? ViewGroup)?.removeView(it)
+      it.destroy()
+    }
+    banner = null
+  }
 
   /**
    * The one banner of the app, kept as iOS does: scrolling the Home list away and back must not make a new ad request (or a
