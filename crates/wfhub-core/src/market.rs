@@ -148,8 +148,9 @@ impl MarketBook {
         let id = str_of(item, "id")?.to_string();
         let english = item.pointer("/i18n/en");
         let name = english.and_then(|e| str_of(e, "name")).unwrap_or("Item").to_string();
-        // The picture of its category, not the market's picture of the item.
-        let icon = Some(codex_for_market_item(id.clone()).map_or_else(|| public_url("codex/item.png".into()), |entry| category_image_url(entry.category)));
+        // The market's own picture of the item; the picture of its category when it has none.
+        let icon = english.and_then(|e| str_of(e, "icon")).filter(|icon| !icon.is_empty()).map(|icon| format!("https://warframe.market/static/assets/{icon}"));
+        let icon = icon.or_else(|| Some(codex_for_market_item(id.clone()).map_or_else(|| public_url("codex/item.png".into()), |entry| category_image_url(entry.category))));
         let max_rank = item.get("maxRank").and_then(Json::as_i64).unwrap_or(0);
         let subtypes = item.get("subtypes").and_then(Json::as_array).into_iter().flatten().filter_map(Json::as_str).map(String::from).collect();
         Some((id, Item { slug: str_of(item, "slug").unwrap_or("").to_string(), name, icon, max_rank, subtypes }))
@@ -304,6 +305,7 @@ mod tests {
       .rows(r#"{"data":[{"type":"sell","itemId":"a","platinum":10,"quantity":2,"user":{"ingameName":"X"}},{"type":"buy","itemId":"zz"}]}"#.into())
       .unwrap();
     assert_eq!(rows.sell[0].name, "Ash Prime");
+    assert_eq!(rows.sell[0].icon.as_deref(), Some("https://warframe.market/static/assets/i/a.png"));
     assert_eq!(rows.sell[0].link.as_deref(), Some("https://warframe.market/items/ash_prime"));
     assert_eq!((rows.sell[0].platinum, rows.sell[0].quantity), (10, 2));
     assert_eq!(rows.buy[0].codex, None);
