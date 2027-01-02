@@ -79,7 +79,10 @@ export const pt: Dict = {
         t: "Explore",
         p: "Busque no Códex: warframes, armas, mods e mais.",
       },
-      { t: "Confira preços", p: "Veja as ordens atuais do mercado antes de negociar." },
+      {
+        t: "Confira preços",
+        p: "Veja as ordens atuais do mercado antes de negociar.",
+      },
       {
         t: "Fique à frente",
         p: "Saiba o que reinicia em seguida e planeje sua sessão.",
@@ -173,6 +176,9 @@ export const pt: Dict = {
     languages: "Idiomas",
     iosApp: "App iOS",
     androidTest: "Teste Android",
+    help: "Ajuda",
+    changelog: "Novidades",
+    credits: "Créditos",
     contact: "Contato",
     privacy: "Privacidade",
     privacyChoices: "Opções de privacidade",

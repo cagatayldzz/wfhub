@@ -1,6 +1,6 @@
 # WFHub website
 
-The landing page of `https://wfhub.cagatayldzz.com` and its legal pages (contact, privacy policy, privacy choices, terms). They are React pages styled with
+The landing page of `https://wfhub.cagatayldzz.com` and its legal pages (help, contact, changelog, privacy policy, privacy choices, terms, credits). They are React pages styled with
 [Tailwind CSS](https://tailwindcss.com), built with [Vite](https://vite.dev) and written to plain HTML files: the site is fully static and talks to nothing. Cloudflare
 serves the files itself.
 
@@ -50,6 +50,12 @@ public/                   copied to the site as it is: images (/public/...), the
 The pages are styled with Tailwind utility classes in the markup; `src/styles.css` is the only style sheet. The widths the design changes at are the variants
 `tablet` (up to 900px), `mobile` (600), `narrow` (560), `tiny` (520) and `micro` (360), defined there as `max-width`, largest first, because Tailwind's own
 `max-[...]` variants are not ordered by their value. The apps load images from `/public/...`, so keep that folder name.
+
+## Release notes and help
+
+The layout of the legal pages (`src/components/legal.tsx`) follows the Hexumi website. When a version is **released** (not before: the site deploys on every push),
+add a `Section` at the top of `src/pages/legal/Changelog.tsx` from the "What's New" text in `apps/wfhub-ios/changelog/v<version>.md`. Change an answer in
+`Support.tsx` when the app's behaviour changes.
 
 ## Cache
 

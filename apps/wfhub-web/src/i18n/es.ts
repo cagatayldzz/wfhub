@@ -79,7 +79,10 @@ export const es: Dict = {
         t: "Explora",
         p: "Busca en el Códice: warframes, armas, mods y más.",
       },
-      { t: "Consulta precios", p: "Revisa las órdenes actuales antes de comerciar." },
+      {
+        t: "Consulta precios",
+        p: "Revisa las órdenes actuales antes de comerciar.",
+      },
       {
         t: "Ve un paso por delante",
         p: "Sabe qué se reinicia después y planifica tu sesión.",
@@ -173,6 +176,9 @@ export const es: Dict = {
     languages: "Idiomas",
     iosApp: "App para iOS",
     androidTest: "Prueba de Android",
+    help: "Ayuda",
+    changelog: "Novedades",
+    credits: "Créditos",
     contact: "Contacto",
     privacy: "Privacidad",
     privacyChoices: "Opciones de privacidad",

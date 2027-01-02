@@ -74,7 +74,10 @@ export const tr: Dict = {
         t: "Göz atın",
         p: "Codex'te arayın: warframe'ler, silahlar, modlar ve daha fazlası.",
       },
-      { t: "Fiyata bakın", p: "Takas etmeden önce güncel pazar siparişlerine bakın." },
+      {
+        t: "Fiyata bakın",
+        p: "Takas etmeden önce güncel pazar siparişlerine bakın.",
+      },
       {
         t: "Bir adım önde olun",
         p: "Sıradaki sıfırlanmayı bilin ve oyun seansınızı planlayın.",
@@ -168,6 +171,9 @@ export const tr: Dict = {
     languages: "Diller",
     iosApp: "iOS uygulaması",
     androidTest: "Android test",
+    help: "Yardım",
+    changelog: "Sürüm notları",
+    credits: "Katkılar",
     contact: "İletişim",
     privacy: "Gizlilik",
     privacyChoices: "Gizlilik tercihleri",

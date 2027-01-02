@@ -12,8 +12,7 @@ export const zh: Dict = {
   },
   home: {
     title: "WFHub — 活动与市场追踪器",
-    description:
-      "使用 WFHub 追踪实时活动、浏览物品图鉴并查看市场订单。",
+    description: "使用 WFHub 追踪实时活动、浏览物品图鉴并查看市场订单。",
     banner: "WFHub 现已登陆 iOS",
     bannerCta: "下载 →",
     badge: "现已登陆 iOS",
@@ -166,6 +165,9 @@ export const zh: Dict = {
     languages: "语言",
     iosApp: "iOS 应用",
     androidTest: "Android 测试",
+    help: "帮助",
+    changelog: "更新日志",
+    credits: "致谢",
     contact: "联系我们",
     privacy: "隐私",
     privacyChoices: "隐私选择",

@@ -28,8 +28,7 @@ export const de: Dict = {
     builtWith: "Gebaut mit",
     live: "Live",
     liveH2: "Alles, was gerade passiert.",
-    liveLead:
-      "Weltstatus in Echtzeit, so geordnet, wie du wirklich spielst.",
+    liveLead: "Weltstatus in Echtzeit, so geordnet, wie du wirklich spielst.",
     liveLink: "App entdecken →",
     features: [
       {
@@ -168,6 +167,9 @@ export const de: Dict = {
     languages: "Sprachen",
     iosApp: "iOS-App",
     androidTest: "Android-Test",
+    help: "Hilfe",
+    changelog: "Änderungsprotokoll",
+    credits: "Danksagungen",
     contact: "Kontakt",
     privacy: "Datenschutz",
     privacyChoices: "Datenschutzoptionen",

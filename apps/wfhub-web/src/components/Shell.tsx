@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { LANGS, type Lang, pathFor, useLang, useT } from "../i18n";
+import { type Lang, LANGS, pathFor, useLang, useT } from "../i18n";
 import { Button, cx, WRAP } from "./ui";
 
 const IOS = "https://apps.apple.com/app/id6738619973";
@@ -36,7 +36,7 @@ function LanguageSelect({ className }: { className?: string }) {
     <select
       aria-label={t.nav.language}
       className={cx(
-        "text-steel hover:text-fg bg-transparent rounded-md py-2 pr-1 pl-2 text-[14px] font-medium shadow-[inset_0_0_0_1px_var(--color-line)] [transition:color_.15s]",
+        "text-steel hover:text-fg rounded-md bg-transparent py-2 pr-1 pl-2 text-[14px] font-medium shadow-[inset_0_0_0_1px_var(--color-line)] [transition:color_.15s]",
         className
       )}
       value={lang}
@@ -53,8 +53,8 @@ function LanguageSelect({ className }: { className?: string }) {
 }
 
 /**
- * `home` is the home page: its header sticks to the top, and its small-screen
- * rules are tighter.
+ * The header sticks to the top of every page. `home` is the home page: its
+ * small-screen rules are tighter.
  */
 function Header({ home = false }: { home?: boolean }) {
   const { lang } = useLang();
@@ -67,10 +67,8 @@ function Header({ home = false }: { home?: boolean }) {
   return (
     <header
       className={cx(
-        "flex items-center justify-between py-5",
-        home
-          ? "mobile:py-3 sticky top-0 z-20 w-full border-b border-[rgba(29,63,80,.6)] bg-[rgba(6,18,26,.72)] px-[max(16px,calc((100%_-_1160px)/2))] backdrop-blur-[14px]"
-          : WRAP
+        "sticky top-0 z-20 flex w-full items-center justify-between border-b border-[rgba(29,63,80,.6)] bg-[rgba(6,18,26,.72)] px-[max(16px,calc((100%_-_1160px)/2))] py-5 backdrop-blur-[14px]",
+        home && "mobile:py-3"
       )}>
       <Brand home={home} />
       <nav className="flex items-center gap-2">
@@ -87,6 +85,9 @@ function Header({ home = false }: { home?: boolean }) {
             </a>
           </>
         )}
+        <a className={link} href="/legal/support">
+          {t.footer.help}
+        </a>
         <a className={link} href={pathFor("android", lang)}>
           {t.nav.android}
         </a>
@@ -110,8 +111,7 @@ function Header({ home = false }: { home?: boolean }) {
 }
 
 const FOOT_LINK = "block py-[5px] text-[15px] text-soft hover:text-accent-hi";
-const FOOT_HEAD =
-  "m-0 mb-3.5 text-[13px] font-medium text-steel";
+const FOOT_HEAD = "m-0 mb-3.5 text-[13px] font-medium text-steel";
 
 function Footer({ home = false }: { home?: boolean }) {
   const { lang } = useLang();
@@ -156,8 +156,14 @@ function Footer({ home = false }: { home?: boolean }) {
         </div>
         <div>
           <h5 className={FOOT_HEAD}>{t.footer.legal}</h5>
+          <a className={FOOT_LINK} href="/legal/support">
+            {t.footer.help}
+          </a>
           <a className={FOOT_LINK} href="/legal/contact">
             {t.footer.contact}
+          </a>
+          <a className={FOOT_LINK} href="/legal/changelog">
+            {t.footer.changelog}
           </a>
           <a className={FOOT_LINK} href="/legal/privacy-policy">
             {t.footer.privacy}
@@ -167,6 +173,9 @@ function Footer({ home = false }: { home?: boolean }) {
           </a>
           <a className={FOOT_LINK} href="/legal/terms-of-service">
             {t.footer.terms}
+          </a>
+          <a className={FOOT_LINK} href="/legal/credits">
+            {t.footer.credits}
           </a>
         </div>
         <div>

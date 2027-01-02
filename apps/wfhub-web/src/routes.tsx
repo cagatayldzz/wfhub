@@ -1,11 +1,14 @@
 import type { ComponentType } from "react";
 
-import { dict, LANGS, type Lang, type PageKey, pathFor } from "./i18n";
+import { dict, type Lang, LANGS, type PageKey, pathFor } from "./i18n";
 import AndroidTest from "./pages/AndroidTest";
 import Home from "./pages/Home";
+import Changelog from "./pages/legal/Changelog";
 import Contact from "./pages/legal/Contact";
+import Credits from "./pages/legal/Credits";
 import PrivacyChoices from "./pages/legal/PrivacyChoices";
 import PrivacyPolicy from "./pages/legal/PrivacyPolicy";
+import Support from "./pages/legal/Support";
 import TermsOfService from "./pages/legal/TermsOfService";
 import NotFound from "./pages/NotFound";
 
@@ -30,7 +33,10 @@ export type Route = {
 
 const DESCRIPTION = dict("en").home.description;
 
-/** The pages that are translated: the home page and the Android test, once per language. */
+/**
+ * The pages that are translated: the home page and the Android test, once per
+ * language.
+ */
 const translated: Route[] = LANGS.flatMap(({ code }): Route[] => {
   const t = dict(code);
   return [
@@ -56,6 +62,22 @@ const translated: Route[] = LANGS.flatMap(({ code }): Route[] => {
 
 export const routes: Route[] = [
   ...translated,
+  {
+    path: "/legal/support",
+    title: "Support — WFHub",
+    description: "Answers to common questions about WFHub.",
+    lang: "en",
+    crumb: "Support",
+    Component: Support,
+  },
+  {
+    path: "/legal/changelog",
+    title: "Release notes — WFHub",
+    description: "What changed in each version of WFHub.",
+    lang: "en",
+    crumb: "Release notes",
+    Component: Changelog,
+  },
   {
     path: "/legal/contact",
     title: "Contact — WFHub",
@@ -87,6 +109,15 @@ export const routes: Route[] = [
     lang: "en",
     crumb: "Terms of service",
     Component: TermsOfService,
+  },
+  {
+    path: "/legal/credits",
+    title: "Credits — WFHub",
+    description:
+      "Credits and licences for the data, artwork and software WFHub uses.",
+    lang: "en",
+    crumb: "Credits",
+    Component: Credits,
   },
 ];
 
