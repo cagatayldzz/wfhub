@@ -2,10 +2,12 @@ package com.wfhub.cagatayldzz.ui.screens
 
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.MyLocation
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Diamond
 import androidx.compose.material.icons.outlined.Autorenew
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +42,7 @@ import uniffi.wfhub_core.HomeResponse
 import uniffi.wfhub_core.HomeState
 import uniffi.wfhub_core.mergeHome
 import uniffi.wfhub_core.alternativeProvider
+import uniffi.wfhub_core.expiryUnix
 import uniffi.wfhub_core.homeRequests
 import uniffi.wfhub_core.parseHome
 
@@ -119,11 +122,25 @@ fun HomeScreen(nav: NavController) {
           }
         }
       }
+      item {
+        HomeRows {
+          HomeRow(t("masteryRankChecklist"), "", Icons.Outlined.Checklist, onClick = { nav.navigate("mastery") }) {
+            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+          }
+        }
+      }
       home.trader?.let { trader -> item { HomeTraderCard(trader) { open("voidTrader") } } }
       val alerts = home.alerts.filter { it.alert != null }.take(2)
       if (alerts.isNotEmpty()) {
         item {
-          Block(t("alerts"), { open("alerts") }) { alerts.forEach { entry -> entry.alert?.let { AlertDetailCard(entry, it) } } }
+          Block(t("alerts"), { open("alerts") }) {
+            HomeRows {
+              alerts.forEachIndexed { index, entry ->
+                if (index > 0) HomeDivider()
+                entry.alert?.let { AlertHomeRow(entry, it) }
+              }
+            }
+          }
         }
       }
       if (home.events.isNotEmpty()) {
@@ -131,9 +148,27 @@ fun HomeScreen(nav: NavController) {
           Block(t("events"), { open("events") }) {
             HomeRows {
               home.events.take(3).forEachIndexed { index, event ->
-                if (index > 0) HomeDivider()
+                if (index > 0) HomeDivider(14.dp)
                 val detail = listOfNotNull(event.node, event.progress?.let { "%.0f%%".format(it) }).joinToString(" · ")
-                HomeRow(event.title, detail, Icons.Outlined.Flag) { HomeTimer(event.expiry, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                HomeRow(event.title, detail) { HomeTimer(event.expiry, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+              }
+            }
+          }
+        }
+      }
+      // The three newest; the rest is behind "View all".
+      if (home.news.isNotEmpty()) {
+        item {
+          Block(t("news"), { open("news") }) {
+            HomeRows {
+              home.news.take(3).forEachIndexed { index, item ->
+                if (index > 0) HomeDivider(14.dp)
+                val date = item.date?.let { expiryUnix(it) }?.let { seconds ->
+                  val locale = java.util.Locale.forLanguageTag(language)
+                  java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+                    .format(java.time.Instant.ofEpochSecond(seconds).atZone(java.time.ZoneId.systemDefault()))
+                }
+                HomeRow(item.title, date.orEmpty(), onClick = item.link?.let { link -> { uri.openUri(link) } })
               }
             }
           }

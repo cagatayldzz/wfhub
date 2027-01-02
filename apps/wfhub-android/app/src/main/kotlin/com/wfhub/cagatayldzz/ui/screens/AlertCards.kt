@@ -55,6 +55,17 @@ private fun rewardLook(kind: String?): Look = when (kind) {
   else -> Look(Icons.Filled.Inventory2, Color(0xFF6E9A5B))
 }
 
+private fun rewardText(alert: AlertInfo): String =
+  (alert.rewards.map { if (it.count > 1) "%,d × %s".format(it.count, it.name) else it.name } +
+    listOfNotNull(alert.credits.takeIf { it > 0 }?.let { "%,d cr".format(it) })).joinToString(", ")
+
+/** An alert on the Home screen, a row of `HomeRows`: where, what it gives and the time left. iOS: `AlertHomeRow`. */
+@Composable
+fun AlertHomeRow(entry: ActivityEntry, alert: AlertInfo) {
+  val look = rewardLook(alert.rewards.firstOrNull()?.kind)
+  HomeRow(entry.title, rewardText(alert), look.icon, look.color) { HomeTimer(entry.expiry, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+}
+
 /** One alert: what it gives, then where and how hard. iOS: `AlertDetailCard`. */
 @Composable
 fun AlertDetailCard(entry: ActivityEntry, alert: AlertInfo) {
@@ -64,8 +75,7 @@ fun AlertDetailCard(entry: ActivityEntry, alert: AlertInfo) {
     "archwing" -> t("alertArchwing")
     else -> null
   }
-  val rewards = (alert.rewards.map { if (it.count > 1) "%,d × %s".format(it.count, it.name) else it.name } +
-    listOfNotNull(alert.credits.takeIf { it > 0 }?.let { "%,d cr".format(it) })).joinToString(", ")
+  val rewards = rewardText(alert)
   val facts = listOfNotNull(
     alert.missionType.takeIf { it.isNotEmpty() }?.let { td(it) },
     alert.faction.takeIf { it.isNotEmpty() }?.let { td(it) },
@@ -83,15 +93,7 @@ fun AlertDetailCard(entry: ActivityEntry, alert: AlertInfo) {
         if (facts.isNotEmpty()) Text(facts, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (rewards.isNotEmpty()) Text(rewards, style = MaterialTheme.typography.bodyMedium)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-          variant?.let {
-            val icon = when (alert.variant) {
-              "nightmare" -> Icons.Filled.Bolt
-              "archwing" -> Icons.Filled.AutoAwesome
-              else -> Icons.Filled.CardGiftcard
-            }
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(13.dp))
-            Text(it, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-          }
+          variant?.let { Text(it, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary) }
           Spacer(Modifier.weight(1f))
           if (entry.expiry?.let { expiryUnix(it) }?.let { it > System.currentTimeMillis() / 1000 } == true) {
             TimerLabel(entry.expiry, Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)).padding(horizontal = 8.dp, vertical = 4.dp))

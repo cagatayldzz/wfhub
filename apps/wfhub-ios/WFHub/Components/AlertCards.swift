@@ -16,6 +16,27 @@ private func rewardLook(_ kind: String?) -> (icon: String, color: Color) {
   }
 }
 
+private func rewardText(_ alert: AlertInfo) -> String {
+  var parts = alert.rewards.map { $0.count > 1 ? "\($0.count.formatted()) × \($0.name)" : $0.name }
+  if alert.credits > 0 { parts.append("\(alert.credits.formatted()) cr") }
+  return parts.joined(separator: ", ")
+}
+
+/// An alert on the Home screen, a row of `HomeRows`: where, what it gives and the time left. Android: `AlertHomeRow`.
+struct AlertHomeRow: View {
+  let entry: ActivityEntry
+  let alert: AlertInfo
+
+  var body: some View {
+    let look = rewardLook(alert.rewards.first?.kind)
+    HomeRow(title: entry.title, detail: rewardText(alert), tint: look.color) {
+      Image(systemName: look.icon)
+    } trailing: {
+      HomeTimer(expiry: entry.expiry)
+    }
+  }
+}
+
 /// One alert: what it gives, then where and how hard. Android: `AlertDetailCard`.
 struct AlertDetailCard: View {
   let entry: ActivityEntry
@@ -29,18 +50,7 @@ struct AlertDetailCard: View {
     default: return nil
     }
   }
-  private var variantIcon: String {
-    switch alert.variant {
-    case "nightmare": return "moon.fill"
-    case "archwing": return "paperplane.fill"
-    default: return "gift.fill"
-    }
-  }
-  private var rewards: String {
-    var parts = alert.rewards.map { $0.count > 1 ? "\($0.count.formatted()) × \($0.name)" : $0.name }
-    if alert.credits > 0 { parts.append("\(alert.credits.formatted()) cr") }
-    return parts.joined(separator: ", ")
-  }
+  private var rewards: String { rewardText(alert) }
   private var facts: String {
     var parts = [alert.missionType, alert.faction].filter { !$0.isEmpty }.map { td($0) }
     if let levels = alert.levels { parts.append(tf("alertLevel", levels)) }
@@ -63,7 +73,7 @@ struct AlertDetailCard: View {
           if !rewards.isEmpty { Text(rewards).font(.subheadline) }
           HStack(spacing: 8) {
             if let variant {
-              Label(variant, systemImage: variantIcon).font(.caption.weight(.semibold)).foregroundStyle(WFStyle.accent)
+              Text(variant).font(.caption.weight(.semibold)).foregroundStyle(WFStyle.accent)
             }
             Spacer(minLength: 0)
             if let expiry = entry.expiry, let date = screenDate(expiry), date > .now { TimerPill(date: date) }

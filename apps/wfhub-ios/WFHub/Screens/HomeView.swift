@@ -68,6 +68,18 @@ struct HomeView: View {
       today
     }
 
+    HomeRows {
+      NavigationLink {
+        MasteryChecklistView().seasonalBackground()
+      } label: {
+        HomeRow(title: t("masteryRankChecklist"), detail: "") {
+          Image(systemName: "checklist")
+        } trailing: {
+          Image(systemName: "chevron.right")
+        }
+      }.buttonStyle(.plain)
+    }
+
     if let trader = data.trader {
       NavigationLink {
         screen("voidTrader", "Baro Ki'Teer")
@@ -78,14 +90,21 @@ struct HomeView: View {
 
     if !data.alerts.isEmpty {
       block(t("alerts"), destination: { screen("alerts", "Alerts") }) {
-        ForEach(Array(data.alerts.prefix(2).enumerated()), id: \.offset) { _, entry in
-          if let alert = entry.alert { AlertDetailCard(entry: entry, alert: alert) }
+        HomeRows {
+          ForEach(Array(data.alerts.prefix(2).enumerated()), id: \.offset) { index, entry in
+            if index > 0 { HomeDivider() }
+            if let alert = entry.alert { AlertHomeRow(entry: entry, alert: alert) }
+          }
         }
       }
     }
 
     if !data.events.isEmpty {
       block(t("events"), destination: { screen("events", "Events") }) { events }
+    }
+
+    if !data.news.isEmpty {
+      block(t("news"), destination: { screen("news", "News") }) { news }
     }
 
     if ads.ready {
@@ -139,14 +158,32 @@ struct HomeView: View {
   private var events: some View {
     HomeRows {
       ForEach(Array(data.events.prefix(3).enumerated()), id: \.offset) { index, event in
-        if index > 0 { HomeDivider() }
+        if index > 0 { HomeDivider(leading: 14) }
         HomeRow(
           title: event.title,
           detail: [event.node, event.progress.map { String(format: "%.0f%%", $0) }].compactMap { $0 }.joined(separator: " · ")
         ) {
-          Image(systemName: "flag.fill")
-        } trailing: {
           HomeTimer(expiry: event.expiry)
+        }
+      }
+    }
+  }
+
+  /// The three newest; the rest is behind "View all".
+  private var news: some View {
+    HomeRows {
+      ForEach(Array(data.news.prefix(3).enumerated()), id: \.offset) { index, item in
+        if index > 0 { HomeDivider(leading: 14) }
+        let row = HomeRow(
+          title: item.title,
+          detail: item.date.flatMap(screenDate)?.formatted(.dateTime.day().month().year().locale(locale)) ?? ""
+        ) {
+          EmptyView()
+        }
+        if let url = item.link.flatMap(URL.init(string:)) {
+          Link(destination: url) { row }.buttonStyle(.plain)
+        } else {
+          row
         }
       }
     }
