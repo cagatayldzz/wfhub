@@ -2,6 +2,8 @@ import SwiftUI
 
 /// WFHub's own store as a pushed screen (settings and app icon picker).
 struct StoreView: View {
+  static let purchasesEnabled = false
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
@@ -12,7 +14,7 @@ struct StoreView: View {
   }
 }
 
-/// What the store sells: gold packs and "Remove ads". Also a section of the Market tab, kept apart from the player orders.
+/// The gold balance and, when enabled, the StoreKit purchase controls.
 struct StoreContent: View {
   @ObservedObject private var shop = GoldShop.shared
   @ObservedObject private var removeAds = RemoveAds.shared
@@ -20,6 +22,14 @@ struct StoreContent: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       balance
+      if StoreView.purchasesEnabled {
+        purchases
+      }
+    }
+  }
+
+  private var purchases: some View {
+    VStack(alignment: .leading, spacing: 10) {
       // The last pack, the largest one, takes the whole width.
       LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
         ForEach(GoldLedger.packs.dropLast(), id: \.productID) { packButton($0) }

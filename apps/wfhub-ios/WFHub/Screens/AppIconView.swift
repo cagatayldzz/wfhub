@@ -37,18 +37,19 @@ struct AppIconView: View {
       VStack(alignment: .leading, spacing: 16) {
         Text(t("appIconTitle")).font(.system(size: 28, weight: .heavy))
         Text(t("appIconHint")).font(.subheadline).foregroundStyle(.secondary)
-        Button {
-          showStore = true
-        } label: {
-          HStack(spacing: 8) {
-            Text(t("yourGold")).foregroundStyle(Color(uiColor: .label))
-            Spacer(minLength: 8)
-            GoldAmount(shop.ledger.balance).font(.body.weight(.bold))
-            Image(systemName: "plus.circle.fill").foregroundStyle(WFStyle.accent).accessibilityLabel(t("openStore"))
+        Group {
+          if StoreView.purchasesEnabled {
+            Button {
+              showStore = true
+            } label: {
+              goldBalance
+            }
+          } else {
+            goldBalance
           }
-          .padding(.horizontal, 16).frame(minHeight: 52)
-          .background(Color(uiColor: .secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 14))
         }
+        .padding(.horizontal, 16).frame(minHeight: 52)
+        .background(Color(uiColor: .secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 14))
         VStack(spacing: 0) {
           ForEach(Array(AppIconChoice.all.enumerated()), id: \.element.id) { index, choice in
             if index > 0 { Divider().padding(.leading, 90) }
@@ -71,8 +72,23 @@ struct AppIconView: View {
       Text(t(choice.nameKey))
     }
     .alert(t("notEnoughGold"), isPresented: $poor) {
-      Button(t("openStore")) { showStore = true }
-      Button(t("cancel"), role: .cancel) {}
+      if StoreView.purchasesEnabled {
+        Button(t("openStore")) { showStore = true }
+        Button(t("cancel"), role: .cancel) {}
+      } else {
+        Button(t("ok"), role: .cancel) {}
+      }
+    }
+  }
+
+  private var goldBalance: some View {
+    HStack(spacing: 8) {
+      Text(t("yourGold")).foregroundStyle(Color(uiColor: .label))
+      Spacer(minLength: 8)
+      GoldAmount(shop.ledger.balance).font(.body.weight(.bold))
+      if StoreView.purchasesEnabled {
+        Image(systemName: "plus.circle.fill").foregroundStyle(WFStyle.accent).accessibilityLabel(t("openStore"))
+      }
     }
   }
 
