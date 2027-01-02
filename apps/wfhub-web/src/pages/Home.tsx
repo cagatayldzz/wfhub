@@ -21,138 +21,115 @@ const SHOWCASE = [
   { img: "activities/nightwave.png", t: "Nightwave", time: "5d" },
 ];
 
+const SCREENS = [1, 2, 3, 4, 5];
+
 const STAT_VALUES = ["17+", "15", "MIT", "0"];
 
 // What the sections of the page share.
-const SECTION = "py-24 tablet:py-[72px] mobile:py-14";
-const HEAD = "mb-10 max-w-[720px] mobile:mb-7";
+const SECTION = "py-32 tablet:py-24 mobile:py-16";
+const HEAD = "reveal mx-auto mb-16 max-w-[900px] text-center mobile:mb-9";
 const H2 =
-  "m-0 text-[clamp(28px,3.6vw,40px)] leading-[1.15] font-medium tracking-[-.02em]";
-const LEAD = "m-0 mt-4 text-[18px] text-soft mobile:text-[16px]";
+  "m-0 text-[clamp(34px,5.6vw,76px)] leading-[1.05] font-semibold tracking-[-.04em] text-balance [&:lang(ja,ko,zh,th)]:tracking-normal";
+const LEAD =
+  "mx-auto m-0 mt-5 max-w-[56ch] text-[clamp(17px,1.8vw,22px)] leading-normal text-steel";
 const LINK =
-  "mt-4 inline-flex gap-1.5 font-medium text-accent-hi hover:underline hover:underline-offset-4";
+  "mt-5 inline-flex gap-1.5 text-[17px] font-medium text-accent-hi hover:underline hover:underline-offset-4";
+const TILE = "reveal bg-panel rounded-[28px]";
 
 export default function Home() {
   const t = useT().home;
   const { lang } = useLang();
   return (
-    <Page
-      home
-      banner={
-        <a
-          className="group text-ink mobile:px-3 mobile:py-2 mobile:text-[13px] block bg-accent px-4 py-[9px] text-center text-[14px] font-medium"
-          href={IOS}>
-          {t.banner}
-          <span className="ml-1.5 opacity-75 group-hover:opacity-100">
-            {t.bannerCta}
-          </span>
-        </a>
-      }>
-      <main className={WRAP}>
-        <section className="tablet:pt-14 tablet:pb-10 mobile:pt-9 mobile:pb-8 flex flex-col items-center pt-[72px] pb-14 text-center">
-          <span className="text-accent-hi before:bg-accent inline-flex items-center gap-2 rounded-[99px] bg-[rgba(240,170,66,.1)] px-3.5 py-1.5 text-[13px] font-medium shadow-[inset_0_0_0_1px_rgba(240,170,66,.35)] before:size-1.5 before:rounded-[50%] before:content-['']">
-            {t.badge}
-          </span>
-          <h1 className="mobile:mt-5 mobile:text-[clamp(34px,10vw,44px)] micro:text-[32px] mt-6 mb-0 max-w-[18ch] text-[clamp(40px,5.6vw,72px)] leading-[1.04] font-bold tracking-[-.03em] text-balance [&:lang(ja,ko,zh,th)]:max-w-[30ch]">
-            {t.h1a}{" "}
-            <em className="text-accent-hi not-italic">{t.h1b}</em>
+    <Page home>
+      <main>
+        <section
+          className={cx(
+            WRAP,
+            "tablet:pt-16 mobile:pt-10 flex flex-col items-center pt-24 text-center"
+          )}>
+          <a
+            className="bg-panel text-fg group inline-flex flex-wrap items-center justify-center gap-x-2 rounded-full px-4 py-2 text-[14px] font-medium shadow-[inset_0_0_0_1px_var(--color-line)]"
+            href={IOS}>
+            <span className="bg-accent size-1.5 rounded-full" />
+            {t.banner}
+            <span className="text-accent-hi group-hover:underline">
+              {t.bannerCta}
+            </span>
+          </a>
+          <h1 className="mobile:text-[clamp(40px,12vw,56px)] micro:text-[36px] mt-8 mb-0 max-w-[14ch] text-[clamp(52px,8.4vw,118px)] leading-[.98] font-semibold tracking-[-.048em] text-balance [&:lang(ja,ko,zh,th)]:max-w-[24ch] [&:lang(ja,ko,zh,th)]:leading-[1.15] [&:lang(ja,ko,zh,th)]:tracking-normal">
+            {t.h1a} <em className="text-accent-hi not-italic">{t.h1b}</em>
           </h1>
-          <p className="text-soft mobile:mt-[18px] mobile:text-[16px] mt-6 max-w-[56ch] text-[18px] leading-7">
+          <p className="text-steel mobile:text-[17px] mt-7 mb-0 max-w-[54ch] text-[clamp(18px,2vw,24px)] leading-normal text-balance">
             {t.lead}
           </p>
-          <div className="mobile:mt-[26px] mobile:w-full mobile:flex-col mobile:gap-2.5 mt-8 flex flex-wrap justify-center gap-3">
-            <Button
-              size="hero"
-              className="mobile:w-full tiny:w-full"
-              href={IOS}>
+          <div className="mobile:w-full mobile:flex-col mobile:gap-2.5 mt-9 flex flex-wrap justify-center gap-3">
+            <Button size="hero" className="mobile:w-full" href={IOS}>
               {t.getIos}
             </Button>
             <Button
               variant="ghost"
               size="hero"
-              className="mobile:w-full tiny:w-full"
+              className="mobile:w-full"
               href="#features">
               {t.seeInside}
             </Button>
           </div>
+          <p className="text-steel mt-5 mb-0 text-[14px]">{t.free}</p>
           <a
-            className="text-accent-hi mt-4 text-[15px] font-medium hover:underline hover:underline-offset-4"
+            className="text-accent-hi mt-2 text-[15px] font-medium hover:underline hover:underline-offset-4"
             href={pathFor("android", lang)}>
             {t.androidLink}
           </a>
-          <p className="text-steel mt-4 mb-3.5 text-[14px] before:text-[#34c784] before:content-['✓_']">
-            {t.free}
-          </p>
-          <div className="bg-line mobile:mt-10 mobile:grid-cols-2 mobile:rounded-2xl mt-14 grid w-full max-w-[880px] grid-cols-4 gap-px overflow-hidden rounded-[20px] shadow-[0_0_0_1px_var(--color-line)]">
+        </section>
+
+        {/* The App Store pictures of the app: a row that scrolls sideways on a small screen. */}
+        <div
+          className="tablet:justify-start tablet:overflow-x-auto mobile:mt-10 mt-20 flex snap-x snap-mandatory [scrollbar-width:none] justify-center gap-5 px-[max(16px,calc((100%_-_1400px)/2))] pb-4"
+          aria-hidden="true">
+          {SCREENS.map((n) => (
+            <img
+              className="tablet:w-[240px] tablet:flex-none tablet:translate-y-0 mobile:w-[68vw] tablet:[&:nth-child(even)]:translate-y-0 h-auto w-[19%] min-w-0 snap-center rounded-[28px] shadow-[0_0_0_1px_var(--color-line),0_40px_80px_rgba(0,0,0,.6)] [&:nth-child(even)]:translate-y-8"
+              src={`/screens/${n}.webp`}
+              width="600"
+              height="1301"
+              alt=""
+              key={n}
+            />
+          ))}
+        </div>
+
+        <section className={cx(WRAP, "mobile:pt-10 pt-24")}>
+          <div className="reveal mobile:grid-cols-2 mobile:gap-y-8 grid grid-cols-4 text-center">
             {t.stats.map((label, i) => (
-              <div
-                className="mobile:px-2 mobile:py-[18px] bg-[rgba(15,42,55,.85)] px-3 py-[22px]"
-                key={label}>
-                <b className="micro:text-[24px] block text-[clamp(24px,3vw,32px)] leading-none font-medium tracking-[-.02em]">
+              <div key={label}>
+                <b className="block text-[clamp(40px,6vw,76px)] leading-none font-semibold tracking-[-.04em]">
                   {STAT_VALUES[i]}
                 </b>
-                <span className="text-steel mobile:text-[13px] text-[14px]">
+                <span className="text-steel mt-2 block text-[15px]">
                   {label}
                 </span>
               </div>
             ))}
           </div>
-          <div
-            className="tablet:mt-12 tablet:before:inset-[-24px_-16px] mobile:mt-9 relative mx-auto mt-16 w-full max-w-[960px] before:absolute before:inset-[-40px_-60px] before:z-[-1] before:bg-[radial-gradient(60%_60%_at_50%_40%,rgba(240,170,66,.22),transparent_70%)] before:blur-[20px] before:content-['']"
-            aria-hidden="true">
-            <div className="mobile:rounded-2xl overflow-hidden rounded-[20px] bg-[linear-gradient(#0f2a37,#0a1d27)] text-left shadow-[0_0_0_1px_var(--color-line),0_40px_100px_rgba(0,0,0,.55)]">
-              <div className="border-line flex items-center gap-2 border-b px-[18px] py-3.5">
-                <i className="size-[11px] rounded-[50%] bg-[#2a4a5a]" />
-                <i className="size-[11px] rounded-[50%] bg-[#2a4a5a]" />
-                <i className="size-[11px] rounded-[50%] bg-[#2a4a5a]" />
-                <b className="text-steel ml-3 text-[13px] font-medium">
-                  WFHub · Live
-                </b>
-              </div>
-              <div className="bg-line tablet:grid-cols-1 grid grid-cols-2 gap-px">
-                {SHOWCASE.map((r, i) => (
-                  <div
-                    className="mobile:gap-3 mobile:px-4 mobile:py-3.5 flex items-center gap-3.5 bg-[#0c2330] px-[22px] py-[18px]"
-                    key={r.t}>
-                    <img
-                      className="mobile:size-10 size-11 flex-none rounded-[50%]"
-                      src={"/public/" + r.img}
-                      alt=""
-                    />
-                    <div>
-                      <h4 className="m-0 text-[15px] font-medium">{r.t}</h4>
-                      <p className="text-steel m-0 mt-0.5 text-[13px]">
-                        {t.showcase[i]}
-                      </p>
-                    </div>
-                    <time className="text-accent-hi ml-auto text-[14px] font-medium tabular-nums">
-                      {r.time}
-                    </time>
-                  </div>
-                ))}
-              </div>
-            </div>
+          <div className="reveal mobile:mt-14 mt-20 text-center">
+            <p className="text-steel m-0 mb-4 text-[13px] font-medium">
+              {t.builtWith}
+            </p>
+            <ul className="mobile:gap-x-7 m-0 flex list-none flex-wrap justify-center gap-x-12 gap-y-2 p-0">
+              {["Rust", "SwiftUI", "Cloudflare", "WFCD"].map((n) => (
+                <li
+                  className="text-steel/70 hover:text-fg text-[20px] font-semibold [transition:color_.2s]"
+                  key={n}>
+                  {n}
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
-        <section className="mobile:pt-6 pt-10 pb-2 text-center">
-          <p className="text-steel m-0 mb-5 text-[13px] font-medium">
-            {t.builtWith}
-          </p>
-          <ul className="mobile:gap-x-7 mobile:gap-y-2 m-0 flex list-none flex-wrap justify-center gap-x-11 gap-y-3 p-0">
-            {["Rust", "SwiftUI", "Cloudflare", "WFCD"].map((n) => (
-              <li
-                className="hover:text-soft mobile:text-[15px] text-[17px] font-medium text-[#5f7b89] [transition:color_.2s]"
-                key={n}>
-                {n}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className={SECTION} id="features">
+        <section className={cx(WRAP, SECTION)} id="features">
           <div className={HEAD}>
-            <Eyebrow tone="section" className="mb-3">
+            <Eyebrow tone="section" className="mb-4">
               {t.live}
             </Eyebrow>
             <h2 className={H2}>{t.liveH2}</h2>
@@ -161,53 +138,91 @@ export default function Home() {
               {t.liveLink}
             </a>
           </div>
+          <div
+            className={cx(TILE, "mobile:mb-3.5 mb-5 overflow-hidden")}
+            aria-hidden="true">
+            <div className="border-line flex items-center gap-2 border-b px-6 py-4">
+              <i className="bg-line size-3 rounded-full" />
+              <i className="bg-line size-3 rounded-full" />
+              <i className="bg-line size-3 rounded-full" />
+              <b className="text-steel ml-3 text-[13px] font-medium">
+                WFHub · Live
+              </b>
+            </div>
+            <div className="tablet:grid-cols-1 mobile:p-3 grid grid-cols-2 gap-3 p-5">
+              {SHOWCASE.map((r, i) => (
+                <div
+                  className="bg-bg mobile:gap-3 mobile:px-4 flex items-center gap-4 rounded-2xl px-6 py-5"
+                  key={r.t}>
+                  <img
+                    className="mobile:size-11 size-14 flex-none rounded-full"
+                    src={"/" + r.img}
+                    alt=""
+                  />
+                  <div>
+                    <h4 className="mobile:text-[15px] m-0 text-[18px] font-semibold">
+                      {r.t}
+                    </h4>
+                    <p className="text-steel m-0 text-[14px]">
+                      {t.showcase[i]}
+                    </p>
+                  </div>
+                  <time className="text-accent-hi mobile:text-[16px] ml-auto text-[22px] font-semibold tabular-nums">
+                    {r.time}
+                  </time>
+                </div>
+              ))}
+            </div>
+          </div>
           <div className="tablet:grid-cols-2 mobile:grid-cols-1 mobile:gap-3.5 grid grid-cols-3 gap-5">
             {t.features.map((f, i) => (
               <article
-                className="bg-panel overflow-hidden rounded-[20px] shadow-[inset_0_0_0_1px_var(--color-line),0_12px_40px_rgba(0,0,0,.25)] [transition:transform_.2s,box-shadow_.2s] hover:[transform:translateY(-4px)] hover:shadow-[inset_0_0_0_1px_rgba(240,170,66,.5),0_18px_50px_rgba(0,0,0,.4)]"
+                className={cx(TILE, "group overflow-hidden text-center")}
                 key={f.title}>
-                <img
-                  className="tablet:aspect-[16/10] tablet:p-[22px] mobile:aspect-[21/9] mobile:p-4 aspect-[584/420] w-full bg-[radial-gradient(circle_at_50%_40%,#16384a,#0a1d27)] object-contain p-7"
-                  src={"/public/" + FEATURE_IMGS[i]}
-                  alt=""
-                  loading="lazy"
-                />
-                <div className="mobile:px-5 mobile:pt-4 mobile:pb-5 px-6 pt-[22px] pb-[26px]">
-                  <h3 className="m-0 mb-1.5 text-[17px] font-medium">
+                <div className="px-7 pt-8">
+                  <h3 className="m-0 mb-2 text-[24px] leading-tight font-semibold tracking-[-.02em]">
                     {f.title}
                   </h3>
                   <p className="text-steel m-0 text-[15px]">{f.text}</p>
                 </div>
+                <img
+                  className="mobile:h-[180px] h-[240px] w-full object-contain p-8 [transition:scale_.4s] group-hover:scale-110"
+                  src={"/" + FEATURE_IMGS[i]}
+                  alt=""
+                  loading="lazy"
+                />
               </article>
             ))}
           </div>
         </section>
 
-        <section className={SECTION} id="how">
-          <div className={HEAD}>
-            <Eyebrow tone="section" className="mb-3">
-              {t.how}
-            </Eyebrow>
-            <h2 className={H2}>{t.howH2}</h2>
+        <section className={cx("theme-light", SECTION)} id="how">
+          <div className={WRAP}>
+            <div className={HEAD}>
+              <Eyebrow tone="section" className="mb-4">
+                {t.how}
+              </Eyebrow>
+              <h2 className={H2}>{t.howH2}</h2>
+            </div>
+            <ol className="tablet:grid-cols-2 mobile:grid-cols-1 m-0 grid list-none grid-cols-4 gap-5 p-0">
+              {t.steps.map((s, i) => (
+                <li className={cx(TILE, "px-7 py-8")} key={s.t}>
+                  <span className="bg-accent text-ink grid size-11 place-items-center rounded-full text-[17px] font-semibold">
+                    {i + 1}
+                  </span>
+                  <h3 className="mobile:mt-6 m-0 mt-16 mb-2 text-[24px] leading-tight font-semibold tracking-[-.02em]">
+                    {s.t}
+                  </h3>
+                  <p className="text-steel m-0 text-[15px]">{s.p}</p>
+                </li>
+              ))}
+            </ol>
           </div>
-          <ol className="tablet:grid-cols-2 mobile:grid-cols-1 m-0 grid list-none grid-cols-4 gap-5 p-0">
-            {t.steps.map((s, i) => (
-              <li
-                className="bg-panel mobile:px-5 mobile:py-[22px] rounded-[20px] px-6 py-7 shadow-[inset_0_0_0_1px_var(--color-line)]"
-                key={s.t}>
-                <span className="text-accent mobile:text-[32px] block text-[40px] leading-none font-medium tracking-[-.03em] opacity-90">
-                  0{i + 1}
-                </span>
-                <h3 className="m-0 mt-4 mb-1.5 text-[17px] font-medium">{s.t}</h3>
-                <p className="text-steel m-0 text-[15px]">{s.p}</p>
-              </li>
-            ))}
-          </ol>
         </section>
 
-        <section className={SECTION} id="open">
+        <section className={cx(WRAP, SECTION)} id="open">
           <div className={HEAD}>
-            <Eyebrow tone="section" className="mb-3">
+            <Eyebrow tone="section" className="mb-4">
               {t.open}
             </Eyebrow>
             <h2 className={H2}>{t.openH2}</h2>
@@ -217,45 +232,55 @@ export default function Home() {
           </div>
           <div className="mobile:grid-cols-1 grid grid-cols-2 gap-5">
             {t.principles.map((item) => (
-              <div
-                className="mobile:p-5 rounded-[20px] bg-[rgba(15,42,55,.6)] px-[26px] py-6 shadow-[inset_0_0_0_1px_var(--color-line)]"
-                key={item.t}>
-                <h3 className="m-0 mb-1.5 text-[17px] font-medium">{item.t}</h3>
-                <p className="text-steel m-0">{item.p}</p>
+              <div className={cx(TILE, "mobile:p-6 p-10")} key={item.t}>
+                <h3 className="m-0 mb-2 text-[24px] font-semibold tracking-[-.02em]">
+                  {item.t}
+                </h3>
+                <p className="text-steel m-0 text-[17px]">{item.p}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section className={SECTION} id="faq">
-          <div className={cx(HEAD, "mx-auto text-center")}>
-            <Eyebrow tone="section" className="mb-3">
+        <section className={cx(WRAP, SECTION)} id="faq">
+          <div className={HEAD}>
+            <Eyebrow tone="section" className="mb-4">
               {t.faq}
             </Eyebrow>
             <h2 className={H2}>{t.faqH2}</h2>
           </div>
-          <div className="mx-auto max-w-[800px]">
+          <div className="mx-auto max-w-[820px]">
             {t.faqs.map(({ q, a }) => (
-              <details className="group border-line border-b py-5" key={q}>
-                <summary className="after:text-accent flex cursor-pointer list-none justify-between gap-4 text-[16px] font-medium after:text-[24px] after:leading-none after:content-['+'] group-open:after:content-['−'] [&::-webkit-details-marker]:hidden">
+              <details className="group border-line border-b py-6" key={q}>
+                <summary className="after:text-steel flex cursor-pointer list-none justify-between gap-4 text-[19px] font-medium after:text-[28px] after:leading-none after:content-['+'] group-open:after:content-['−'] [&::-webkit-details-marker]:hidden">
                   {q}
                 </summary>
-                <p className="text-steel m-0 mt-3">{a}</p>
+                <p className="text-steel m-0 mt-3 text-[17px]">{a}</p>
               </details>
             ))}
           </div>
         </section>
 
-        <section className="tablet:px-5 tablet:py-12 mobile:mt-6 mobile:mb-4 mobile:rounded-[20px] mx-auto mt-12 mb-6 rounded-3xl px-6 py-16 text-center shadow-[inset_0_0_0_1px_var(--color-line)] [background:radial-gradient(600px_300px_at_50%_0%,rgba(240,170,66,.18),transparent_70%),var(--color-panel)]">
-          <h2 className="mx-auto my-0 max-w-[18ch] text-[clamp(28px,3.6vw,40px)] leading-[1.15] font-medium tracking-[-.02em] text-balance [&:lang(ja,ko,zh,th)]:max-w-[30ch]">
+        <section className={cx(WRAP, "reveal mobile:py-20 py-36 text-center")}>
+          <img
+            className="mx-auto mb-8 size-24 rounded-[22px] shadow-[0_0_0_1px_var(--color-line),0_30px_80px_rgba(240,170,66,.3)]"
+            src="/assets/icon.png"
+            alt=""
+          />
+          <h2
+            className={cx(
+              H2,
+              "mx-auto max-w-[16ch] [&:lang(ja,ko,zh,th)]:max-w-[24ch]"
+            )}>
             {t.ctaH2}
           </h2>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Button className="tiny:w-full" href={IOS}>
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
+            <Button size="hero" className="tiny:w-full" href={IOS}>
               {t.getIos}
             </Button>
             <Button
               variant="ghost"
+              size="hero"
               className="tiny:w-full"
               href="https://github.com/cagatayldzz/wfhub">
               {t.ctaGithub}

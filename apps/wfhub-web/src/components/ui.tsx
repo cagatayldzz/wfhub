@@ -7,17 +7,16 @@ export const cx = (...parts: (string | false | null | undefined)[]) =>
 export const WRAP = "mx-auto w-[min(1160px,100%_-_32px)]";
 
 const BUTTON =
-  "inline-flex items-center justify-center gap-2 rounded-lg text-[15px] font-medium [transition:background-color_.15s,box-shadow_.15s]";
+  "inline-flex items-center justify-center gap-2 rounded-full text-[15px] font-medium [transition:background-color_.15s,box-shadow_.15s]";
 const VARIANTS = {
-  primary:
-    "bg-accent text-ink hover:bg-accent-hi",
+  primary: "bg-accent text-ink hover:bg-accent-hi",
   ghost:
-    "bg-transparent text-soft shadow-[inset_0_0_0_1.5px_var(--color-line)] hover:shadow-[inset_0_0_0_1.5px_var(--color-steel)]",
+    "bg-transparent text-soft shadow-[inset_0_0_0_1px_var(--color-line)] hover:shadow-[inset_0_0_0_1px_var(--color-steel)]",
 };
 const SIZES = {
   normal: "min-h-11 px-5",
   small: "min-h-9 px-4 text-[14px]",
-  hero: "min-h-12 px-6",
+  hero: "min-h-14 px-8 text-[17px]",
 };
 
 export function Button({

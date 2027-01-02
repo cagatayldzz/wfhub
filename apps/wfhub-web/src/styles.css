@@ -3,17 +3,17 @@
 @source "../index.html";
 
 @theme {
-  --color-bg: #06121a;
-  --color-panel: #0f2a37;
-  --color-line: #1d3f50;
-  --color-steel: #9fb4c0;
-  --color-fg: #eaf1f4;
-  --color-soft: #d3dee5;
+  --color-bg: #05090d;
+  --color-panel: #10181f;
+  --color-line: #222e37;
+  --color-steel: #929fa9;
+  --color-fg: #f4f6f7;
+  --color-soft: #c9d1d7;
   --color-accent: #f0aa42;
   --color-accent-hi: #ffd08a;
   --color-ink: #1a1204;
 
-  --font-sans: Inter, system-ui, -apple-system, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
 }
 
 /* The widths the design changes at (largest first: a later variant wins over an earlier one). They are `max-width`, as the design was drawn. */
@@ -47,5 +47,37 @@
   * {
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* A light band between the dark sections: the same classes, other colours. */
+.theme-light {
+  --color-bg: #f2f2f2;
+  --color-panel: #ffffff;
+  --color-line: #e2e2e5;
+  --color-steel: #63666d;
+  --color-fg: #0a0a0a;
+  --color-soft: #3c3e44;
+  --color-accent-hi: #8a5200;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  color-scheme: light;
+}
+
+/* Sections rise into place as they scroll into view, where the browser can tie an animation to the scroll. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 240px;
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 32px;
   }
 }

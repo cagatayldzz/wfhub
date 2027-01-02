@@ -9,6 +9,9 @@
 /*.jpg
   ! Cache-Control
   Cache-Control: public, max-age=300
+/*.webp
+  ! Cache-Control
+  Cache-Control: public, max-age=300
 /*.svg
   ! Cache-Control
   Cache-Control: public, max-age=300
