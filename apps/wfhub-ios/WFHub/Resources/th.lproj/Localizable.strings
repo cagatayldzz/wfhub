@@ -333,3 +333,6 @@
 "activitiesVendors" = "พ่อค้าและรางวัล";
 "recentOrders" = "คำสั่งซื้อขายล่าสุด";
 "search" = "ค้นหา";
+"nightwaveStanding" = "ค่าความนิยม %lld / %lld";
+"nightwaveHideDone" = "ซ่อนที่เสร็จแล้ว";
+"nightwaveAllDone" = "ทำภารกิจท้าทายครบแล้ว";

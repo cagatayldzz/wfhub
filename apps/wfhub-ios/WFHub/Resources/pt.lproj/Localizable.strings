@@ -333,3 +333,6 @@
 "activitiesVendors" = "Mercadores e recompensas";
 "recentOrders" = "Ordens recentes";
 "search" = "Pesquisar";
+"nightwaveStanding" = "%lld / %lld de reputação";
+"nightwaveHideDone" = "Ocultar concluídos";
+"nightwaveAllDone" = "Todos os desafios concluídos";

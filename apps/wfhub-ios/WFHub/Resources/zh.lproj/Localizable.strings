@@ -333,3 +333,6 @@
 "activitiesVendors" = "商人与奖励";
 "recentOrders" = "最新订单";
 "search" = "搜索";
+"nightwaveStanding" = "声望 %lld / %lld";
+"nightwaveHideDone" = "隐藏已完成";
+"nightwaveAllDone" = "所有挑战已完成";

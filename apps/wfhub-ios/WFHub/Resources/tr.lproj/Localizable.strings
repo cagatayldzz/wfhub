@@ -333,3 +333,6 @@
 "activitiesVendors" = "Tüccarlar ve ödüller";
 "recentOrders" = "Son emirler";
 "search" = "Ara";
+"nightwaveStanding" = "%lld / %lld itibar";
+"nightwaveHideDone" = "Tamamlananları gizle";
+"nightwaveAllDone" = "Tüm görevler tamamlandı";

@@ -333,3 +333,6 @@
 "activitiesVendors" = "商人と報酬";
 "recentOrders" = "最新の注文";
 "search" = "検索";
+"nightwaveStanding" = "地位 %lld / %lld";
+"nightwaveHideDone" = "完了済みを隠す";
+"nightwaveAllDone" = "すべてのチャレンジを完了";

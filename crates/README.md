@@ -19,6 +19,7 @@ Swift / Kotlin UI  ──►  HTTP (URLSession / HttpURLConnection)  ──►  
 | `search` | the Codex search across all categories: folds names, ranks matches |
 | `market` | `MarketBook` joins recent orders with the item catalogue and keeps the catalogue for an hour |
 | `mastery` | the Mastery Rank checklist: categories, addresses, items, the ids marks are stored under, totals |
+| `nightwave` | the Nightwave screen: season, open challenges, standing and the marks the player ticked |
 | `crosslink` | links between market items and Codex entries, from the committed mapping (`data/market-codex.json`) |
 | `objectives` | the daily and weekly checklist: built-in and own objectives, reset times, marks |
 | `i18n` | 15 languages; embeds the `Localizable.strings` of the iOS app, so a text is added once for both apps |

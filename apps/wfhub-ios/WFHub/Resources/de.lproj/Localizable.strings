@@ -333,3 +333,6 @@
 "activitiesVendors" = "Händler & Belohnungen";
 "recentOrders" = "Neueste Angebote";
 "search" = "Suchen";
+"nightwaveStanding" = "%lld / %lld Ansehen";
+"nightwaveHideDone" = "Erledigte ausblenden";
+"nightwaveAllDone" = "Alle Herausforderungen erledigt";

@@ -1,5 +1,5 @@
 use crate::text::{scalar, title_of};
-use crate::{CoreError, Json, challenge_slug, field_label, is_web_link, num_of, parse, public_url, show, str_of};
+use crate::{CoreError, Json, field_label, is_web_link, num_of, parse, show, str_of};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct InfoField {
@@ -7,15 +7,12 @@ pub struct InfoField {
   pub value: String,
 }
 
-/// A sub row of an entry: a fissure variant or a Nightwave challenge.
+/// A sub row of an entry: a variant of a sortie or hunt mission.
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct SubRow {
   pub title: String,
   pub detail: String,
   pub trailing: Option<String>,
-  /// Daily, Weekly or Elite Weekly (Nightwave).
-  pub kind: Option<String>,
-  pub image: Option<String>,
 }
 
 /// One reward of an alert.
@@ -74,18 +71,10 @@ pub struct BuildProgress {
   pub percent: Option<f64>,
 }
 
-#[derive(Clone, Debug, uniffi::Record)]
-pub struct PageHero {
-  pub season: Option<i64>,
-  pub expiry: Option<String>,
-  pub image: String,
-}
-
 /// What an activity screen shows. `tiers` is only filled for fissures; `searchable` says whether to show a search field.
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct ActivityPage {
   pub entries: Vec<ActivityEntry>,
-  pub hero: Option<PageHero>,
   pub progress: Vec<BuildProgress>,
   pub tiers: Vec<String>,
   pub searchable: bool,
@@ -112,29 +101,11 @@ fn primary_title(endpoint: &str, value: &Json) -> String {
 
 fn sections(value: &Json) -> Vec<SubRow> {
   let list = |key: &str| value.get(key).and_then(Json::as_array).cloned().unwrap_or_default();
-  let plain = |title: String, detail: String, trailing: Option<String>| SubRow { title, detail, trailing, kind: None, image: None };
   let mut out = Vec::new();
   for (index, variant) in list("variants").iter().enumerate() {
     let title = owned(variant, "node").or_else(|| owned(variant, "nodeKey")).unwrap_or_else(|| "Mission".into());
     let detail = owned(variant, "modifier").or_else(|| owned(variant, "missionType")).unwrap_or_default();
-    out.push(plain(title, detail, Some((index + 1).to_string())));
-  }
-  for challenge in list("activeChallenges") {
-    let title = owned(&challenge, "title").unwrap_or_else(|| "Challenge".into());
-    let kind = if challenge.get("isDaily").and_then(Json::as_bool) == Some(true) {
-      "Daily"
-    } else if challenge.get("isElite").and_then(Json::as_bool) == Some(true) {
-      "Elite Weekly"
-    } else {
-      "Weekly"
-    };
-    out.push(SubRow {
-      image: Some(public_url(format!("nightwave/{}.png", challenge_slug(title.clone())))),
-      detail: owned(&challenge, "desc").unwrap_or_default(),
-      trailing: num_of(&challenge, "reputation").map(|points| (points as i64).to_string()),
-      kind: Some(kind.into()),
-      title,
-    });
+    out.push(SubRow { title, detail, trailing: Some((index + 1).to_string()) });
   }
   out
 }
@@ -241,7 +212,7 @@ fn percent(value: &Json, key: &str) -> Option<f64> {
 /// Reads the answer of `activity_url`.
 #[uniffi::export]
 pub fn parse_activity(endpoint: String, body: String) -> Result<ActivityPage, CoreError> {
-  let mut page = ActivityPage { entries: vec![], hero: None, progress: vec![], tiers: vec![], searchable: false };
+  let mut page = ActivityPage { entries: vec![], progress: vec![], tiers: vec![], searchable: false };
   match parse(&body)? {
     Json::Array(mut items) => {
       match endpoint.as_str() {
@@ -257,13 +228,6 @@ pub fn parse_activity(endpoint: String, body: String) -> Result<ActivityPage, Co
     }
     value @ Json::Object(_) => {
       match endpoint.as_str() {
-        "nightwave" => {
-          page.hero = Some(PageHero {
-            season: num_of(&value, "season").map(|s| s as i64),
-            expiry: owned(&value, "expiry"),
-            image: public_url("sections/nightwave.jpg".into()),
-          })
-        }
         "constructionProgress" => {
           page.progress = vec![
             BuildProgress { title: "Balor Fomorian".into(), faction: "Grineer".into(), percent: percent(&value, "fomorianProgress") },
@@ -345,19 +309,7 @@ mod tests {
   }
 
   #[test]
-  fn nightwave_and_construction() {
-    let page = parse_activity(
-      "nightwave".into(),
-      r#"{"season":5,"expiry":"2030-01-01T00:00:00Z","activeChallenges":[{"title":"Gorgon's Fury II","desc":"d","reputation":4500,"isElite":true}]}"#
-        .into(),
-    )
-    .unwrap();
-    assert_eq!(page.hero.unwrap().season, Some(5));
-    let section = &page.entries[0].sections[0];
-    assert_eq!(section.kind.as_deref(), Some("Elite Weekly"));
-    assert_eq!(section.trailing.as_deref(), Some("4500"));
-    assert!(section.image.as_deref().unwrap().ends_with("nightwave/gorgons-fury.png"));
-
+  fn construction_progress() {
     let page = parse_activity("constructionProgress".into(), r#"{"fomorianProgress":"56.5","razorbackProgress":"abc"}"#.into()).unwrap();
     assert_eq!(page.progress[0].percent, Some(56.5));
     assert_eq!(page.progress[1].percent, None);

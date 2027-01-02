@@ -10,7 +10,7 @@ use std::fs;
 use std::path::PathBuf;
 use wfhub_api::worldstate::{Names, PLATFORMS, SECTIONS, parse_section, shards_needed};
 use wfhub_core::{
-  FIRST_PARTY_SECTIONS, FIRST_PARTY_UNSUPPORTED, HomeResponse, activity_route, activity_sections, cycle_routes, first_party_supports, parse_activity,
+  FIRST_PARTY_SECTIONS, FIRST_PARTY_UNSUPPORTED, HomeResponse, activity_route, activity_sections, cycle_routes, first_party_supports, parse_activity, parse_nightwave,
   parse_cycle, parse_home,
 };
 
@@ -91,7 +91,8 @@ fn sections_have_the_content_the_screens_need() {
     assert!(!page("fissures").entries.is_empty(), "{}", context("fissures"));
     assert_eq!(page("fissures").tiers.len(), 7);
     assert!(page("news").entries.windows(2).all(|pair| pair[0].title.len() + pair[1].title.len() > 0), "{}", context("news"));
-    assert!(page("nightwave").hero.is_some_and(|hero| hero.season.is_some() && hero.expiry.is_some()), "{}", context("nightwave"));
+    let wave = parse_nightwave(answer(&raw, &names, "nightwave"), String::new(), raw["Time"].as_i64().unwrap()).unwrap();
+    assert!(wave.season.is_some() && wave.expiry.is_some() && !wave.challenges.is_empty(), "{}", context("nightwave"));
     assert_eq!(page("constructionProgress").progress.len(), 2, "{}", context("construction"));
     for section in ["sortie", "archonHunt", "voidTrader", "steelPath", "simaris", "sentientOutposts"] {
       assert_eq!(page(section).entries.len(), 1, "{}", context(section));

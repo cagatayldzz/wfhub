@@ -57,6 +57,23 @@ class Settings(context: Context) {
     prefs.edit().putString("objectives", value).apply()
   }
 
+  /** The ticked Nightwave challenges as the core stores them (`nightwave_set_done`). */
+  var nightwaveDone by mutableStateOf(prefs.getString("nightwaveDone", "") ?: "")
+    private set
+
+  fun updateNightwaveDone(value: String) {
+    nightwaveDone = value
+    prefs.edit().putString("nightwaveDone", value).apply()
+  }
+
+  var nightwaveHideDone by mutableStateOf(prefs.getBoolean("nightwaveHideDone", false))
+    private set
+
+  fun updateNightwaveHideDone(value: Boolean) {
+    nightwaveHideDone = value
+    prefs.edit().putBoolean("nightwaveHideDone", value).apply()
+  }
+
   /** The favorite market items as the core stores them (`favorite_slugs`). */
   var marketFavorites by mutableStateOf(prefs.getString("marketFavorites", "") ?: "")
     private set

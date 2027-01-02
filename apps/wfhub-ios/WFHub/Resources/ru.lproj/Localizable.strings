@@ -333,3 +333,6 @@
 "activitiesVendors" = "Торговцы и награды";
 "recentOrders" = "Последние заявки";
 "search" = "Поиск";
+"nightwaveStanding" = "Репутация: %lld / %lld";
+"nightwaveHideDone" = "Скрыть выполненные";
+"nightwaveAllDone" = "Все испытания выполнены";

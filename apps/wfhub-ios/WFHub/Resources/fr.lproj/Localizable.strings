@@ -333,3 +333,6 @@
 "activitiesVendors" = "Marchands et récompenses";
 "recentOrders" = "Ordres récents";
 "search" = "Rechercher";
+"nightwaveStanding" = "%lld / %lld de réputation";
+"nightwaveHideDone" = "Masquer les terminés";
+"nightwaveAllDone" = "Tous les défis sont terminés";

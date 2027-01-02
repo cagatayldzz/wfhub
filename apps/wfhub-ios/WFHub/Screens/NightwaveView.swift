@@ -1,79 +1,152 @@
 import SwiftUI
 
-// Nightwave screen: hero card with the season countdown, then one row per active challenge.
-struct NightwaveView: View {
-  let value: [String: Any]
-  private var gold: Color { WFStyle.accent }
+private let nightwaveKinds = ["Daily", "Weekly", "Elite Weekly"]
 
-  var body: some View {
-    VStack(spacing: 0) {
-      hero
-      LazyVStack(spacing: 8) {
-        ForEach(Array((value["activeChallenges"] as? [[String: Any]] ?? []).enumerated()), id: \.offset) { _, challenge in
-          NightwaveChallengeRow(challenge: challenge)
-        }
-      }.padding(10)
-    }
-  }
+private enum NightwaveFilter: String, CaseIterable {
+  case all, daily, weekly
 
-  private var hero: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      Text(t("nightwave")).textCase(.uppercase).font(.system(size: 26, weight: .black)).foregroundStyle(gold)
-      if let season = value["season"] as? Int { Text(tf("seasonNumber", season)).font(.system(size: 16, weight: .medium)) }
-      Countdown(expiry: value["expiry"] as? String).font(.system(size: 16))
-    }
-    .foregroundStyle(.white)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.horizontal, 20).padding(.vertical, 24)
-    .background {
-      ZStack {
-        ThumbnailImage(url: URL(string: publicUrl(path: "sections/nightwave.jpg")), contentMode: .fill, maxPixelSize: 1200)
-        Color.black.opacity(0.5)
-      }
-    }
-    .clipShape(Rectangle())
+  func keeps(_ challenge: NightwaveChallenge) -> Bool {
+    self == .all || (challenge.kind == "Daily") == (self == .daily)
   }
 }
 
-private struct NightwaveChallengeRow: View {
-  let challenge: [String: Any]
-  private var gold: Color { WFStyle.accent }
+private func kindColor(_ kind: String) -> Color {
+  switch kind {
+  case "Daily": return WFStyle.dynamic(light: 0x3D6492, dark: 0x8FB8EA)
+  case "Elite Weekly": return WFStyle.dynamic(light: 0xA32F3A, dark: 0xF0747F)
+  default: return WFStyle.accent
+  }
+}
 
-  private var title: String { challenge["title"] as? String ?? "Challenge" }
-  private var kind: String {
-    if challenge["isDaily"] as? Bool == true { return "Daily" }
-    return challenge["isElite"] as? Bool == true ? "Elite Weekly" : "Weekly"
-  }
-  // Same file naming as the image assets use: no apostrophes, hyphenated, trailing roman numeral dropped.
-  private var slug: String {
-    var text = title.replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "\\s+", with: "-", options: .regularExpression)
-    text = text.replacingOccurrences(of: "(?:-\\s?|^)[IVXLCDMivxlcdm]+$", with: "", options: .regularExpression)
-    return text.lowercased()
-  }
+/// The Nightwave screen: the season and the standing earned from the open challenges, then the challenges to tick off. Drawn inside
+/// the scroll view of `DataScreen`. Android: `NightwaveScreen`.
+struct NightwaveView: View {
+  let answer: String
+  @AppStorage("nightwaveDone") private var marks = ""
+  @AppStorage("nightwaveHideDone") private var hideDone = false
+  @State private var filter = NightwaveFilter.all
 
   var body: some View {
-    HStack(spacing: 0) {
-      ZStack(alignment: .bottom) {
-        LinearGradient(
-          colors: [Color(red: 0.08, green: 0.08, blue: 0.08), Color(red: 0.15, green: 0.18, blue: 0.2), .black], startPoint: .bottom, endPoint: .top)
-        ThumbnailImage(url: URL(string: publicUrl(path: "nightwave/\(slug).png")), maxPixelSize: 192, showsPlaceholder: false)
-          .frame(width: 56, height: 56)
-          .frame(maxHeight: .infinity)
-        if let points = challenge["reputation"] as? Int {
-          Text("\(points)").font(.system(size: 12, weight: .semibold)).foregroundStyle(gold).padding(.bottom, 5)
-        }
-      }.frame(width: 80)
-
-      VStack(alignment: .leading, spacing: 2) {
-        Text(title).font(.system(size: 16, weight: .semibold))
-        Text(td(kind)).font(.system(size: 12, weight: .semibold)).foregroundStyle(gold)
-        Text(challenge["desc"] as? String ?? "").font(.system(size: 14)).foregroundStyle(.secondary).padding(.top, 4)
+    // Redrawn on its own so that a challenge leaves the list soon after it ends.
+    TimelineView(.periodic(from: .now, by: 30)) { context in
+      let now = Int64(context.date.timeIntervalSince1970)
+      if let page = try? parseNightwave(body: answer, stored: marks, nowUnix: now) {
+        content(page, now: now)
+      } else {
+        ContentUnavailableView(t("noDataFound"), systemImage: "tray")
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(10)
     }
-    .fixedSize(horizontal: false, vertical: true)
-    .clipShape(RoundedRectangle(cornerRadius: 8))
-    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.1), lineWidth: 1))
+  }
+
+  private func content(_ page: NightwavePage, now: Int64) -> some View {
+    let shown = page.challenges.filter { filter.keeps($0) && !(hideDone && $0.done) }
+    return LazyVStack(alignment: .leading, spacing: 10) {
+      header(page)
+      filters(page)
+      ForEach(nightwaveKinds, id: \.self) { kind in
+        let group = shown.filter { $0.kind == kind }
+        if !group.isEmpty {
+          HomeSectionHeader(title: td(kind))
+          ForEach(group, id: \.id) { challenge in
+            ChallengeCard(challenge: challenge, now: now) {
+              marks = nightwaveSetDone(
+                stored: marks, id: challenge.id, expiry: challenge.expiry, done: !challenge.done,
+                nowUnix: Int64(Date().timeIntervalSince1970))
+            }
+          }
+        }
+      }
+      if shown.isEmpty {
+        // Empty because everything is ticked and hidden, or because there is nothing.
+        let allDone = page.challenges.contains(where: filter.keeps)
+        ContentUnavailableView(t(allDone ? "nightwaveAllDone" : "noDataFound"), systemImage: allDone ? "checkmark.seal" : "tray")
+          .padding(.top, 24)
+      }
+    }.padding(12)
+  }
+
+  private func header(_ page: NightwavePage) -> some View {
+    VStack(alignment: .leading, spacing: 12) {
+      HStack(alignment: .firstTextBaseline) {
+        if let season = page.season { Text(tf("seasonNumber", Int(season))).font(.title2.weight(.heavy)) }
+        Spacer(minLength: 8)
+        HStack(spacing: 5) {
+          Image(systemName: "clock").accessibilityHidden(true)
+          Countdown(expiry: page.expiry)
+        }.font(.subheadline)
+      }
+      VStack(alignment: .leading, spacing: 6) {
+        Text(tf("nightwaveStanding", Int(page.pointsDone), Int(page.pointsTotal))).font(.headline.monospacedDigit())
+        ProgressView(value: Double(page.pointsDone), total: Double(max(page.pointsTotal, 1))).tint(WFStyle.accent)
+        Text(tf("checklistProgress", Int(page.done), page.challenges.count)).font(.footnote).foregroundStyle(.white.opacity(0.7))
+      }
+    }
+    .foregroundStyle(.white)
+    .padding(16)
+    .padding(.top, 44)
+    .background {
+      ZStack {
+        Color.black
+        ThumbnailImage(url: URL(string: page.image), contentMode: .fill, maxPixelSize: 1200)
+        LinearGradient(colors: [.black.opacity(0.25), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+      }
+      .accessibilityHidden(true)
+    }
+    .clipShape(RoundedRectangle(cornerRadius: 12))
+  }
+
+  private func filters(_ page: NightwavePage) -> some View {
+    VStack(alignment: .trailing, spacing: 8) {
+      // The number on a segment is what is still to do there.
+      Picker(t("nightwave"), selection: $filter) {
+        ForEach(NightwaveFilter.allCases, id: \.self) { value in
+          Text("\(t(value.rawValue)) (\(page.challenges.filter { value.keeps($0) && !$0.done }.count))").tag(value)
+        }
+      }.pickerStyle(.segmented)
+      Toggle(t("nightwaveHideDone"), isOn: $hideDone).font(.subheadline).tint(WFStyle.accent).padding(.horizontal, 4)
+    }
+  }
+}
+
+/// One challenge; a tap anywhere on the card ticks it or takes the tick back.
+private struct ChallengeCard: View {
+  let challenge: NightwaveChallenge
+  let now: Int64
+  let toggle: () -> Void
+
+  var body: some View {
+    let color = kindColor(challenge.kind)
+    Button(action: toggle) {
+      WFCard {
+        HStack(spacing: 12) {
+          ThumbnailImage(url: URL(string: challenge.image), maxPixelSize: 192, showsPlaceholder: false)
+            .frame(width: 40, height: 40)
+            .frame(width: 52, height: 52)
+            .background(WFStyle.artwork, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(color.opacity(0.5)))
+            .accessibilityHidden(true)
+          VStack(alignment: .leading, spacing: 4) {
+            Text(challenge.title).font(.headline).strikethrough(challenge.done)
+            Text(challenge.desc).font(.subheadline).foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+              Text("+\(challenge.points.formatted())").foregroundStyle(color)
+              // Plain text, not `Countdown`: a timeline of its own takes all the width the row offers.
+              if let expiry = challenge.expiry, let left = countdown(expiry: expiry, nowUnix: now) {
+                Label(left, systemImage: "clock").labelStyle(.titleAndIcon).foregroundStyle(.secondary)
+              }
+            }.font(.caption.weight(.bold).monospacedDigit())
+          }
+          .multilineTextAlignment(.leading)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          Image(systemName: challenge.done ? "checkmark.circle.fill" : "circle").font(.title2)
+            .foregroundStyle(challenge.done ? WFStyle.accent : Color.secondary)
+            .accessibilityHidden(true)
+        }
+      }
+      .opacity(challenge.done ? 0.55 : 1)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(challenge.done ? .isSelected : [])
   }
 }

@@ -334,3 +334,6 @@
 "activitiesWorld" = "World";
 "activitiesVendors" = "Traders & rewards";
 "recentOrders" = "Recent orders";
+"nightwaveStanding" = "%lld / %lld standing";
+"nightwaveHideDone" = "Hide completed";
+"nightwaveAllDone" = "All challenges done";

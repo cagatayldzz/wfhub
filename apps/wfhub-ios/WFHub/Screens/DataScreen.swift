@@ -86,7 +86,7 @@ struct DataScreen: View {
               }.padding(12)
             } else if let object = data as? [String: Any] {
               if route.endpoint == "nightwave" {
-                NightwaveView(value: object)
+                NightwaveView(answer: answerText)
               } else if route.endpoint == "archonHunt" {
                 HuntView(value: object)
               } else if route.endpoint == "voidTrader" {

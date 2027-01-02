@@ -333,3 +333,6 @@
 "activitiesVendors" = "상인 및 보상";
 "recentOrders" = "최근 주문";
 "search" = "검색";
+"nightwaveStanding" = "평판 %lld / %lld";
+"nightwaveHideDone" = "완료 항목 숨기기";
+"nightwaveAllDone" = "모든 도전 완료";
