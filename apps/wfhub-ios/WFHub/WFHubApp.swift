@@ -110,7 +110,7 @@ struct RootView: View {
       NavigationStack { CodexCategoriesView().seasonalBackground() }.tabItem { Label(t("codex"), systemImage: "book") }.tag(3)
       NavigationStack {
         ProfileView { withAnimation { replayingTour = true } }.seasonalBackground()
-      }.tabItem { Label(t("settingsProfile"), systemImage: "gearshape") }.tag(4)
+      }.tabItem { Label(t("settings"), systemImage: "gearshape") }.tag(4)
     }
     .id(language + colorTheme)
   }

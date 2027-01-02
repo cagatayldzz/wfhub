@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WFHub store visuals</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --gold: #e6c772; --card: #1c1c1e; --dim: #98989f; --line: rgba(84,84,88,.55); }
+  body { background: #111; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, Helvetica, sans-serif; }
+  body.single { background: #000; overflow: hidden; }
+  img { display: block; }
+  svg { display: block; flex: none; }
+
+  /* Gallery */
+  .group { padding: 28px 28px 0; }
+  .group h2 { font-size: 20px; margin-bottom: 14px; }
+  .row { display: flex; gap: 20px; overflow-x: auto; padding-bottom: 16px; align-items: flex-start; }
+  figure { flex: none; }
+  figcaption { font-size: 12px; color: var(--dim); margin-top: 8px; }
+  figcaption a { color: var(--gold); margin-left: 8px; }
+  .scaler { overflow: hidden; }
+  .scaler > .board { transform-origin: 0 0; }
+
+  /* Store board */
+  .board { position: relative; overflow: hidden; background: #050505; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .abs { position: absolute; }
+  .headline { position: absolute; left: 0; right: 0; text-align: center; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+  .rule { position: absolute; left: 50%; transform: translateX(-50%); background: var(--gold); border-radius: 99px; }
+  .frame { position: absolute; background: #000; border-style: solid; border-color: #5a4c28; box-shadow: 0 0 120px rgba(230,199,114,.28); overflow: hidden; }
+  .chip { position: absolute; display: flex; align-items: center; background: var(--card); border: 2px solid #8a7848; border-radius: .54em; font-weight: 700; white-space: nowrap; padding: .6em .85em .6em .65em; gap: .48em; box-shadow: 0 0 1.4em rgba(0,0,0,.65), 0 0 1.8em rgba(230,199,114,.18); }
+  .chip i { width: .27em; height: 1.08em; background: var(--gold); border-radius: 9px; }
+
+  /* App screen, drawn in points */
+  .screen { position: relative; overflow: hidden; background: #000; transform-origin: 0 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Helvetica, sans-serif; line-height: 1.22; letter-spacing: -.01em; }
+  .android .screen { font-family: Roboto, "Helvetica Neue", Arial, sans-serif; }
+  .dim { color: var(--dim); }
+  .gold { color: var(--gold); }
+  .status { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+  .status .right { display: flex; gap: 6px; align-items: center; }
+  .content { padding: 0 16px; }
+  .large { font-size: 34px; font-weight: 700; margin-bottom: 14px; }
+  .head { display: flex; align-items: center; gap: 8px; margin: 26px 0 14px; font-size: 20px; font-weight: 600; }
+  .head i { width: 3px; height: 18px; background: var(--gold); border-radius: 2px; }
+  .head small { margin-left: auto; font-size: 15px; font-weight: 400; }
+  .card { background: var(--card); border-radius: 12px; overflow: hidden; }
+  .line { display: flex; align-items: center; gap: 12px; padding: 12px 14px; position: relative; }
+  .line + .line::before { content: ""; position: absolute; left: var(--inset, 58px); right: 0; top: 0; height: .5px; background: var(--line); }
+  .line .grow { flex: 1; min-width: 0; }
+  .line b { display: block; font-size: 14px; font-weight: 600; }
+  .line span.sub { display: block; font-size: 12px; color: var(--dim); margin-top: 2px; }
+  .line .trail { font-size: 13px; font-weight: 600; color: var(--dim); }
+  .box { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; flex: none; background: rgba(230,199,114,.14); color: var(--gold); }
+  .grid { display: grid; gap: 10px; }
+
+  .welcome { font-size: 15px; color: var(--dim); margin-top: 12px; }
+  .name { font-size: 32px; font-weight: 900; color: var(--gold); margin-bottom: 8px; }
+  .reset { background: var(--card); border-radius: 12px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; color: var(--gold); }
+  .reset small { display: block; font-size: 11px; color: var(--dim); }
+  .reset b { display: block; font-size: 15px; color: #fff; }
+  .banner { height: 122px; margin-top: 26px; border-radius: 12px; border: 1px solid rgba(230,199,114,.35); position: relative; overflow: hidden; display: flex; align-items: center; padding: 0 20px; font-size: 22px; font-weight: 900; color: var(--gold); }
+  .banner img, .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right; }
+  .banner::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.4); }
+  .banner b { position: relative; z-index: 1; }
+  .strip { display: flex; gap: 10px; margin-right: -16px; overflow: hidden; }
+  .world { flex: none; width: 114px; background: var(--card); border-radius: 12px; padding: 12px; color: var(--gold); }
+  .world small { display: block; font-size: 12px; font-weight: 600; color: var(--dim); margin-top: 8px; white-space: nowrap; }
+  .world b { display: block; font-size: 20px; color: #fff; margin: 7px 0; }
+  .world em { font-style: normal; font-size: 13px; font-weight: 600; color: #fff; }
+
+  .hero { position: relative; overflow: hidden; border-radius: 12px; border: 1px solid rgba(230,199,114,.35); padding: 18px; }
+  .hero div { position: relative; }
+  .tile { background: var(--card); border-radius: 12px; padding: 12px; height: 120px; }
+  .tile .top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .tile img { width: 44px; height: 44px; }
+  .count { font-size: 14px; font-weight: 900; color: var(--gold); background: rgba(230,199,114,.16); border-radius: 99px; padding: 4px 10px; }
+  .tile > b { display: block; font-size: 15px; margin: 8px 0; }
+  .tile small { display: block; font-size: 12px; color: var(--dim); }
+  .tile em { display: block; font-size: 12px; font-style: normal; font-weight: 700; color: var(--gold); }
+
+  .search { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 24px; padding: 13px 16px; font-size: 17px; color: #5c5c61; }
+  .search svg { color: var(--gold); }
+  .segment { display: grid; grid-template-columns: 1fr 1fr; background: var(--card); border-radius: 18px; padding: 2px; font-size: 13px; text-align: center; margin-bottom: 10px; }
+  .segment span { padding: 7px; border-radius: 16px; }
+  .segment span:first-child { background: #5b5b60; font-weight: 600; }
+  .price { display: flex; align-items: center; gap: 5px; font-size: 16px; font-weight: 900; color: var(--gold); }
+  .price i { width: 8px; height: 8px; background: currentColor; transform: rotate(45deg); }
+  .order { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--card); border-radius: 14px; }
+  .order img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; flex: none; }
+  .order .grow { flex: 1; min-width: 0; }
+  .order b { display: block; font-size: 16px; }
+  .order .grow span { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--dim); margin-top: 4px; }
+  .order .price { font-size: 20px; }
+  .copy { width: 40px; height: 40px; border-radius: 50%; background: rgba(230,199,114,.16); color: var(--gold); display: grid; place-items: center; flex: none; }
+
+  .mastery { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(230,199,114,.35); background: rgba(230,199,114,.12); font-size: 15px; font-weight: 700; }
+  .mastery svg:first-child { color: var(--gold); }
+  .art { background: linear-gradient(#141417, #262e36, #000); border-radius: 10px; padding: 10px; text-align: center; }
+  .art img { width: 100%; height: 100px; object-fit: contain; }
+  .art b { display: flex; align-items: center; justify-content: center; min-height: 40px; font-size: 13px; }
+  .art small { font-size: 12px; color: var(--dim); }
+
+  .avatar { width: 88px; height: 88px; border-radius: 50%; margin: 0 auto 8px; }
+  .group-title { font-size: 15px; font-weight: 500; color: var(--dim); margin: 22px 16px 8px; }
+  .setting { display: flex; align-items: center; gap: 12px; padding: 8px 16px; min-height: 52px; font-size: 17px; position: relative; }
+  .setting + .setting::before { content: ""; position: absolute; left: 16px; right: 0; top: 0; height: .5px; background: var(--line); }
+  .setting .ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; }
+  .setting .value { margin-left: auto; color: var(--dim); display: flex; gap: 6px; align-items: center; }
+  .setting .value.pick { color: var(--gold); }
+  .stat { background: var(--card); border-radius: 14px; padding: 14px; }
+  .stat .ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; }
+  .stat b { display: block; font-size: 22px; font-weight: 800; margin-top: 8px; }
+  .stat small { font-size: 13px; color: var(--dim); }
+
+  /* Navigation */
+  .tabs { position: absolute; display: flex; background: rgba(38,38,40,.9); border: .5px solid rgba(255,255,255,.18); backdrop-filter: blur(14px); }
+  .tabs.bottom { left: 21px; right: 21px; bottom: 20px; height: 62px; border-radius: 31px; padding: 3px; }
+  .tabs.bottom span { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10px; font-weight: 600; border-radius: 30px; }
+  .tabs.bottom span.on { background: rgba(0,0,0,.35); color: var(--gold); }
+  .tabs.top { left: 50%; transform: translateX(-50%); top: 38px; border-radius: 30px; padding: 4px; font-size: 15px; font-weight: 500; }
+  .tabs.top span { padding: 7px 18px; border-radius: 22px; }
+  .tabs.top span.on { background: rgba(0,0,0,.45); color: var(--gold); }
+  .tabs.side { right: 14px; bottom: 24px; flex-direction: column; border-radius: 28px; padding: 4px; }
+  .tabs.side span { width: 44px; height: 46px; display: grid; place-items: center; border-radius: 24px; }
+  .tabs.side span.on { background: rgba(0,0,0,.4); color: var(--gold); }
+  .tabs.material { left: 0; right: 0; bottom: 0; height: 88px; border: 0; background: #121214; padding-top: 10px; }
+  .tabs.material span { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: var(--dim); }
+  .tabs.material u { text-decoration: none; width: 60px; height: 30px; display: grid; place-items: center; border-radius: 16px; }
+  .tabs.material span.on { color: var(--gold); }
+  .tabs.material span.on u { background: rgba(230,199,114,.18); }
+</style>
+</head>
+<body>
+<script>
+'use strict';
+
+/* ───────────── Content: edit texts, prices and counts here ───────────── */
+const SLIDES = {
+  home:       { title: ['Your Warframe day', 'at a glance'],  chips: ['Home Screen widgets', 'Daily checklist'] },
+  activities: { title: ['Every activity', 'in one place'],    chips: ['Live timers', 'Fissures · Sorties'] },
+  market:     { title: ['Market prices', 'instantly'],        chips: ['Sell · Buy', 'Copy trade message'] },
+  codex:      { title: ['Browse the full', 'item catalogue'], chips: ['24 categories', 'Mastery checklist'] },
+  profile:    { title: ['Your platform,', 'your language'],   chips: ['15 languages', '22 themes'] },
+};
+/* Google Play replaces these: Android has widgets, but not under the iOS name. */
+const ANDROID_CHIPS = {
+  home: ['Widgets', 'Daily checklist'],
+};
+const BRAND = { name: 'WFHub', sub: ['Activity & ', 'Market Tracker'], chips: ['Daily checklist', '24 categories'] };
+
+const ROOT = '../apps/wfhub-web/public/';
+const ICON = '../apps/wfhub-ios/WFHub/Assets.xcassets/IconPreview-Default.imageset/';
+const ICON_SRC = 'store/app-store/icon.png';
+const LOGO = '../apps/wfhub-ios/WFHub/Assets.xcassets/Logo.imageset/logo.png';
+
+const WORLDS = [['moon','Plains of Eidolon','Night','4:48'], ['snow','Orb Vallis','Cold','12:36'], ['drop','Cambion Drift','Vome','4:48'], ['shield','Zariman Ten Zero','Grineer','4:48'], ['moon','Earth Forests','Night','3:05:48'], ['moon','Duviri','Fear','1:05:48']];
+const MISSIONS = [['scope','Sortie','Phorid · Infestation','4:05:48'], ['diamond','Archon Hunt','Archon Nira · Amber Archon Shard','1d 11h 5m'], ['shieldFill','Shotgun Riven Mod',"Teshin's offer this week · 75 Steel Essence",'1d 11h 5m'], ['cycle',"This week's Circuit",'Nekros · Valkyr · Oberon',''], ['ring','Daily Checklist','0 of 10 done','']];
+const ACTIVITIES = [['fissures','Fissures',32], ['alerts','Alerts',2], ['sortie','Sortie',0,'Phorid','4:05:37'], ['archon-hunt','Archon Hunt',0,'Archon Nira','1d 11h 5m'], ['steel-path','Steel Path',0,'Shotgun Riven Mod','1d 11h 5m'], ['invasions','Invasions',0], ['arbitration','Arbitration',0], ['void-trader','Void Trader',0]];
+const ORDERS = [['arcane','Arcane Thermodynamic','Wingbreaker543 · R0 · ×7',6], ['tatsu','Tatsu Prime Handle','WOMODELIZHI · ×1',35], ['narrow','Narrow Minded','chancy95042M · R10 · ×1',65], ['cascadia','Cascadia Accuracy','Sabotage2477 · R0 · ×7',2], ['caustic','Caustic Fortuity','DuDZHX · R0 · ×1',10], ['sancti','Sancti Magistar','chenwqbz · ×2',25], ['blood-rush','Blood Rush','xYeasx · R0 · ×4',9]];
+const CODEX = [
+  ['Arsenal', '853', [['warframes','Warframes','123'], ['primary','Primary','197'], ['secondary','Secondary','148'], ['melee','Melee','262']]],
+  ['Upgrades', '4,914', [['mods','Mods','1,543'], ['arcanes','Arcanes','168'], ['relics','Relics','3,203']]],
+  ['Companions & Vehicles', '283', [['pets','Pets','66'], ['sentinels','Sentinels','17'], ['sentinelweapons','Sentinel Weapons','24'], ['archwing','Archwing','5'], ['arch-gun','Arch Gun','20'], ['arch-melee','Arch Melee','9'], ['railjack','Railjack','142']]],
+];
+
+/* ───────────── Icons ───────────── */
+const PATHS = {
+  house: 'F M2 11 12 2.5 22 11l-1.4 1.6L12 5.4l-8.6 7.2zM5 12.6 12 7l7 5.6V21h-5v-5h-4v5H5z',
+  bolt: 'F M13.5 1 4 14h7l-1.5 9L20 9.5h-7z',
+  bag: 'F M8 7V6a4 4 0 0 1 8 0v1h3.2L21 20q0 2-2 2H5q-2 0-2-2L4.8 7zm2 0h4V6a2 2 0 0 0-4 0z',
+  book: 'F M2 4q5-2 9 1v15q-4-2.5-9-1zM22 4q-5-2-9 1v15q4-2.5 9-1z',
+  gear: 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 2h4l.6 2.8 2.4 1.4 2.7-.9 2 3.5-2.100 1.9v2.6l2.100 1.9-2 3.5-2.700-.9-2.4 1.400L14 22h-4l-.6-2.800L7 17.800l-2.700.9-2-3.5 2.100-1.900v-2.600L2.300 8.800l2-3.5 2.700.9 2.400-1.4z',
+  sunrise: 'M3 18h18M5 22h14M7 18a5 5 0 0 1 10 0M12 4v4M4.5 9.5l2.5 2.5M19.500 9.500 17 12',
+  calendar: 'M4 5h16v15H4zM4 9.500h16M8 3v4M16 3v4M8 13.500h.1M12 13.500h.1M16 13.500h.1M8 16.500h.1M12 16.500h.1',
+  moon: 'F M10 3a9 9 0 1 0 10 12A8 8 0 0 1 10 3zM17 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z',
+  snow: 'M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M9 3.500l3 2.500 3-2.500M9 20.500l3-2.500 3 2.500',
+  drop: 'F M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13z',
+  shield: 'M12 3l8 3v6q-1 6-8 9-7-3-8-9V6zM12 3v18',
+  shieldFill: 'F M12 3l8 3v6q-1 6-8 9-7-3-8-9V6z',
+  scope: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 2v7M12 15v7M2 12h7M15 12h7',
+  diamond: 'F M12 2l10 10-10 10L2 12z',
+  cycle: 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5',
+  ring: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  chevron: 'M9 5l7 7-7 7',
+  updown: 'M7 9l5-5 5 5M7 15l5 5 5-5',
+  search: 'M10.500 3a7.500 7.500 0 1 0 0 15 7.500 7.500 0 0 0 0-15zM16 16l5 5',
+  copy: 'M8 7h8l4 4v10H8zM16 7v4h4M8 17H4V3h8l3 3',
+  checklist: 'M3 6l2 2 3-4M11 6h10M11 18h10M5.500 15.500a2.500 2.500 0 1 0 .1 0',
+  person: 'F M12 3a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zM3 21q1-7 9-7t9 7z',
+  game: 'F M7 6h10a6 6 0 0 1 5 10q-2 4-5 0l-1-1H8l-1 1q-3 4-5 0A6 6 0 0 1 7 6z',
+  store: 'F M8 7V6a4 4 0 0 1 8 0v1h3l2 15H3L5 7zm2 0h4V6a2 2 0 0 0-4 0z',
+  palette: 'F M12 2a10 10 0 1 0 0 20c3 0 1-4 3-5s7 1 7-5C22 6 17 2 12 2z',
+  app: 'F M7 3h10q4 0 4 4v10q0 4-4 4H7q-4 0-4-4V7q0-4 4-4z',
+  squares: 'F M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z',
+  widgets: 'F M2 5h9v6H2zM2 13h9v6H2zM13 5h9v14h-9z',
+  half: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 6v12M15 7v10M17.500 9v6',
+  check: 'M5 12l5 5 9-11',
+};
+const icon = (name, size = 20) => {
+  const d = PATHS[name], fill = d.startsWith('F ');
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="${fill ? 'none' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${fill ? d.slice(2) : d}"/></svg>`;
+};
+const TABS = [['house','Home','home'], ['bolt','Activities','activities'], ['bag','Market','market'], ['book','Codex','codex'], ['gear','Settings','profile']];
+
+/* ───────────── App components ───────────── */
+const head = (title, trail = '') => `<div class="head"><i></i>${title}${trail}</div>`;
+const cols = (n, html) => `<div class="grid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${html}</div>`;
+
+const Reset = (ic, label, value) => `<div class="reset">${icon(ic, 20)}<div><small>${label}</small><b>${value}</b></div></div>`;
+const World = ([ic, place, state, time]) => `<div class="world">${icon(ic, 22)}<small>${place}</small><b>${state}</b><em>${time}</em></div>`;
+const Mission = ([ic, title, sub, trail]) => `<div class="line"><div class="box">${icon(ic, 19)}</div><div class="grow"><b>${title}</b><span class="sub">${sub}</span></div><span class="trail">${trail || (ic === 'ring' ? icon('chevron', 12) : '')}</span></div>`;
+const Baro = () => `<div class="hero"><img src="${ROOT}sections/baro-ki-teer.png"><div>
+  <b class="gold" style="font-size:12px;font-weight:900">ON THE WAY</b><div style="font-size:22px;font-weight:900">Baro Ki'Teer</div>
+  <div style="font-size:15px;opacity:.85">Orcus Relay (Pluto)</div><div style="font-size:15px;margin-top:8px">Arrives in <b>6d 1h 5m</b></div></div></div>`;
+const Activity = ([img, title, count, detail, time]) => `<div class="tile"><div class="top"><img src="${ROOT}activities/${img}.png">${count ? `<span class="count">${count}</span>` : ''}</div><b>${title}</b><small>${detail || ''}</small><em>${time || ''}</em></div>`;
+const Order = ([img, name, info, price]) => { const [user, ...rest] = info.split(' · '); return `<div class="order"><img src="images/designs/${img}.jpg"><div class="grow"><b>${name}</b><span>${rest.join(' · ')}</span><span>${icon('person', 11)}${user}</span></div><span class="price"><i></i>${price}</span><span class="copy">${icon('copy', 17)}</span></div>`; };
+const Category = ([img, title, count]) => `<div class="art"><img src="${ROOT}codex/${img}.png"><b>${title}</b><small>${count}</small></div>`;
+const Setting = ([ic, color, title, value = '', kind = 'nav']) => `<div class="setting"><span class="ico" style="background:${color}">${icon(ic, 18)}</span>${title}<span class="value ${kind === 'pick' ? 'pick' : ''}">${value}${kind === 'text' ? '' : icon(kind === 'pick' ? 'updown' : 'chevron', 13)}</span></div>`;
+const Group = (title, rows) => `${title ? `<div class="group-title">${title}</div>` : ''}<div class="card" style="border-radius:14px">${rows.map(Setting).join('')}</div>`;
+
+const SCREENS = {
+  home: (wide) => `
+    <div class="welcome">Welcome</div><div class="name">Tenno</div>
+    ${cols(2, Reset('sunrise', 'Daily reset', '11:05:48') + Reset('calendar', 'Weekly reset', '1d 11h 5m'))}
+    <div class="banner"><img src="${ROOT}sections/events.png"><b>TAU 2026</b></div>
+    ${head('Open worlds', '<small class="gold">View all</small>')}
+    <div class="strip">${WORLDS.map(World).join('')}</div>
+    ${head('Missions')}<div class="card">${MISSIONS.map(Mission).join('')}</div>
+    ${wide ? `<div style="margin-top:20px">${Baro()}</div>${head('Alerts')}<div class="card">${Mission(['shieldFill','Outer Terminus (Pluto)','Forma, Orokin Reactor, Orokin Catalyst, 10,000 cr','1d 3h 5m'])}</div>` : ''}`,
+  activities: (wide) => `
+    <div class="large">Activities</div>${Baro()}
+    ${head('Missions')}${cols(wide ? 4 : 2, ACTIVITIES.map(Activity).join(''))}`,
+  market: (wide) => `
+    <div class="large">Market</div><div class="segment"><span>Trade</span><span>Store</span></div><div class="search">${icon('search', 20)}Search</div>
+    ${head('Recent orders')}<div class="segment"><span>Sell</span><span>Buy</span></div>
+    <div class="grid">${(wide ? ORDERS.concat(ORDERS) : ORDERS).map(Order).join('')}</div>`,
+  codex: (wide) => `
+    <div class="large">Codex</div><div class="search">${icon('search', 20)}Search frames, weapons, mods…</div>
+    <div class="mastery">${icon('checklist', 22)}Mastery Level<span style="margin-left:auto">${icon('chevron', 12)}</span></div>
+    ${CODEX.map(([title, total, list]) => head(title, `<small class="dim">${total}</small>`) + cols(3, list.map(Category).join(''))).join('')}`,
+  profile: () => `
+    <div class="large">Settings</div>
+    <img class="avatar" src="${LOGO}"><div style="text-align:center;margin-bottom:22px"><div style="font-size:22px;font-weight:700">Tenno</div><div class="dim" style="font-size:15px">PC</div></div>
+    ${cols(2, [['check', '#2e9e6b', '0', 'Mastery Level · Completed'], ['checklist', '#e5811f', '0/10', 'Daily Checklist']].map(([ic, color, value, label]) => `<div class="stat"><span class="ico" style="background:${color}">${icon(ic, 18)}</span><b>${value}</b><small>${label}</small></div>`).join(''))}
+    <div style="height:22px"></div>
+    ${Group('', [['person','#3478f6','Tenno Name','Tenno','text'], ['game','#8e5bd9','Platform','PC','pick']])}
+    ${Group('Store', [['store','#d99a0b','Store','0 gold']])}
+    ${Group('Look', [['palette','#e5811f','Theme','Default'], ['app','#8e5bd9','App icon'], ['squares','#3478f6','Edit home screen'], ['widgets','#0f8a9d','How to add widgets'], ['half','#727c8c','Appearance','Dark','pick']])}`,
+};
+
+/* ───────────── Device ───────────── */
+const statusIcons = (android) => android
+  ? `<svg width="36" height="15" viewBox="0 0 36 15" fill="#fff"><path d="M0 4q9-8 18 0l-9 11z"/><path d="M27 2h3V0h3v2h3v13h-9z"/></svg>`
+  : `<svg width="72" height="13" viewBox="0 0 72 13" fill="#fff"><path d="M0 9h3v4H0zM5 6h3v7H5zM10 3h3v10h-3zM15 0h3v13h-3zM23 4q8-7 16 0l-2.500 2.500q-5.500-4.500-11 0zM27 8q4-3 8 0l-4 5z"/><rect x="45" width="25" height="13" rx="4" fill="#34c759"/><rect x="71" y="4" width="1.500" height="5"/><path d="M59 1l-6 7h4l-2 5 7-7h-4z" fill="#111"/></svg>`;
+
+/* Screen sizes in points: w × h is what the app is laid out in. */
+const DEVICES = {
+  phone:   { w: 393, h: 860,  status: 62, nav: 'bottom' },
+  pad:     { w: 1032, h: 1300, status: 32, nav: 'top' },
+  duo:     { w: 466, h: 660,  status: 0,  nav: 'side' },
+  android: { w: 411, h: 900,  status: 52, nav: 'material' },
+  tablet:  { w: 800, h: 1240, status: 40, nav: 'material' },
+};
+
+function Nav(kind, tab) {
+  const items = TABS.map(([ic, label, id]) => {
+    const on = id === tab ? 'on' : '';
+    if (kind === 'top') return `<span class="${on}">${label}</span>`;
+    if (kind === 'side') return `<span class="${on}">${icon(ic, 25)}</span>`;
+    if (kind === 'material') return `<span class="${on}"><u>${icon(ic, 22)}</u>${label}</span>`;
+    return `<span class="${on}">${icon(ic, 24)}${label}</span>`;
+  }).join('');
+  return `<nav class="tabs ${kind}">${items}</nav>`;
+}
+
+function AppScreen(device, tab, width) {
+  const d = DEVICES[device], android = d.nav === 'material';
+  const time = android ? '9:41' : '09:41';
+  let status = '';
+  if (d.status) status = `<div class="status" style="height:${d.status}px;padding:${device === 'phone' ? '6px 32px 0 52px' : '0 18px'};font-size:${device === 'phone' ? 17 : 14}px"><span>${time}${device === 'pad' ? ' &nbsp;Sat Jan 2 &nbsp;WFHub' : ''}</span><span class="right">${statusIcons(android)}</span></div>`;
+  const top = { pad: 58, duo: 16, phone: tab === 'home' ? 20 : 44, android: 18, tablet: 18 }[device];
+  const side = device === 'duo' ? '<div class="abs" style="right:12px;top:52px;font-weight:700;font-size:17px">09:41</div>' : '';
+  return `<div class="screen" style="width:${d.w}px;height:${d.h}px;transform:scale(${width / d.w})">
+    ${status}<div class="content" style="padding-top:${top}px;${device === 'duo' ? 'padding-right:66px' : ''}">${SCREENS[tab](device === 'pad' || device === 'tablet')}</div>
+    ${side}${Nav(d.nav, tab)}</div>`;
+}
+
+/* x, y = top-left of the frame; width = screen width in board pixels. */
+function Device(device, tab, { x, y, width, border, radius, rotate = 0 }) {
+  const d = DEVICES[device], height = d.h * width / d.w;
+  return `<div class="frame ${d.nav === 'material' ? 'android' : ''}" style="left:${x}px;top:${y}px;width:${width + border * 2}px;height:${height + border * 2}px;border-width:${border}px;border-radius:${radius}px;transform:rotate(${rotate}deg)">${AppScreen(device, tab, width)}</div>`;
+}
+
+/* ───────────── Board components ───────────── */
+function Backdrop(w, h, cx, cy, r) {
+  const ring = (k, extra = '') => `<circle cx="${cx}" cy="${cy}" r="${r * k}" fill="none" stroke="rgba(230,199,114,.15)" stroke-width="${r / 260}" ${extra}/>`;
+  return `<div class="abs" style="inset:0;background:radial-gradient(circle at ${cx}px ${cy}px, rgba(230,199,114,.13), transparent ${r * 1.7}px)"></div>
+    <svg class="abs" width="${w}" height="${h}">${ring(1)}${ring(1.22, `stroke-dasharray="${r / 45} ${r / 18}"`)}${ring(1.44)}</svg>`;
+}
+const Chip = (text, { x, y, size, rotate }) => `<div class="chip" style="left:${x}px;top:${y}px;font-size:${size}px;transform:rotate(${rotate}deg)"><i></i>${text}</div>`;
+
+/* One screenshot: headline, device, two floating labels. Positions are fractions of the board. */
+function Shot(w, h, device, tab) {
+  const slide = SLIDES[tab];
+  const android = device === 'android' || device === 'tablet';
+  const chips = (android && ANDROID_CHIPS[tab]) || slide.chips;
+  const L = {
+    phone:   { t: .064, f: .077, dy: .222, sw: .765, border: .012, radius: .11,  c1: [.47, .455], c2: [.022, .80], chip: .041 },
+    android: { t: .052, f: .075, dy: .232, sw: .74,  border: .011, radius: .09,  c1: [.72, .455], c2: [.022, .80], chip: .040 },
+    pad:     { t: .049, f: .058, dy: .232, sw: .775, border: .007, radius: .035, c1: [.59, .46],  c2: [.018, .80], chip: .032 },
+    tablet:  { t: .047, f: .062, dy: .224, sw: .77,  border: .008, radius: .035, c1: [.74, .455], c2: [.022, .80], chip: .034 },
+    duo:     { t: .06,  f: .064, dy: .248, sw: .72,  border: .01,  radius: .085, c1: [.55, .47],  c2: [.022, .81], chip: .035 },
+  }[device];
+  const width = w * L.sw, border = w * L.border, top = h * L.t, f = w * L.f;
+  return Backdrop(w, h, w / 2, h * .346, w * .447)
+    + `<div class="headline" style="top:${top}px;font-size:${f}px">${slide.title[0]}</div>`
+    + `<div class="headline gold" style="top:${top + f * 1.22}px;font-size:${f * 1.3}px">${slide.title[1]}</div>`
+    + `<div class="rule" style="top:${top + f * 2.93}px;width:${w * .117}px;height:${w * .0068}px"></div>`
+    + Device(device, tab, { x: (w - width) / 2 - border, y: h * L.dy, width, border, radius: w * L.radius })
+    + Chip(chips[0], { x: w * (tab === 'profile' ? Math.min(L.c1[0] + .14, .63) : L.c1[0]), y: h * L.c1[1], size: w * L.chip, rotate: 3 })
+    + Chip(chips[1], { x: w * L.c2[0], y: h * L.c2[1], size: w * L.chip, rotate: -3 });
+}
+
+/* Landscape cover: App Store header and Google Play feature graphic. Laid out on 1024 × 500 units. */
+function Cover(w, h, device) {
+  const u = h / 500, x = (w - 1024 * u) / 2, wide = w / h > 2.2;
+  const left = wide ? 260 * (u / 3.292) : 68 * u, X = (v) => x + v * u;
+  const diamond = (a, b) => `<div class="abs" style="left:${X(a)}px;top:${b * u}px;width:${7 * u}px;height:${7 * u}px;background:#8a7848;transform:rotate(45deg)"></div>`;
+  return Backdrop(w, h, X(740), 250 * u, 235 * u) + diamond(440, 51) + diamond(388, 246)
+    + `<img class="abs" src="${ICON_SRC}" style="left:${left}px;top:${85 * u}px;width:${100 * u}px;height:${100 * u}px;border-radius:${22 * u}px">`
+    + `<div class="abs" style="left:${left - 4 * u}px;top:${203 * u}px;font-size:${98 * u}px;font-weight:700;line-height:1.1">${BRAND.name}</div>`
+    + `<div class="abs" style="left:${left}px;top:${322 * u}px;font-size:${33 * u}px;font-weight:700;white-space:nowrap">${BRAND.sub[0]}<span class="gold">${BRAND.sub[1]}</span></div>`
+    + Device(device, 'home', { x: X(608), y: 52 * u, width: 232 * u, border: 4 * u, radius: 32 * u, rotate: -6 })
+    + Device(device, 'market', { x: X(838), y: 82 * u, width: 222 * u, border: 4 * u, radius: 32 * u, rotate: 6 })
+    + Chip(BRAND.chips[0], { x: X(556), y: 348 * u, size: 21 * u, rotate: -4 })
+    + Chip(BRAND.chips[1], { x: X(850), y: 397 * u, size: 21 * u, rotate: 4 });
+}
+
+const AppIcon = (w, h) => `<img src="${ICON_SRC}" style="width:${w}px;height:${h}px">`;
+
+/* ───────────── Boards, by group ───────────── */
+const TABS_ORDER = ['home', 'activities', 'market', 'codex', 'profile'];
+const shots = (store, prefix, w, h, device) => TABS_ORDER.map((tab, i) => ({ id: `${store}/${prefix}-${i + 1}`, w, h, render: () => Shot(w, h, device, tab) }));
+
+const GROUPS = [
+  { title: 'App Store · Icon & Header', preview: 260, boards: [
+    { id: 'app-store/icon', w: 1024, h: 1024, render: () => AppIcon(1024, 1024) },
+    { id: 'app-store/header', w: 3840, h: 1646, render: () => Cover(3840, 1646, 'phone') },
+  ] },
+  { title: 'App Store · iPhone 6.9"', preview: 560, boards: shots('app-store', 'iphone', 1179, 2556, 'phone') },
+  { title: 'App Store · iPad 13"', preview: 480, boards: shots('app-store', 'ipad', 2064, 2752, 'pad') },
+  { title: 'App Store · iPhone Duo', preview: 420, boards: shots('app-store', 'iphone-duo', 1398, 2034, 'duo') },
+  { title: 'Google Play · Icon & Feature graphic', preview: 260, boards: [
+    { id: 'google-play/icon', w: 512, h: 512, render: () => AppIcon(512, 512) },
+    { id: 'google-play/feature-graphic', w: 1024, h: 500, render: () => Cover(1024, 500, 'android') },
+  ] },
+  { title: 'Google Play · Phone', preview: 560, boards: shots('google-play', 'phone', 1080, 1920, 'android') },
+  { title: 'Google Play · Tablet 7/10"', preview: 480, boards: shots('google-play', 'tablet', 1440, 2560, 'tablet') },
+];
+
+const Board = (b) => `<div class="board" style="width:${b.w}px;height:${b.h}px">${b.render()}</div>`;
+
+/* ?board=app-store/iphone-1 shows that board alone at its real size (used by scripts/dev/store-images.sh). */
+const only = new URLSearchParams(location.search).get('board');
+const all = GROUPS.flatMap((g) => g.boards);
+if (only) {
+  document.body.className = 'single';
+  const b = all.find((item) => item.id === only);
+  document.body.innerHTML = b ? Board(b) : 'Unknown board';
+} else {
+  document.body.innerHTML = GROUPS.map((g) => `<section class="group"><h2>${g.title}</h2><div class="row">${g.boards.map((b) => {
+    const s = g.preview / b.h;
+    return `<figure><div class="scaler" style="width:${b.w * s}px;height:${g.preview}px">${Board(b).replace('class="board" style="', `class="board" style="transform:scale(${s});`)}</div><figcaption>${b.id.split('/')[1]} · ${b.w}×${b.h}<a href="?board=${b.id}" target="_blank">open 1:1</a></figcaption></figure>`;
+  }).join('')}</div></section>`).join('');
+}
+</script>
+</body>
+</html>

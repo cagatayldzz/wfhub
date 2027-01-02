@@ -1,11 +1,10 @@
 import SwiftUI
 
-/// The Codex tab: search, the Warframes on top, then every category in the sections of the core.
+/// The Codex tab: search, the mastery checklist, then every category in the sections of the core.
 struct CodexCategoriesView: View {
   @State private var counts: [String: UInt32] = [:]
   private let sections = codexSections()
   private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
-  private let featured = "warframes"
 
   var body: some View {
     ScrollView {
@@ -15,9 +14,6 @@ struct CodexCategoriesView: View {
         } label: {
           searchBar
         }.buttonStyle(.plain)
-        if let warframes = sections.flatMap(\.categories).first(where: { $0.endpoint == featured }) {
-          category(warframes) { CodexHero(title: warframes.title, image: image(warframes), count: counts[warframes.endpoint]) }
-        }
         NavigationLink {
           MasteryChecklistView()
         } label: {
@@ -26,7 +22,7 @@ struct CodexCategoriesView: View {
         ForEach(sections, id: \.titleKey) { section in
           header(section)
           LazyVGrid(columns: columns, spacing: 10) {
-            ForEach(section.categories.filter { $0.endpoint != featured }) { route in
+            ForEach(section.categories) { route in
               category(route) { CodexCategoryTile(title: route.title, image: image(route), count: counts[route.endpoint]) }
             }
           }
@@ -89,30 +85,6 @@ struct CodexCategoriesView: View {
   private func loadCounts() async {
     guard counts.isEmpty, let url = URL(string: codexManifestUrl()), let body = try? await API.fetchText(url) else { return }
     counts = (try? parseCodexCounts(body: body)) ?? [:]
-  }
-}
-
-private struct CodexHero: View {
-  let title: String
-  let image: URL?
-  let count: UInt32?
-
-  var body: some View {
-    ZStack(alignment: .bottomLeading) {
-      WFStyle.artwork
-      ThumbnailImage(url: image, maxPixelSize: 600, showsPlaceholder: false)
-        .frame(height: 190)
-        .frame(maxWidth: .infinity, alignment: .trailing)
-      VStack(alignment: .leading, spacing: 2) {
-        if let count { Text(count, format: .number).font(.system(size: 34, weight: .black).monospacedDigit()).foregroundStyle(.white) }
-        Text(td(title)).textCase(.uppercase).font(.system(size: 22, weight: .black)).foregroundStyle(WFStyle.gold)
-      }.padding(18)
-    }
-    .frame(height: 170)
-    .clipShape(RoundedRectangle(cornerRadius: 12))
-    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(WFStyle.gold.opacity(0.35)))
-    .contentShape(Rectangle())
-    .accessibilityElement(children: .combine)
   }
 }
 

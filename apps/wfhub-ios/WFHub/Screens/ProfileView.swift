@@ -40,7 +40,7 @@ struct ProfileView: View {
       }.padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 32)
     }
     .scrollDismissesKeyboard(.interactively)
-    .navigationTitle(t("settingsProfile"))
+    .navigationTitle(t("settings"))
     .onAppear {
       name = storedName
       // Read again each time: the checklist changes it.

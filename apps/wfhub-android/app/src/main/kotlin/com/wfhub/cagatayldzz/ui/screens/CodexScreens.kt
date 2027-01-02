@@ -68,15 +68,12 @@ import uniffi.wfhub_core.itemUrl
 import uniffi.wfhub_core.parseCategory
 import uniffi.wfhub_core.parseItem
 
-private const val FEATURED = "warframes"
-
-/** The Codex tab, as iOS's `CodexCategoriesView`: search, the Warframes on top, then every category in the sections of the core. */
+/** The Codex tab, as iOS's `CodexCategoriesView`: search, the mastery checklist, then every category in the sections of the core. */
 @Composable
 fun CodexScreen(nav: NavController) {
   // The counts are decoration: without them the screen works the same, so a failure is not shown.
   val counts = load("codexCounts") { parseCodexCounts(Http.get(codexManifestUrl())) }.value.orEmpty()
   val sections = remember { codexSections() }
-  val featured = sections.flatMap { it.categories }.firstOrNull { it.endpoint == FEATURED }
   LazyVerticalGrid(
     GridCells.Fixed(3),
     contentPadding = PaddingValues(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 24.dp),
@@ -85,13 +82,10 @@ fun CodexScreen(nav: NavController) {
   ) {
     item(span = { GridItemSpan(3) }) { ScreenTitle(t("codex")) }
     item(span = { GridItemSpan(3) }) { SearchBar { nav.navigate("search") } }
-    featured?.let { route ->
-      item(span = { GridItemSpan(3) }) { CodexHero(route.title, categoryImageUrl(route.endpoint), counts[route.endpoint]) { nav.navigate(Routes.category(route.endpoint)) } }
-    }
     item(span = { GridItemSpan(3) }) { MasteryRow { nav.navigate("mastery") } }
     sections.forEach { section ->
       item(span = { GridItemSpan(3) }) { CodexHeader(t(section.titleKey), section.categories.sumOf { counts[it.endpoint]?.toLong() ?: 0L }) }
-      items(section.categories.filter { it.endpoint != FEATURED }, key = { it.endpoint }) { route ->
+      items(section.categories, key = { it.endpoint }) { route ->
         CategoryTile(route.title, categoryImageUrl(route.endpoint), counts[route.endpoint]) { nav.navigate(Routes.category(route.endpoint)) }
       }
     }
@@ -109,19 +103,6 @@ private fun SearchBar(onClick: () -> Unit) {
   ) {
     Icon(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
     Text(t("codexSearchHint"), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-  }
-}
-
-@Composable
-private fun CodexHero(title: String, image: String, count: UInt?, onClick: () -> Unit) {
-  val shape = RoundedCornerShape(12.dp)
-  val gold = LocalColorTheme.current.face
-  Box(Modifier.fillMaxWidth().height(170.dp).clip(shape).background(WF.artwork).border(1.dp, gold.copy(alpha = 0.35f), shape).clickable(onClick = onClick)) {
-    Artwork(image, Modifier.fillMaxSize(), alignment = Alignment.CenterEnd)
-    Column(Modifier.align(Alignment.BottomStart).padding(18.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-      count?.let { Text(number(it.toLong()), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black) }
-      Text(td(title).uppercase(), color = gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
-    }
   }
 }
 

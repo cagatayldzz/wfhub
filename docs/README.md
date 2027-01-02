@@ -9,5 +9,7 @@
 - [API README](../apps/wfhub-api/README.md) — routes, static data, catalogue export, feedback, and deploying.
 - [Changelog](../apps/wfhub-ios/changelog) — release notes by version.
 - [App Store listing](app-store.md) — stable listing text (keywords, description) for the iOS app.
+- [Store visuals](designs.html) — every App Store and Google Play image as editable components; open it in a browser.
+  `bash scripts/dev/store-images.sh` writes the PNGs into [`store`](store) (add a filter such as `google-play/phone`).
 
 For a quick start, see the [repository README](../README.md).
