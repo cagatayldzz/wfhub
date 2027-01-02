@@ -25,10 +25,14 @@ Stay up to date with live activities and world states:
 • Arbitration, Sortie, Archon Hunt, and Steel Path rotations
 • Daily deals and market flash sales
 • World cycles and timers for every open world
+• A daily and weekly checklist with your own objectives
 • And more
 
+■ WIDGETS AND REMINDERS
+Put world cycles, Baro Ki'Teer, or your checklist progress on your Home Screen, and get reminders for Baro Ki'Teer, Cetus nights, Orb Vallis warmth, and daily and weekly resets.
+
 ■ MARKET
-Browse recent sell and buy orders with prices, quantities, and sellers, and explore the market item catalogue.
+Browse recent sell and buy orders with prices, quantities, and sellers. Search for items, open item pages, save favorites, and copy a trade message.
 
 ■ CATALOGUE
 Explore characters, weapons, mods, resources, enemies, and more across 24 categories. Keep track of your Mastery Rank with a checklist of what you have already completed.
@@ -36,6 +40,8 @@ Explore characters, weapons, mods, resources, enemies, and more across 24 catego
 ■ MAKE IT YOURS
 • 22 colour themes with soft animated backgrounds: updates, factions, Orokin Era, and seasonal looks
 • 15 languages, including Traditional Chinese
+• Alternate app icons
+• Reorder or hide Home sections and choose your start tab
 • Choose your platform: PC, Xbox, PlayStation, or Nintendo Switch
 • Light, dark, or system appearance
 • A quick welcome screen helps you set your language, name, and platform on first launch
