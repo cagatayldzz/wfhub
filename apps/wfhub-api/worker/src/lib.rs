@@ -8,7 +8,6 @@
 //!
 //! The routes are in `wfhub_api::routes`, the feedback rules in `wfhub_api::feedback`; this file only fetches and stores.
 
-mod access;
 mod feedback;
 mod status;
 mod worldstate;
@@ -38,9 +37,6 @@ fn respond(reply: Reply, head: bool, public: bool) -> Result<Response> {
 }
 
 async fn answer(req: Request, env: &Env, url: &Url, method: &str) -> Result<Reply> {
-  if url.path() == "/api/admin/feedback" {
-    return if method == "GET" { feedback::list_feedback(&req, env).await } else { Ok(wfhub_api::routes::method_not_allowed()) };
-  }
   let route = match route(method, url.path()) {
     Ok(route) => route,
     Err(reply) => return Ok(reply),
@@ -106,6 +102,5 @@ async fn fetch(req: Request, env: Env, ctx: Context) -> Result<Response> {
     }
     return Ok(response);
   }
-  let public = !url.path().starts_with("/api/admin/");
-  respond(answer(req, &env, &url, &method).await?, head, public)
+  respond(answer(req, &env, &url, &method).await?, head, true)
 }

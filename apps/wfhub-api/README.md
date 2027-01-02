@@ -53,13 +53,11 @@ worker/                   the Cloudflare Worker: glue between the site's files, 
   src/worldstate.rs       fetch, store and cache the game state
   src/tunnel.js           HTTPS through an HTTP proxy (CONNECT tunnel), see World state
   src/feedback.rs         feedback in D1
-  src/access.rs           Cloudflare Access check for the admin route
   migrations/             D1 migrations (feedback, worldstate)
   dist/                   the compiled Worker, committed
 swagger/                  the API documentation: the Swagger UI page and openapi.json (copied to /swagger, answered at /api/)
 status/                   the public status page (plain HTML, JavaScript and CSS; served at /status/, reads /api/status)
-feedback/                 the owner's feedback list (served at /feedback/, reads /api/admin/feedback behind Cloudflare Access)
-_headers                  the cache rules of data/, swagger/, status/ and feedback/; scripts/web/build-site.sh appends it to the site's own
+_headers                  the cache rules of data/, swagger/ and status/; scripts/web/build-site.sh appends it to the site's own
 data/                     what the Worker serves (copied to /data)
   events.json             the banners (by hand)
   mastery/<name>.json     mastery checklists (made by mastery:sync)
@@ -110,7 +108,6 @@ All under `/api`. Every answer carries `Access-Control-Allow-Origin: *`; anythin
 | `GET /api/worldstate/{platform}.json` | every section of the live game state. Platforms: `pc`, `xb1`, `ps4`, `swi` (`ps5` and `mob` are aliases) |
 | `GET /api/worldstate/{platform}/{section}.json` | one section: alerts, arbitration, archonHunt, cambionCycle, cetusCycle, constructionProgress, dailyDeals, duviriCycle, earthCycle, events, fissures, flashSales, invasions, news, nightwave, sentientOutposts, simaris, sortie, steelPath, vallisCycle, voidTrader, zarimanCycle |
 | `POST /api/feedback` | stores anonymous feedback |
-| `GET /api/admin/feedback` | lists feedback (behind Cloudflare Access, not public) |
 
 ## World state
 
@@ -280,7 +277,7 @@ for missions and founder items. Update the dates in `updated.json` when the data
 ## Feedback
 
 `POST /api/feedback` with `Content-Type: application/json` and the fields `title` (3-120 characters), `category` (`bug`, `suggestion` or `other`) and `message`
-(10-4000 characters); the body is at most 8 KiB. It answers `201`. Feedback goes to the `DB` D1 binding and is inspected in the D1 dashboard or at `/api/admin/feedback`.
+(10-4000 characters); the body is at most 8 KiB. It answers `201`. Feedback goes to the `DB` D1 binding and is inspected in the D1 dashboard.
 
 The rate limit is five submissions per client per hour, using daily-rotated keyed hashes of the IP address instead of stored addresses; it is a basic abuse mitigation,
 not authentication. Set a long random secret once, the endpoint answers `503` without it:

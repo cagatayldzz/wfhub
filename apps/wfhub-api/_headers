@@ -8,6 +8,3 @@
 /status/*
   ! Cache-Control
   Cache-Control: no-cache
-/feedback/*
-  ! Cache-Control
-  Cache-Control: no-cache

@@ -1,4 +1,4 @@
-//! Anonymous feedback: stored in D1 (`DB`) with a daily-keyed rate limit, and listed for the owner (Cloudflare Access).
+//! Anonymous feedback: stored in D1 (`DB`) with a daily-keyed rate limit.
 
 use wfhub_api::feedback::{self, Feedback};
 use wfhub_api::routes::{Reply, error};
@@ -62,18 +62,4 @@ pub async fn submit(mut req: Request, env: &Env) -> Result<Reply> {
     let _ = statement.run().await;
   }
   Ok(Reply::json(201, "{\"ok\":true}".into(), "no-store"))
-}
-
-/// `GET /api/admin/feedback`: the saved feedback, newest first. Only for the owner (Cloudflare Access).
-pub async fn list_feedback(req: &Request, env: &Env) -> Result<Reply> {
-  if !crate::access::is_authorized(req, env).await {
-    return Ok(Reply { status: 403, body: "Forbidden\n".into(), cache: "no-store", content_type: "text/plain; charset=utf-8" });
-  }
-  let Ok(db) = env.d1("DB") else { return Ok(error(503, "Service unavailable")) };
-  let rows = db
-    .prepare("SELECT id, category, title, message, created_at FROM feedback ORDER BY created_at DESC LIMIT 500")
-    .all()
-    .await?
-    .results::<serde_json::Value>()?;
-  Ok(Reply::json(200, serde_json::Value::Array(rows).to_string(), "no-store"))
 }
