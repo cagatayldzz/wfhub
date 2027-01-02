@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 use crate::urls::{SITE, mastery_url_on};
-use crate::{category_image_url, CoreError, Json, parse, str_of};
+use crate::{item_image_url, CoreError, Json, parse, str_of};
 
 /// The category whose mark ids have no `category:` in front (it was the only one once).
 const BARE: &str = "warframes";
@@ -126,7 +126,7 @@ pub fn parse_mastery(category: String, body: String) -> Result<Vec<MasteryEntry>
     let id = if category == BARE { key } else { format!("{category}:{key}") };
     if seen.insert(id.clone()) {
       let level = row.get("level").and_then(Json::as_i64);
-      entries.push(MasteryEntry { id, name, image: Some(category_image_url(category.clone())), level, mastery, group: text(row, "group") });
+      entries.push(MasteryEntry { id, name, image: Some(item_image_url(category.clone(), text(row, "image").unwrap_or_default())), level, mastery, group: text(row, "group") });
     }
   }
   Ok(entries)

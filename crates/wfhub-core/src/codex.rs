@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use crate::text::title_of;
-use crate::{CoreError, Json, category_image_url, field_label, parse, public_url, show, str_of};
+use crate::{CoreError, Json, field_label, item_image_url, parse, public_url, show, str_of};
 
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct CodexCard {
@@ -89,7 +89,7 @@ pub fn parse_category(category: String, body: String) -> Result<Vec<CodexCard>, 
         Some(CodexCard {
           slug: str_of(item, "slug")?.to_string(),
           title: title_of(item),
-          image: Some(category_image_url(category.clone())),
+          image: Some(item_image_url(category.clone(), str_of(item, "imageName").unwrap_or_default().into())),
         })
       })
       .collect(),
@@ -135,7 +135,7 @@ pub fn parse_item(category: String, body: String) -> Result<CodexItem, CoreError
         .map(|a| Ability {
           name: str_of(a, "name").unwrap_or("Ability").into(),
           description: str_of(a, "description").map(Into::into),
-          image: Some(public_url("codex/ability.png".into())),
+          image: Some(str_of(a, "imageName").map_or_else(|| public_url("codex/ability.png".into()), |n| item_image_url(category.clone(), n.into()))),
         })
         .collect()
     })
@@ -146,7 +146,7 @@ pub fn parse_item(category: String, body: String) -> Result<CodexItem, CoreError
   }
   Ok(CodexItem {
     title: title_of(&item),
-    image: Some(category_image_url(category)),
+    image: Some(item_image_url(category, str_of(&item, "imageName").unwrap_or_default().into())),
     description: str_of(&item, "description").filter(|d| !d.is_empty()).map(Into::into),
     stats,
     abilities,
@@ -194,7 +194,7 @@ mod tests {
   fn reads_category_and_item() {
     let tiles = parse_category("warframes".into(), r#"[{"slug":"ash","name":"Ash","imageName":"ash.png"},{"name":"No slug"}]"#.into()).unwrap();
     assert_eq!(tiles.len(), 1);
-    assert!(tiles[0].image.as_deref().unwrap().ends_with("codex/warframes.png"));
+    assert!(tiles[0].image.as_deref().unwrap().ends_with("data/img/ash.png"));
     assert_eq!(filter_tiles(tiles, "xyz".into()).len(), 0);
 
     let item = parse_item("primary".into(), 

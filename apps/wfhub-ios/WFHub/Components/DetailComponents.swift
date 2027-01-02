@@ -4,10 +4,14 @@ func screenDate(_ text: String) -> Date? {
   expiryUnix(expiry: text).map { Date(timeIntervalSince1970: TimeInterval($0)) }
 }
 
+private func itemImage(_ category: String, _ value: Any?) -> URL? {
+  URL(string: itemImageUrl(category: category, image: value as? String ?? ""))
+}
+
 struct CodexTile: View {
   let item: [String: Any]
   let category: String
-  var body: some View { ArtworkCard(title: itemTitle(item), image: URL(string: categoryImageUrl(category: category))) }
+  var body: some View { ArtworkCard(title: itemTitle(item), image: itemImage(category, item["imageName"])) }
 }
 
 struct CodexDetail: View {
@@ -23,7 +27,7 @@ struct CodexDetail: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 14) {
         VStack(spacing: 10) {
-          ThumbnailImage(url: URL(string: categoryImageUrl(category: category)), maxPixelSize: 800)
+          ThumbnailImage(url: itemImage(category, item["imageName"]), maxPixelSize: 800)
             .frame(height: 190).frame(maxWidth: .infinity)
           Text(itemTitle(item)).font(.title2.bold()).foregroundStyle(.white).multilineTextAlignment(.center)
         }.padding(20).frame(maxWidth: .infinity).background(WFStyle.artwork).clipShape(RoundedRectangle(cornerRadius: 12))
@@ -45,7 +49,10 @@ struct CodexDetail: View {
               Text(t("abilities")).font(.headline)
               ForEach(Array(abilities.enumerated()), id: \.offset) { _, ability in
                 HStack(alignment: .top, spacing: 12) {
-                  ThumbnailImage(url: URL(string: publicUrl(path: "codex/ability.png")), maxPixelSize: 192)
+                  ThumbnailImage(
+                    url: ability["imageName"] == nil ? URL(string: publicUrl(path: "codex/ability.png")) : itemImage(category, ability["imageName"]),
+                    maxPixelSize: 192
+                  )
                     .frame(width: 48, height: 48).background(WFStyle.artwork).clipShape(RoundedRectangle(cornerRadius: 7))
                   VStack(alignment: .leading, spacing: 4) {
                     Text(ability["name"] as? String ?? "Ability").font(.subheadline.bold())
