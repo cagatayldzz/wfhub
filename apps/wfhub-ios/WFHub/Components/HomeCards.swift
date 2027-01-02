@@ -239,7 +239,6 @@ struct HomeHuntCard: View {
         }
       }
     }
-    .overlay(RoundedRectangle(cornerRadius: cardRadius).strokeBorder(color.opacity(0.35)))
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
   }
