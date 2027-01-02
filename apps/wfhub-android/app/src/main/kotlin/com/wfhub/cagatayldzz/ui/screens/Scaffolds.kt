@@ -26,7 +26,7 @@ import androidx.navigation.NavController
 
 /** A screen below a tab: a round back button and the title in the middle, as the iOS navigation bar. */
 @Composable
-fun DetailScreen(nav: NavController, title: String, content: @Composable () -> Unit) {
+fun DetailScreen(nav: NavController, title: String, action: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
   Column(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
       Box(
@@ -34,6 +34,7 @@ fun DetailScreen(nav: NavController, title: String, content: @Composable () -> U
         contentAlignment = Alignment.Center,
       ) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null, modifier = Modifier.size(26.dp)) }
       Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 56.dp))
+      Box(Modifier.align(Alignment.CenterEnd)) { action() }
     }
     content()
   }

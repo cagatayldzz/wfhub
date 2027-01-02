@@ -1,6 +1,12 @@
 package com.wfhub.cagatayldzz.ui.screens
 
 import android.content.ClipData
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.IconButton
+import uniffi.wfhub_core.favoriteSlugs
+import uniffi.wfhub_core.partsTotal
+import uniffi.wfhub_core.toggleFavorite
 import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.CircularProgressIndicator
@@ -9,7 +15,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import uniffi.wfhub_core.MarketItem
-import uniffi.wfhub_core.marketHeaders
 import uniffi.wfhub_core.marketTopUrl
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,45 +47,39 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.wfhub.cagatayldzz.data.Http
 import com.wfhub.cagatayldzz.data.load
 import com.wfhub.cagatayldzz.ui.*
-import uniffi.wfhub_core.MarketBook
 import uniffi.wfhub_core.OrderRow
-import uniffi.wfhub_core.marketItemsUrl
 import uniffi.wfhub_core.marketOrdersUrl
-
-/** Keeps the item catalogue for both market screens, so it is only downloaded again once an hour. */
-private val book = MarketBook()
-
-private suspend fun loadCatalogue(headers: Map<String, String>) {
-  val now = System.currentTimeMillis() / 1000
-  if (book.needsCatalogue(now)) book.setCatalogue(Http.get(marketItemsUrl(), headers), now)
-}
 
 @Composable
 fun MarketScreen(nav: NavController) {
   var type by rememberSaveable { mutableStateOf("sell") }
   var query by rememberSaveable { mutableStateOf("") }
-  val platform = LocalSettings.current.platform
+  val settings = LocalSettings.current
+  val platform = settings.platform
+  val (favorites, favoritePrices) = rememberFavorites(settings.marketFavorites, platform)
   val state = load(platform, refreshSeconds = 60) {
-    val headers = marketHeaders(platform)
-    val orders = Http.get(marketOrdersUrl(), headers)
-    loadCatalogue(headers)
-    book.rows(orders)
+    val orders = Market.fetch(marketOrdersUrl(), platform)
+    Market.loadCatalogue(platform)
+    Market.book.rows(orders)
   }
   Column(Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp)) {
     ScreenTitle(t("market"))
     SearchField(query, { query = it })
     val searching = query.isNotBlank()
-    if (!searching) SegmentedControl(listOf("sell", "buy").map { it to t(it) }, type, Modifier.padding(vertical = 8.dp)) { type = it }
     LoadedContent(state, Modifier.padding(top = if (searching) 10.dp else 0.dp)) { rows ->
       LazyColumn(contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (searching) {
-          val found = book.search(query)
+          val found = Market.book.search(query)
           if (found.isEmpty()) item { Text(t("noDataFound"), color = MaterialTheme.colorScheme.onSurfaceVariant) }
           items(found) { hit -> ResultCard(hit) { nav.navigate(Routes.marketItem(hit.slug)) } }
         } else {
+          if (favorites.isNotEmpty()) {
+            item { Text(t("favorites"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp)) }
+            items(favorites) { favorite -> MarketPriceRow(favorite, favoritePrices[favorite.slug]) { nav.navigate(Routes.marketItem(favorite.slug)) } }
+          }
+          item { SegmentedControl(listOf("sell", "buy").map { it to t(it) }, type, Modifier.padding(top = 8.dp)) { type = it } }
           items(if (type == "sell") rows.sell else rows.buy) { row ->
             OrderCard(row, row.slug?.let { slug -> { nav.navigate(Routes.marketItem(slug)) } })
           }
@@ -95,16 +94,28 @@ fun MarketScreen(nav: NavController) {
 fun MarketItemScreen(nav: NavController, slug: String) {
   var type by rememberSaveable { mutableStateOf("sell") }
   var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-  val platform = LocalSettings.current.platform
+  val settings = LocalSettings.current
+  val platform = settings.platform
+  val (set, setPrices) = rememberSet(slug, platform)
   val catalogue = load(platform) {
-    loadCatalogue(marketHeaders(platform))
-    book.item(slug) ?: error("unknown market item")
+    Market.loadCatalogue(platform)
+    Market.book.item(slug) ?: error("unknown market item")
   }
-  DetailScreen(nav, catalogue.value?.name.orEmpty()) {
+  val isFavorite = slug in favoriteSlugs(settings.marketFavorites)
+  val star: @Composable () -> Unit = {
+    IconButton(onClick = { settings.updateMarketFavorites(toggleFavorite(settings.marketFavorites, slug)) }) {
+      Icon(
+        if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+        contentDescription = t(if (isFavorite) "removeFavorite" else "addFavorite"),
+        tint = MaterialTheme.colorScheme.primary,
+      )
+    }
+  }
+  DetailScreen(nav, catalogue.value?.name.orEmpty(), action = star) {
     LoadedContent(catalogue) { item ->
       val variant = chosen ?: item.variants.firstOrNull()?.query.orEmpty()
       val orders = load(variant to platform, refreshSeconds = 60) {
-        book.topRows(slug, Http.get(marketTopUrl(slug, variant), marketHeaders(platform)))
+        Market.book.topRows(slug, Market.fetch(marketTopUrl(slug, variant), platform))
       }
       val uri = LocalUriHandler.current
       val rows = orders.value
@@ -136,6 +147,19 @@ fun MarketItemScreen(nav: NavController, slug: String) {
           }
         } else {
           item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(32.dp)) } }
+        }
+        if (set != null) {
+          item { Text(t("setOrParts"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp)) }
+          item { MarketPriceRow(set.set, setPrices[set.set.slug]) { nav.navigate(Routes.marketItem(set.set.slug)) } }
+          items(set.parts) { part ->
+            MarketPriceRow(part.item, setPrices[part.item.slug], part.quantity) { nav.navigate(Routes.marketItem(part.item.slug)) }
+          }
+          item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp)) {
+              Text(t("partsTotal"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+              Text(platinumText(partsTotal(set.parts, setPrices.toMap())), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            }
+          }
         }
       }
     }

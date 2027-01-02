@@ -57,6 +57,15 @@ class Settings(context: Context) {
     prefs.edit().putString("objectives", value).apply()
   }
 
+  /** The favorite market items as the core stores them (`favorite_slugs`). */
+  var marketFavorites by mutableStateOf(prefs.getString("marketFavorites", "") ?: "")
+    private set
+
+  fun updateMarketFavorites(value: String) {
+    marketFavorites = value
+    prefs.edit().putString("marketFavorites", value).apply()
+  }
+
   fun finishOnboarding(name: String, platform: String) {
     saveProfile(name, platform)
     onboarded = true

@@ -19,6 +19,8 @@ struct CodexTile: View {
 
 struct CodexDetail: View {
   let item: [String: Any]
+  let category: String
+  let slug: String
   /// The stats and damage as the shared core shows them, the same as on Android.
   private var parsed: CodexItem? {
     guard let data = try? JSONSerialization.data(withJSONObject: item), let body = String(data: data, encoding: .utf8) else { return nil }
@@ -32,6 +34,7 @@ struct CodexDetail: View {
             .frame(height: 190).frame(maxWidth: .infinity)
           Text(itemTitle(item)).font(.title2.bold()).foregroundStyle(.white).multilineTextAlignment(.center)
         }.padding(20).frame(maxWidth: .infinity).background(WFStyle.artwork).clipShape(RoundedRectangle(cornerRadius: 12))
+        CodexPriceCard(category: category, slug: slug)
         if let description = item["description"] as? String, !description.isEmpty {
           WFCard {
             VStack(alignment: .leading, spacing: 10) {

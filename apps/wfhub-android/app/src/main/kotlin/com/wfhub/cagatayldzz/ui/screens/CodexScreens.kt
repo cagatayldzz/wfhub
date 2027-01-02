@@ -43,7 +43,9 @@ import androidx.navigation.NavController
 import com.wfhub.cagatayldzz.data.Http
 import com.wfhub.cagatayldzz.data.load
 import com.wfhub.cagatayldzz.ui.*
+import uniffi.wfhub_core.BestPrices
 import uniffi.wfhub_core.CodexItem
+import uniffi.wfhub_core.MarketItem
 import uniffi.wfhub_core.DetailLine
 import uniffi.wfhub_core.categoryImageUrl
 import uniffi.wfhub_core.categoryRoutes
@@ -106,16 +108,27 @@ fun CategoryScreen(nav: NavController, category: String) {
 @Composable
 fun ItemScreen(nav: NavController, category: String, slug: String) {
   val state = load(category to slug) { parseItem(Http.get(itemUrl(category, slug))) }
-  DetailScreen(nav, state.value?.title ?: "") { LoadedContent(state) { ItemView(it) } }
+  val market = rememberCodexPrice(category, slug, LocalSettings.current.platform)
+  DetailScreen(nav, state.value?.title ?: "") {
+    LoadedContent(state) { ItemView(it, market) { item -> nav.navigate(Routes.marketItem(item)) } }
+  }
 }
 
 @Composable
-private fun ItemView(item: CodexItem) {
+private fun ItemView(item: CodexItem, market: Pair<MarketItem, BestPrices?>?, openMarket: (String) -> Unit) {
   LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
     item {
       Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(WF.artwork).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Artwork(item.image, Modifier.height(190.dp).fillMaxWidth())
         Text(item.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+      }
+    }
+    market?.let { (traded, prices) ->
+      item {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Text(t("marketPrices"), style = MaterialTheme.typography.titleMedium)
+          MarketPriceRow(traded, prices) { openMarket(traded.slug) }
+        }
       }
     }
     item.description?.let { description ->

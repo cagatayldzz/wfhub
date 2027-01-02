@@ -36,7 +36,7 @@ pub struct SearchIndex {
 
 /// What names are compared as: lower case, without accents and apostrophes, other punctuation as single spaces, so
 /// "kiteer" finds "Ki'Teer" and "mk1 braton" finds "MK1-Braton".
-fn fold(text: &str) -> String {
+pub(crate) fn fold(text: &str) -> String {
   let mut out = String::new();
   let mut gap = false;
   for c in text.chars().flat_map(char::to_lowercase) {
