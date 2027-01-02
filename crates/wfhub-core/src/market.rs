@@ -342,10 +342,7 @@ mod tests {
   fn reads_a_set_and_adds_up_its_parts() {
     let book = MarketBook::new();
     book
-      .set_catalogue(
-        r#"{"data":[{"id":"s","slug":"frost_prime_set"},{"id":"a","slug":"frost_prime_blueprint"},{"id":"b","slug":"link"}]}"#.into(),
-        0,
-      )
+      .set_catalogue(r#"{"data":[{"id":"s","slug":"frost_prime_set"},{"id":"a","slug":"frost_prime_blueprint"},{"id":"b","slug":"link"}]}"#.into(), 0)
       .unwrap();
     assert_eq!(book.item_for_codex("warframes".into(), "frost-prime".into()).unwrap().slug, "frost_prime_set");
     let set = book

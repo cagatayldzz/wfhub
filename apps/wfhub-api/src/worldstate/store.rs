@@ -15,9 +15,10 @@ pub(super) fn void_trader(raw: &Value, now: i64, names: &Names) -> Value {
     .and_then(Value::as_array)
     .into_iter()
     .flatten()
-    .map(
-      |entry| json!({ "item": names.text(text(entry, "ItemType")), "ducats": number(entry, "PrimePrice"), "credits": number(entry, "RegularPrice") }),
-    )
+    .map(|entry| {
+      let path = text(entry, "ItemType");
+      json!({ "uniqueName": path, "item": names.text(path), "ducats": number(entry, "PrimePrice"), "credits": number(entry, "RegularPrice") })
+    })
     .collect();
   let started = activation.is_some_and(|a| a <= now);
   map.insert("character".into(), json!(character));

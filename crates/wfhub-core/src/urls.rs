@@ -40,6 +40,12 @@ pub fn category_url(category: String) -> String {
   format!("{SITE}/api/{}.json", segment(&category))
 }
 
+/// The manifest of the catalogue, which counts the entries of each category (`parse_codex_counts`).
+#[uniffi::export]
+pub fn codex_manifest_url() -> String {
+  format!("{SITE}/api/manifest/catalogue.json")
+}
+
 #[uniffi::export]
 pub fn item_url(category: String, slug: String) -> String {
   format!("{SITE}/api/{}/{}.json", segment(&category), segment(&slug))
@@ -104,7 +110,7 @@ pub fn market_headers(platform: String) -> HashMap<String, String> {
 /// The requests the Home screen needs for `platform`.
 #[uniffi::export]
 pub fn home_requests(platform: String) -> Vec<HomeRequest> {
-  ["nightwave", "voidTrader", "events", "alerts", "news"]
+  crate::home::PLATFORM_KEYS
     .iter()
     .map(|key| HomeRequest { key: (*key).into(), url: activity_url(platform.clone(), (*key).into()), endpoint: Some((*key).into()) })
     .chain([HomeRequest { key: "banners".into(), url: format!("{SITE}/api/events.json"), endpoint: None }])
@@ -197,7 +203,7 @@ mod tests {
     assert_eq!(activity_url("xb1".into(), "fissures".into()), "https://api.warframestat.us/xb1/fissures/");
     assert_eq!(activity_url("../x".into(), "alerts".into()), "https://api.warframestat.us/pc/alerts/");
     assert_eq!(item_url("mods".into(), "serration".into()), "https://wfhub.cagatayldzz.com/api/mods/serration.json");
-    assert_eq!(home_requests("pc".into()).len(), 6);
+    assert_eq!(home_requests("pc".into()).len(), 16);
   }
 
   #[test]

@@ -19,14 +19,24 @@ struct ChecklistCard: View {
     } label: {
       TimelineView(.periodic(from: .now, by: 15)) { context in
         let list = currentList(stored, at: context.date)
+        let total = max(Int(list.total), 1)
         WFCard {
-          HStack {
+          HStack(spacing: 14) {
+            ZStack {
+              Circle().stroke(WFStyle.accent.opacity(0.18), lineWidth: 6)
+              Circle().trim(from: 0, to: Double(list.done) / Double(total))
+                .stroke(WFStyle.accent, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+              Text("\(list.done)/\(list.total)").font(.caption.bold().monospacedDigit())
+            }
+            .frame(width: 52, height: 52)
+            .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
               Text(t("dailyChecklist")).font(.headline)
               Text(tf("checklistProgress", Int(list.done), Int(list.total))).font(.subheadline).foregroundStyle(.secondary)
-              ProgressView(value: Double(list.done), total: Double(max(list.total, 1)))
             }
-            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
           }
         }
       }

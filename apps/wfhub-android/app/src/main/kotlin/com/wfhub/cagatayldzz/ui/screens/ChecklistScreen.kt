@@ -2,6 +2,9 @@ package com.wfhub.cagatayldzz.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +21,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -82,12 +84,18 @@ private fun currentList(): ObjectiveList {
 @Composable
 fun ChecklistCard(onClick: () -> Unit) {
   val list = currentList()
-  WFCard(Modifier.padding(vertical = 6.dp), onClick = onClick) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+  WFCard(onClick = onClick) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+      Box(contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(
+          progress = { list.done.toFloat() / maxOf(list.total.toInt(), 1) }, modifier = Modifier.size(52.dp), strokeWidth = 6.dp,
+          trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+        )
+        Text("${list.done}/${list.total}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+      }
       Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(t("dailyChecklist"), fontWeight = FontWeight.Bold)
         Text(tf("checklistProgress", list.done, list.total), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LinearProgressIndicator(progress = { list.done.toFloat() / maxOf(list.total.toInt(), 1) }, modifier = Modifier.fillMaxWidth(), drawStopIndicator = {})
       }
       Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }

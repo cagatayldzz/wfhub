@@ -36,7 +36,6 @@ import androidx.navigation.navArgument
 import com.wfhub.cagatayldzz.data.Settings
 import com.wfhub.cagatayldzz.ui.screens.ActivitiesScreen
 import com.wfhub.cagatayldzz.ui.screens.ActivityScreen
-import com.wfhub.cagatayldzz.ui.screens.CatalogueScreen
 import com.wfhub.cagatayldzz.ui.screens.CategoryScreen
 import com.wfhub.cagatayldzz.ui.screens.ChecklistScreen
 import com.wfhub.cagatayldzz.ui.screens.CodexScreen
@@ -139,7 +138,7 @@ fun WFHubApp(
   }
 }
 
-private fun NavController.openTab(route: String) {
+internal fun NavController.openTab(route: String) {
   navigate(route) {
     popUpTo(graph.findStartDestination().id) { saveState = true }
     launchSingleTop = true
@@ -160,7 +159,6 @@ private fun AppNavHost(nav: NavHostController, padding: PaddingValues, onReplayT
     }
     composable("codex") { CodexScreen(nav) }
     composable("settings") { SettingsScreen(nav, onReplayTour) }
-    composable("catalogue") { CatalogueScreen(nav) }
     composable("search") { SearchScreen(nav) }
     composable("cycles") { CyclesScreen(nav) }
     composable("feedback") { FeedbackScreen(nav) }

@@ -1,28 +1,30 @@
 import SwiftUI
 
-private var gold: Color { WFStyle.accent }
-
+/// The Home screen, the Tenno's overview: the open worlds and the resets on top, then what there is to do today, what is open right
+/// now and what is new. Which requests it makes and how their answers are read is the core's (`home_requests`, `parse_home`).
+/// Android: `HomeScreen`.
 struct HomeView: View {
   @EnvironmentObject private var ads: AdsManager
   @AppStorage("tennoName") private var name = "Tenno"
   @AppStorage("platform") private var platform = "pc"
   @AppStorage(WorldState.providerKey) private var providerChoice = ""
   @Environment(\.locale) private var locale
-  @State private var data = HomeState(nightwave: nil, trader: nil, events: [], alerts: [], news: [], banners: [], failed: [], stale: [])
+  @State private var data = HomeView.empty
   @State private var loading = true
   /// The platform `data` was loaded for: a section that fails to refresh keeps its last value, but never one of another platform.
   @State private var loadedPlatform = ""
 
-  private func route(_ endpoint: String, fallback: String) -> Route {
-    activityRoute(endpoint: endpoint, fallback: fallback)
+  /// Nothing loaded yet, which is not the same as failed.
+  private static var empty: HomeState {
+    var state = parseHome(responses: [], language: "en")
+    state.failed = []
+    return state
   }
 
   var body: some View {
     ScrollView {
-      LazyVStack(alignment: .leading, spacing: 0) {
-        Text("\(t("welcome")), \(name)")
-          .font(.system(size: 28, weight: .heavy))
-          .padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 12)
+      LazyVStack(alignment: .leading, spacing: 12) {
+        HomeHeader(name: name)
 
         if let other = alternativeProvider(current: WorldState.provider(for: providerChoice), failed: data.failed) {
           switchProviderCard(other)
@@ -30,85 +32,95 @@ struct HomeView: View {
 
         ForEach(Array(data.banners.enumerated()), id: \.offset) { _, banner in
           if let url = URL(string: banner.link) {
-            Link(destination: url) {
-              ImageBanner(image: banner.image, title: banner.title, subtitle: nil, expiry: nil, imageAlignment: .leading)
-            }.buttonStyle(.plain)
+            Link(destination: url) { HomeBannerCard(banner: banner) }.buttonStyle(.plain)
           }
         }
 
-        if let nightwave = data.nightwave {
-          NavigationLink {
-            DataScreen(route: route("nightwave", fallback: "Nightwave"), kind: .activity)
-          } label: {
-            VStack(alignment: .leading, spacing: 6) {
-              Text(t("nightwave")).textCase(.uppercase).font(.system(size: 26, weight: .black)).foregroundStyle(WFStyle.accent)
-              Text(tf("seasonNumber", Int(nightwave.season ?? 0)))
-              Countdown(expiry: nightwave.expiry)
-            }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.vertical, 24)
-          }.buttonStyle(.plain)
-          Divider()
-        }
-
-        ChecklistCard()
-          .padding(.horizontal, 16).padding(.top, 12)
-
-        if !data.events.isEmpty {
-          sectionHeader(t("events"), subtitle: t("latestEvents"), endpoint: "events")
-          VStack(spacing: 12) {
-            ForEach(Array(data.events.enumerated()), id: \.offset) { _, event in EventRow(event: event) }
-          }.padding(.horizontal, 16)
-        }
-
-        if ads.ready {
-          HomeAdBanner()
-            .padding(.horizontal, 16)
-            .padding(.top, 24)
-            .padding(.bottom, 8)
-        }
-
-        if !data.news.isEmpty {
-          sectionHeader(t("news"), subtitle: t("latestNews"), endpoint: "news")
-          VStack(spacing: 15) {
-            ForEach(Array(data.news.enumerated()), id: \.offset) { index, item in
-              NewsRow(item: item, index: index + 1)
-            }
-          }.padding(.horizontal, 16).padding(.bottom, 16)
+        if !data.cycles.isEmpty {
+          HomeSectionHeader(title: t("homeWorlds")) { CyclesView() }
+          HomeCycleStrip(cycles: data.cycles)
         }
 
         if let trader = data.trader {
           NavigationLink {
-            DataScreen(route: route("voidTrader", fallback: "Baro Ki'Teer"), kind: .activity)
+            screen("voidTrader", "Baro Ki'Teer")
           } label: {
-            ImageBanner(
-              image: publicUrl(path: "sections/baro-ki-teer.png"), title: "Baro Ki'Teer", subtitle: trader.location,
-              expiry: trader.expiry, height: 140, imageAlignment: .leading)
+            HomeTraderCard(trader: trader)
           }.buttonStyle(.plain)
         }
 
+        ChecklistCard()
+
+        if data.sortie != nil || data.archonHunt != nil || data.steelPath != nil {
+          HomeSectionHeader(title: t("homeToday"))
+          if let sortie = data.sortie {
+            NavigationLink {
+              screen("sortie", "Sortie")
+            } label: {
+              HomeHuntCard(title: td("Sortie"), hunt: sortie)
+            }.buttonStyle(.plain)
+          }
+          if let hunt = data.archonHunt {
+            NavigationLink {
+              screen("archonHunt", "Archon Hunt")
+            } label: {
+              HomeHuntCard(title: t("archonHunt"), hunt: hunt)
+            }.buttonStyle(.plain)
+          }
+          if let honor = data.steelPath {
+            NavigationLink {
+              screen("steelPath", "Steel Path")
+            } label: {
+              HomeHonorCard(honor: honor)
+            }.buttonStyle(.plain)
+          }
+        }
+
+        if !data.fissures.isEmpty {
+          HomeSectionHeader(title: t("fissures")) { screen("fissures", "Fissures") }
+          HomeFissureGrid(fissures: data.fissures) { screen("fissures", "Fissures") }
+        }
+
+        if let circuit = data.circuit {
+          HomeSectionHeader(title: t("homeCircuit"))
+          HomeCircuitCard(circuit: circuit)
+        }
+
         if !data.alerts.isEmpty {
-          sectionHeader(t("activities"), subtitle: t("latestActivities"), endpoint: "alerts")
-          VStack(spacing: 12) {
-            ForEach(Array(data.alerts.enumerated()), id: \.offset) { _, alert in AlertRow(alert: alert) }
-          }.padding(.horizontal, 16)
+          HomeSectionHeader(title: t("alerts")) { screen("alerts", "Alerts") }
+          ForEach(Array(data.alerts.prefix(3).enumerated()), id: \.offset) { _, entry in
+            if let alert = entry.alert { AlertDetailCard(entry: entry, alert: alert) }
+          }
         }
 
-        sectionHeader(t("codex"), subtitle: t("codexContent"), endpoint: nil)
-        HStack(spacing: 10) {
-          codexCard(t("warframes"), category: "warframes", image: "codex/warframes.png")
-          codexCard(t("secondary"), category: "secondary", image: "codex/secondary.png")
-        }.padding(.horizontal, 16).padding(.bottom, 32)
+        if !data.events.isEmpty {
+          HomeSectionHeader(title: t("events")) { screen("events", "Events") }
+          ForEach(Array(data.events.enumerated()), id: \.offset) { _, event in HomeEventCard(event: event) }
+        }
 
-        if loading { ProgressView().frame(maxWidth: .infinity).padding() }
-        if !data.stale.isEmpty {
-          Text(t("showingLastKnownData")).font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.bottom, data.failed.isEmpty ? 24 : 8)
+        if let nightwave = data.nightwave {
+          NavigationLink {
+            screen("nightwave", "Nightwave")
+          } label: {
+            HomeNightwaveCard(nightwave: nightwave)
+          }.buttonStyle(.plain)
         }
-        if !data.failed.isEmpty {
-          VStack(spacing: 8) {
-            Text(t("someContentFailedToLoad")).font(.footnote).foregroundStyle(.secondary)
-            Button(t("retry")) { Task { await load() } }
-          }.frame(maxWidth: .infinity).padding(.bottom, 24)
+
+        if ads.ready {
+          HomeAdBanner().padding(.vertical, 8)
         }
+
+        if !data.news.isEmpty {
+          HomeSectionHeader(title: t("news")) { screen("news", "News") }
+          HomeNewsCarousel(news: data.news)
+        }
+
+        HomeSectionHeader(title: t("codex")) { CodexCategoriesView() }
+        codexRow
+
+        footer
       }
+      .padding(.horizontal, 16).padding(.bottom, 24)
     }
     .navigationBarHidden(true)
     .refreshable { await load() }
@@ -118,6 +130,35 @@ struct HomeView: View {
         do { try await Task.sleep(nanoseconds: 60_000_000_000) } catch { return }
         await load()
       }
+    }
+  }
+
+  private func screen(_ endpoint: String, _ fallback: String) -> DataScreen {
+    DataScreen(route: activityRoute(endpoint: endpoint, fallback: fallback), kind: .activity)
+  }
+
+  private var codexRow: some View {
+    HStack(spacing: 8) {
+      ForEach(["warframes", "primary", "secondary", "melee"], id: \.self) { category in
+        NavigationLink {
+          DataScreen(route: Route(title: t(category), endpoint: category), kind: .category)
+        } label: {
+          HomeCodexTile(category: category)
+        }.buttonStyle(.plain)
+      }
+    }
+  }
+
+  @ViewBuilder private var footer: some View {
+    if loading { ProgressView().frame(maxWidth: .infinity).padding() }
+    if !data.stale.isEmpty {
+      Text(t("showingLastKnownData")).font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+    }
+    if !data.failed.isEmpty {
+      VStack(spacing: 8) {
+        Text(t("someContentFailedToLoad")).font(.footnote).foregroundStyle(.secondary)
+        Button(t("retry")) { Task { await load() } }
+      }.frame(maxWidth: .infinity)
     }
   }
 
@@ -134,42 +175,7 @@ struct HomeView: View {
         }
         .buttonStyle(.bordered)
       }.frame(maxWidth: .infinity, alignment: .leading)
-    }.padding(.horizontal, 16).padding(.bottom, 12)
-  }
-
-  @ViewBuilder private func sectionHeader(_ title: String, subtitle: String, endpoint: String?) -> some View {
-    HStack(alignment: .bottom) {
-      VStack(alignment: .leading, spacing: 4) {
-        Text(title).font(.title2.bold())
-        Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
-      }
-      Spacer()
-      if let endpoint {
-        NavigationLink {
-          DataScreen(route: Route(title: title, endpoint: endpoint), kind: .activity)
-        } label: {
-          Text(t("viewAll"))
-            .frame(minWidth: 70, minHeight: 44, alignment: .trailing)
-            .contentShape(Rectangle())
-        }
-      } else {
-        NavigationLink {
-          CodexCategoriesView()
-        } label: {
-          Text(t("viewAll"))
-            .frame(minWidth: 70, minHeight: 44, alignment: .trailing)
-            .contentShape(Rectangle())
-        }
-      }
-    }.padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 16)
-  }
-
-  private func codexCard(_ title: String, category: String, image: String) -> some View {
-    NavigationLink {
-      DataScreen(route: Route(title: title, endpoint: category), kind: .category)
-    } label: {
-      ArtworkCard(title: title, image: URL(string: publicUrl(path: image)))
-    }.buttonStyle(.plain)
+    }
   }
 
   @MainActor private func load() async {
@@ -199,38 +205,6 @@ struct HomeView: View {
   }
 }
 
-private struct RemoteImage: View {
-  let url: String?
-  var alignment: Alignment = .center
-  var body: some View {
-    GeometryReader { geometry in
-      ThumbnailImage(url: url.flatMap(URL.init(string:)), contentMode: .fill)
-        .frame(width: geometry.size.width, height: geometry.size.height, alignment: alignment)
-        .clipped()
-    }
-  }
-}
-
-private struct ImageBanner: View {
-  let image: String?
-  let title: String
-  let subtitle: String?
-  let expiry: String?
-  var height: CGFloat = 110
-  var imageAlignment: Alignment = .center
-  var body: some View {
-    ZStack(alignment: .leading) {
-      RemoteImage(url: image, alignment: imageAlignment).frame(maxWidth: .infinity).frame(height: height).clipped()
-      Color.black.opacity(0.5)
-      VStack(alignment: .leading, spacing: 5) {
-        Text(title.uppercased()).font(.system(size: 22, weight: .black)).foregroundStyle(gold)
-        if let subtitle, !subtitle.isEmpty { Text(subtitle).font(.body) }
-        if expiry != nil { Countdown(expiry: expiry) }
-      }.foregroundStyle(.white).padding(.horizontal, 20)
-    }.frame(height: height).clipped().clipShape(RoundedRectangle(cornerRadius: 12)).padding(.horizontal, 16).padding(.vertical, 6)
-  }
-}
-
 struct Countdown: View {
   let expiry: String?
   var body: some View {
@@ -238,64 +212,6 @@ struct Countdown: View {
       if let expiry, let text = countdown(expiry: expiry, nowUnix: Int64(context.date.timeIntervalSince1970)) {
         Text(text).fontWeight(.bold)
       }
-    }
-  }
-}
-
-private struct EventRow: View {
-  let event: EventCard
-  var body: some View {
-    WFCard {
-      VStack(alignment: .leading, spacing: 6) {
-        HStack {
-          Text(event.title).font(.headline).lineLimit(2)
-          Spacer()
-          if let progress = event.progress { Text(String(format: "%.2f%%", progress)).font(.caption.bold()) }
-        }
-        HStack {
-          Text(event.node).foregroundStyle(.secondary)
-          Spacer()
-          Countdown(expiry: event.expiry).font(.subheadline)
-        }
-      }
-    }
-  }
-}
-
-private struct AlertRow: View {
-  let alert: AlertCard
-  var body: some View {
-    WFCard {
-      VStack(alignment: .leading, spacing: 6) {
-        Text(alert.title).font(.headline)
-        HStack {
-          Text(alert.rewards).foregroundStyle(.secondary)
-          Spacer()
-          Countdown(expiry: alert.expiry).font(.subheadline)
-        }
-      }
-    }
-  }
-}
-
-private struct NewsRow: View {
-  let item: NewsCard
-  let index: Int
-  var body: some View {
-    let content = VStack(alignment: .leading, spacing: 8) {
-      ZStack(alignment: .topLeading) {
-        RemoteImage(url: item.image).frame(height: 150).clipped().cornerRadius(5)
-        Text("\(index)").font(.caption.bold()).foregroundStyle(.black).padding(5).background(.white, in: Circle()).padding(10)
-      }
-      Text(item.title.uppercased()).font(.system(size: 18, weight: .bold)).frame(maxWidth: .infinity, alignment: .leading)
-      if let date = item.date.flatMap(expiryUnix).map({ Date(timeIntervalSince1970: TimeInterval($0)) }) {
-        Text(date, format: .dateTime.day().month().year().hour().minute()).foregroundStyle(.secondary)
-      }
-    }
-    if let link = item.link, let url = URL(string: link) {
-      Link(destination: url) { content }.buttonStyle(.plain)
-    } else {
-      content
     }
   }
 }

@@ -123,6 +123,35 @@ pub fn category_routes() -> Vec<Route> {
   routes
 }
 
+/// A group of categories on the Codex screen. `title_key` is a translation key.
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
+pub struct CodexSection {
+  pub title_key: String,
+  pub categories: Vec<Route>,
+}
+
+/// The Codex screen, in display order; every category is in exactly one section. `warframes` leads the first one: the apps
+/// draw it as the large card on top.
+const SECTIONS: &[(&str, &[&str])] = &[
+  ("codexArsenal", &["warframes", "primary", "secondary", "melee"]),
+  ("codexUpgrades", &["mods", "arcanes", "relics"]),
+  ("codexCompanions", &["pets", "sentinels", "sentinelweapons", "archwing", "arch-gun", "arch-melee", "railjack"]),
+  ("codexUniverse", &["enemy", "quests", "node", "resources", "fish"]),
+  ("codexCollection", &["skins", "glyphs", "sigils", "gear", "misc"]),
+];
+
+#[uniffi::export]
+pub fn codex_sections() -> Vec<CodexSection> {
+  let routes = category_routes();
+  SECTIONS
+    .iter()
+    .map(|(title_key, endpoints)| CodexSection {
+      title_key: (*title_key).into(),
+      categories: endpoints.iter().filter_map(|endpoint| routes.iter().find(|route| route.endpoint == *endpoint).cloned()).collect(),
+    })
+    .collect()
+}
+
 /// "arch gun" -> "Arch Gun" (every word starts upper case, the rest is lower case).
 pub(crate) fn capitalized(text: &str) -> String {
   text
@@ -145,6 +174,16 @@ mod tests {
     assert_eq!(routes.len(), ACTIVITY_ORDER.len());
     assert_eq!(routes[3], route("Cycles", "cycles"));
     assert_eq!(routes[1].title, "Baro Ki'Teer");
+  }
+
+  #[test]
+  fn codex_sections_hold_every_category_once() {
+    let mut endpoints: Vec<String> = codex_sections().into_iter().flat_map(|s| s.categories).map(|r| r.endpoint).collect();
+    assert_eq!(endpoints[0], "warframes");
+    endpoints.sort();
+    let mut all = CATEGORIES.to_vec();
+    all.sort();
+    assert_eq!(endpoints, all);
   }
 
   #[test]

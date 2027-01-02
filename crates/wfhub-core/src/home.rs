@@ -1,4 +1,5 @@
-use crate::{CoreError, Json, is_web_link, num_of, parse, str_of};
+use crate::routes::capitalized;
+use crate::{ActivityEntry, CoreError, Json, cycle_routes, expiry_unix, is_web_link, num_of, parse, parse_activity, str_of};
 
 /// The answer of one `HomeRequest`; `body` is `None` when the request failed.
 #[derive(Clone, Debug, uniffi::Record)]
@@ -18,6 +19,7 @@ pub struct NightwaveSummary {
 #[derive(Clone, Debug, uniffi::Record)]
 pub struct TraderSummary {
   pub location: Option<String>,
+  pub arrives: Option<String>,
   pub expiry: Option<String>,
 }
 
@@ -30,10 +32,66 @@ pub struct EventCard {
   pub expiry: Option<String>,
 }
 
+/// One mission of the Sortie or of the Archon Hunt.
 #[derive(Clone, Debug, uniffi::Record)]
-pub struct AlertCard {
+pub struct HomeStep {
+  pub mission_type: String,
+  pub node: String,
+  /// Only the Sortie has one.
+  pub modifier: Option<String>,
+}
+
+/// The Sortie or the Archon Hunt.
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct HomeHunt {
+  pub boss: String,
+  pub faction: String,
+  pub expiry: Option<String>,
+  pub steps: Vec<HomeStep>,
+  /// The Archon Shard of this week's Archon: crimson (Amar), amber (Nira) or azure (Boreal). `None` for the Sortie.
+  pub shard: Option<String>,
+}
+
+/// What Teshin sells for Steel Essence this week.
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct HomeHonor {
+  pub reward: String,
+  pub cost: i64,
+  pub expiry: Option<String>,
+}
+
+/// This week's choices of the Duviri Circuit.
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct HomeCircuit {
+  pub warframes: Vec<String>,
+  /// Steel Path: the weapons that can get an Incarnon Genesis adapter.
+  pub weapons: Vec<String>,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct HomeFissure {
+  pub tier: String,
+  /// Steel Path.
+  pub hard: bool,
+  /// Void Storm (Railjack).
+  pub storm: bool,
+  pub expiry: Option<String>,
+}
+
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct TierCount {
+  pub tier: String,
+  pub count: u32,
+}
+
+/// One open world and what it is like now; the title is that of `cycle_routes`.
+#[derive(Clone, Debug, uniffi::Record)]
+pub struct HomeCycle {
+  pub endpoint: String,
   pub title: String,
-  pub rewards: String,
+  /// Capitalised, translate it with `translate_data`.
+  pub state: String,
+  pub activation: Option<String>,
   pub expiry: Option<String>,
 }
 
@@ -60,9 +118,16 @@ pub struct HomeState {
   pub nightwave: Option<NightwaveSummary>,
   pub trader: Option<TraderSummary>,
   pub events: Vec<EventCard>,
-  pub alerts: Vec<AlertCard>,
+  pub alerts: Vec<ActivityEntry>,
   pub news: Vec<NewsCard>,
   pub banners: Vec<HomeBanner>,
+  pub sortie: Option<HomeHunt>,
+  pub archon_hunt: Option<HomeHunt>,
+  pub steel_path: Option<HomeHonor>,
+  pub circuit: Option<HomeCircuit>,
+  pub fissures: Vec<HomeFissure>,
+  /// In the order of `cycle_routes`.
+  pub cycles: Vec<HomeCycle>,
   pub failed: Vec<String>,
   pub stale: Vec<String>,
 }
@@ -94,26 +159,57 @@ fn event_progress(event: &Json) -> Option<f64> {
   event.get("health").and_then(Json::as_f64).map(|health| health.clamp(0.0, 100.0))
 }
 
-fn alert_card(alert: &Json) -> AlertCard {
-  let mission = alert.get("mission").cloned().unwrap_or(Json::Null);
-  let reward = mission.get("reward").cloned().unwrap_or(Json::Null);
-  let items: Vec<String> =
-    reward.get("items").and_then(Json::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
-  let counted: Vec<String> = reward
-    .get("countedItems")
-    .and_then(Json::as_array)
-    .map(|a| {
-      a.iter()
-        .map(|c| format!("{} {}", num_of(c, "count").map(|n| n.to_string()).unwrap_or_else(|| "–".into()), str_of(c, "type").unwrap_or("")))
-        .collect()
+fn texts(value: Option<&Json>) -> Vec<String> {
+  value.and_then(Json::as_array).into_iter().flatten().filter_map(Json::as_str).map(str::to_string).collect()
+}
+
+/// An answer without a boss (the API's `{}` while nothing runs) is no hunt.
+fn hunt(value: &Json) -> Option<HomeHunt> {
+  let boss = owned(value, "boss")?;
+  // The Sortie lists `variants`, the Archon Hunt `missions` (the first-party API repeats them as `variants`).
+  let list = |key: &str| value.get(key).and_then(Json::as_array).filter(|list| !list.is_empty());
+  let steps = list("missions")
+    .or_else(|| list("variants"))
+    .into_iter()
+    .flatten()
+    .map(|step| HomeStep {
+      mission_type: owned(step, "missionType").or_else(|| owned(step, "type")).unwrap_or_else(|| "Mission".into()),
+      node: owned(step, "node").unwrap_or_else(|| "–".into()),
+      modifier: owned(step, "modifier"),
     })
-    .unwrap_or_default();
-  let title = if str_of(alert, "tag") == Some("LotusGift") {
-    "Gifts of the Lotus".to_string()
-  } else {
-    owned(&mission, "node").unwrap_or_else(|| "Alert".into())
-  };
-  AlertCard { title, rewards: (if items.is_empty() { counted } else { items }).join(", "), expiry: owned(alert, "expiry") }
+    .collect();
+  let shard =
+    [("Amar", "crimson"), ("Boreal", "azure"), ("Nira", "amber")].iter().find(|(name, _)| boss.contains(name)).map(|(_, shard)| shard.to_string());
+  Some(HomeHunt { faction: owned(value, "faction").unwrap_or_default(), expiry: owned(value, "expiry"), steps, shard, boss })
+}
+
+fn honor(value: &Json) -> Option<HomeHonor> {
+  let reward = value.get("currentReward")?;
+  Some(HomeHonor { reward: owned(reward, "name")?, cost: num_of(reward, "cost").map_or(0, |n| n as i64), expiry: owned(value, "expiry") })
+}
+
+fn circuit(value: &Json) -> Option<HomeCircuit> {
+  let choices = value.get("choices")?.as_array()?;
+  let of = |key: &str| texts(choices.iter().find(|c| str_of(c, "categoryKey") == Some(key)).and_then(|c| c.get("choices")));
+  let circuit = HomeCircuit { warframes: of("EXC_NORMAL"), weapons: of("EXC_HARD") };
+  (!circuit.warframes.is_empty() || !circuit.weapons.is_empty()).then_some(circuit)
+}
+
+fn fissure(value: &Json) -> HomeFissure {
+  let flag = |key: &str| value.get(key).and_then(Json::as_bool) == Some(true);
+  HomeFissure { tier: owned(value, "tier").unwrap_or_default(), hard: flag("isHard"), storm: flag("isStorm"), expiry: owned(value, "expiry") }
+}
+
+/// The open fissures of the normal star chart or of the Steel Path, counted by relic tier; every tier is listed, also an empty one.
+/// Void Storms are counted in neither.
+#[uniffi::export]
+pub fn fissure_tally(fissures: Vec<HomeFissure>, hard: bool, now_unix: i64) -> Vec<TierCount> {
+  let open: Vec<_> =
+    fissures.iter().filter(|f| f.hard == hard && !f.storm && f.expiry.clone().and_then(expiry_unix).is_none_or(|end| end > now_unix)).collect();
+  ["Lith", "Meso", "Neo", "Axi", "Requiem", "Omnia"]
+    .iter()
+    .map(|tier| TierCount { tier: (*tier).into(), count: open.iter().filter(|f| f.tier.eq_ignore_ascii_case(tier)).count() as u32 })
+    .collect()
 }
 
 fn news_card(item: &Json, language: &str) -> NewsCard {
@@ -138,7 +234,8 @@ fn banner(item: &Json, language: &str) -> Option<HomeBanner> {
 #[uniffi::export]
 pub fn parse_home(responses: Vec<HomeResponse>, language: String) -> HomeState {
   let mut state = HomeState::default();
-  for key in ["nightwave", "voidTrader", "events", "alerts", "news", "banners"] {
+  let cycles = cycle_routes();
+  for key in PLATFORM_KEYS.iter().copied().chain(["banners"]) {
     let response = responses.iter().find(|r| r.key == key);
     let body = response.and_then(|r| r.body.as_deref());
     let read = body.map(|body| -> Result<(), CoreError> {
@@ -149,7 +246,8 @@ pub fn parse_home(responses: Vec<HomeResponse>, language: String) -> HomeState {
         }
         "voidTrader" => {
           let value = object(body)?;
-          state.trader = Some(TraderSummary { location: owned(&value, "location"), expiry: owned(&value, "expiry") });
+          state.trader =
+            Some(TraderSummary { location: owned(&value, "location"), arrives: owned(&value, "activation"), expiry: owned(&value, "expiry") });
         }
         "events" => {
           state.events = objects(body)?
@@ -162,13 +260,31 @@ pub fn parse_home(responses: Vec<HomeResponse>, language: String) -> HomeState {
             })
             .collect()
         }
-        "alerts" => state.alerts = objects(body)?.iter().map(alert_card).collect(),
+        "alerts" => state.alerts = parse_activity(key.to_string(), body.to_string())?.entries,
+        "sortie" => state.sortie = hunt(&object(body)?),
+        "archonHunt" => state.archon_hunt = hunt(&object(body)?),
+        "steelPath" => state.steel_path = honor(&object(body)?),
+        "fissures" => state.fissures = objects(body)?.iter().map(fissure).collect(),
         "news" => {
           let mut items = objects(body)?;
           items.sort_by(|a, b| str_of(b, "date").unwrap_or("").cmp(str_of(a, "date").unwrap_or("")));
-          state.news = items.iter().take(2).map(|item| news_card(item, &language)).collect();
+          state.news = items.iter().take(6).map(|item| news_card(item, &language)).collect();
         }
-        _ => state.banners = objects(body)?.iter().filter_map(|item| banner(item, &language)).collect(),
+        "banners" => state.banners = objects(body)?.iter().filter_map(|item| banner(item, &language)).collect(),
+        _ => {
+          let value = object(body)?;
+          let route = cycles.iter().find(|route| route.endpoint == key).ok_or(CoreError::Shape)?;
+          if key == "duviriCycle" {
+            state.circuit = circuit(&value);
+          }
+          state.cycles.push(HomeCycle {
+            endpoint: key.to_string(),
+            title: route.title.clone(),
+            state: capitalized(str_of(&value, "state").ok_or(CoreError::Shape)?),
+            activation: owned(&value, "activation"),
+            expiry: owned(&value, "expiry"),
+          });
+        }
       }
       Ok(())
     });
@@ -182,7 +298,23 @@ pub fn parse_home(responses: Vec<HomeResponse>, language: String) -> HomeState {
 }
 
 /// The keys whose answer depends on the platform (the site's banners do not).
-pub(crate) const PLATFORM_KEYS: [&str; 5] = ["nightwave", "voidTrader", "events", "alerts", "news"];
+pub(crate) const PLATFORM_KEYS: [&str; 15] = [
+  "nightwave",
+  "voidTrader",
+  "events",
+  "alerts",
+  "news",
+  "sortie",
+  "archonHunt",
+  "steelPath",
+  "fissures",
+  "cetusCycle",
+  "vallisCycle",
+  "cambionCycle",
+  "zarimanCycle",
+  "earthCycle",
+  "duviriCycle",
+];
 
 /// Puts the result of a refresh over what the screen shows, section by section. A section that failed keeps the value of the earlier
 /// refresh (and is listed in `stale`) instead of disappearing; a section that succeeded replaces it, even when it is empty (nothing is
@@ -202,12 +334,23 @@ pub fn merge_home(previous: HomeState, refreshed: HomeState, previous_platform: 
       "alerts" => keep(&previous.alerts, &mut merged.alerts),
       "news" => keep(&previous.news, &mut merged.news),
       "banners" => keep(&previous.banners, &mut merged.banners),
-      _ => false,
+      "sortie" => previous.sortie.clone().map(|value| merged.sortie = Some(value)).is_some(),
+      "archonHunt" => previous.archon_hunt.clone().map(|value| merged.archon_hunt = Some(value)).is_some(),
+      "steelPath" => previous.steel_path.clone().map(|value| merged.steel_path = Some(value)).is_some(),
+      "fissures" => keep(&previous.fissures, &mut merged.fissures),
+      endpoint => {
+        if endpoint == "duviriCycle" {
+          merged.circuit = previous.circuit.clone();
+        }
+        previous.cycles.iter().find(|cycle| cycle.endpoint == endpoint).cloned().map(|value| merged.cycles.push(value)).is_some()
+      }
     };
     if kept {
       merged.stale.push(key.clone());
     }
   }
+  let order = cycle_routes();
+  merged.cycles.sort_by_key(|cycle| order.iter().position(|route| route.endpoint == cycle.endpoint));
   merged
 }
 
@@ -244,44 +387,94 @@ mod tests {
     assert_eq!(state.nightwave.unwrap().season, Some(4));
     assert_eq!(state.events[0].progress, Some(75.0));
     assert_eq!(state.events[0].node, "Mars");
-    assert_eq!((state.alerts[0].title.as_str(), state.alerts[0].rewards.as_str()), ("Gifts of the Lotus", "3 Credits"));
+    assert_eq!(state.alerts[0].alert.as_ref().unwrap().variant, "gift");
     assert_eq!(state.news[0].title, "yeni");
     assert_eq!(state.news[0].link, None);
     assert_eq!(state.banners.len(), 1);
     assert_eq!(state.banners[0].link, "https://x.y/tr/");
-    assert_eq!(state.failed, vec!["voidTrader"]);
+    assert!(state.failed.contains(&"voidTrader".to_string()) && !state.failed.contains(&"news".to_string()));
+  }
+
+  #[test]
+  fn reads_the_weekly_and_world_sections() {
+    let state = parse_home(
+      vec![
+        response("sortie", r#"{"boss":"Phorid","faction":"Infestation","variants":[{"missionType":"Rescue","node":"A","modifier":"M"}]}"#),
+        response("archonHunt", r#"{"boss":"Archon Nira","variants":[],"missions":[{"type":"Rescue","node":"B"}]}"#),
+        response("steelPath", r#"{"currentReward":{"name":"Umbra Forma Blueprint","cost":150}}"#),
+        response(
+          "fissures",
+          r#"[{"tier":"Lith","expiry":"2030-01-01T00:00:00Z"},{"tier":"Lith","isHard":true},{"tier":"Axi","isStorm":true},
+              {"tier":"Axi","expiry":"2000-01-01T00:00:00Z"}]"#,
+        ),
+        response(
+          "duviriCycle",
+          r#"{"state":"sorrow","choices":[{"categoryKey":"EXC_NORMAL","choices":["Nekros"]},{"categoryKey":"EXC_HARD","choices":["Stug"]}]}"#,
+        ),
+        response("cetusCycle", r#"{"state":"day","expiry":"2030-01-01T00:00:00Z"}"#),
+      ],
+      "en".into(),
+    );
+    assert_eq!(state.sortie.unwrap().steps[0].modifier.as_deref(), Some("M"));
+    let archon = state.archon_hunt.unwrap();
+    assert_eq!((archon.shard.as_deref(), archon.steps[0].mission_type.as_str()), (Some("amber"), "Rescue"));
+    assert_eq!(state.steel_path.unwrap().cost, 150);
+    assert_eq!(state.circuit.unwrap().weapons, ["Stug"]);
+    let normal: Vec<u32> = fissure_tally(state.fissures.clone(), false, 1_800_000_000).iter().map(|t| t.count).collect();
+    assert_eq!(normal, [1, 0, 0, 0, 0, 0]);
+    assert_eq!(fissure_tally(state.fissures, true, 1_800_000_000)[0].count, 1);
+    // In the order of the Cycles screen, whatever order the answers came in.
+    assert_eq!(state.cycles.iter().map(|c| c.state.as_str()).collect::<Vec<_>>(), ["Day", "Sorrow"]);
+  }
+
+  #[test]
+  fn a_failed_cycle_keeps_its_place() {
+    let cycle = |key: &str, state: &str| response(key, &format!(r#"{{"state":"{state}"}}"#));
+    let first = parse_home(vec![cycle("cetusCycle", "day"), cycle("vallisCycle", "cold")], "en".into());
+    let second = parse_home(vec![cycle("vallisCycle", "warm")], "en".into());
+    let merged = merge_home(first, second, "pc".into(), "pc".into());
+    assert_eq!(merged.cycles.iter().map(|c| c.state.as_str()).collect::<Vec<_>>(), ["Day", "Warm"]);
+  }
+
+  /// A readable, unremarkable answer of each section the merge tests do not look at.
+  fn quiet(key: &str) -> HomeResponse {
+    let body = match key {
+      "events" | "alerts" | "news" | "banners" | "fissures" => "[]",
+      "nightwave" | "voidTrader" => r#"{"season":9}"#,
+      key if key.ends_with("Cycle") => r#"{"state":"day"}"#,
+      _ => "{}",
+    };
+    response(key, body)
+  }
+
+  fn keys() -> impl Iterator<Item = &'static str> {
+    PLATFORM_KEYS.iter().copied().chain(["banners"])
   }
 
   fn loaded(platform_marker: &str) -> HomeState {
-    parse_home(
-      vec![
-        response("nightwave", &format!(r#"{{"season":{platform_marker},"expiry":"2030-01-01T00:00:00.000Z"}}"#)),
-        response("voidTrader", r#"{"location":"Kronia Relay","expiry":"2030-01-01T00:00:00.000Z"}"#),
-        response("events", r#"[{"description":"Op","node":"Mars"}]"#),
-        response("alerts", r#"[{"mission":{"node":"X","reward":{"items":["Forma"]}}}]"#),
-        response("news", r#"[{"date":"2025","message":"new"}]"#),
-        response("banners", r#"[{"title":"Site","link":"https://x.y/"}]"#),
-      ],
-      "en".into(),
-    )
+    let responses = keys().map(|key| match key {
+      "nightwave" => response(key, &format!(r#"{{"season":{platform_marker},"expiry":"2030-01-01T00:00:00.000Z"}}"#)),
+      "voidTrader" => response(key, r#"{"location":"Kronia Relay","expiry":"2030-01-01T00:00:00.000Z"}"#),
+      "events" => response(key, r#"[{"description":"Op","node":"Mars"}]"#),
+      "alerts" => response(key, r#"[{"mission":{"node":"X","reward":{"items":["Forma"]}}}]"#),
+      "news" => response(key, r#"[{"date":"2025","message":"new"}]"#),
+      "banners" => response(key, r#"[{"title":"Site","link":"https://x.y/"}]"#),
+      _ => quiet(key),
+    });
+    parse_home(responses.collect(), "en".into())
   }
 
-  fn failing(keys: &[&str], empty: &[&str]) -> HomeState {
-    parse_home(
-      ["nightwave", "voidTrader", "events", "alerts", "news", "banners"]
-        .iter()
-        .map(|key| {
-          if keys.contains(key) {
-            HomeResponse { key: (*key).into(), body: None, stale: false }
-          } else if empty.contains(key) {
-            response(key, if matches!(*key, "nightwave" | "voidTrader") { "{}" } else { "[]" })
-          } else {
-            response(key, if matches!(*key, "nightwave" | "voidTrader") { r#"{"season":9}"# } else { "[]" })
-          }
-        })
-        .collect(),
-      "en".into(),
-    )
+  fn failing(failed: &[&str], empty: &[&str]) -> HomeState {
+    let responses = keys().map(|key| {
+      if failed.contains(&key) {
+        HomeResponse { key: key.into(), body: None, stale: false }
+      } else if empty.contains(&key) {
+        response(key, if matches!(key, "nightwave" | "voidTrader") { "{}" } else { "[]" })
+      } else {
+        quiet(key)
+      }
+    });
+    parse_home(responses.collect(), "en".into())
   }
 
   #[test]
@@ -290,7 +483,10 @@ mod tests {
     old.stale = true;
     let mut broken = response("alerts", "not JSON");
     broken.stale = true;
-    let state = parse_home(vec![old, broken, response("news", "[]")], "en".into());
+    let answered = ["events", "alerts", "banners", "nightwave", "voidTrader"];
+    let mut responses = vec![old, broken];
+    responses.extend(keys().filter(|key| !answered.contains(key)).map(quiet));
+    let state = parse_home(responses, "en".into());
     assert_eq!(state.stale, ["events"], "only a value that is shown can be old");
     // The label survives the merge, next to the values of earlier refreshes that are kept.
     let merged = merge_home(loaded("4"), state, "pc".into(), "pc".into());

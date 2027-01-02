@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use crate::text::title_of;
 use crate::{CoreError, Json, codex_image_url, field_label, parse, show, str_of};
 
@@ -100,6 +102,14 @@ pub fn filter_tiles(tiles: Vec<CodexCard>, query: String) -> Vec<CodexCard> {
   tiles.into_iter().filter(|tile| query.is_empty() || tile.title.to_lowercase().contains(&query)).collect()
 }
 
+/// How many entries each category has, from the catalogue manifest (`codex_manifest_url`).
+#[uniffi::export]
+pub fn parse_codex_counts(body: String) -> Result<HashMap<String, u32>, CoreError> {
+  let manifest = parse(&body)?;
+  let Some(counts) = manifest.get("counts").and_then(Json::as_object) else { return Err(CoreError::Shape) };
+  Ok(counts.iter().filter_map(|(category, count)| Some((category.clone(), u32::try_from(count.as_u64()?).ok()?))).collect())
+}
+
 /// The detail of one item (`item_url`).
 #[uniffi::export]
 pub fn parse_item(body: String) -> Result<CodexItem, CoreError> {
@@ -196,6 +206,14 @@ mod tests {
     assert_eq!(item.abilities[0].name, "Slash");
     let labels: Vec<_> = item.damage.iter().map(|l| (l.label.as_str(), l.depth)).collect();
     assert_eq!(labels, [("Total", 0), ("Types", 0), ("Slash", 1), ("Tag", 1)]);
+  }
+
+  #[test]
+  fn reads_the_counts_of_the_manifest() {
+    let counts = parse_codex_counts(r#"{"counts":{"mods":1543,"relics":"x"}}"#.into()).unwrap();
+    assert_eq!(counts.get("mods"), Some(&1543));
+    assert_eq!(counts.len(), 1);
+    assert!(parse_codex_counts("{}".into()).is_err());
   }
 
   #[test]

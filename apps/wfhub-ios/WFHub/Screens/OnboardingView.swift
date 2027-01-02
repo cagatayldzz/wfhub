@@ -6,8 +6,8 @@ import SwiftUI
 /// changed later in the settings, where the tour can be watched again (`replay`): it has no look or profile to set.
 struct OnboardingView: View {
   /// Set once these screens are done. Named after the version that brought them: a new name shows them once more to everyone
-  /// (the screens before 2.4 used `onboarded`).
-  static let seenKey = "onboarded-2.4"
+  /// (the screens before 3.0 used `onboarded`).
+  static let seenKey = "onboarded-3.0"
 
   var replay = false
   let onFinish: () -> Void

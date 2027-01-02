@@ -38,7 +38,7 @@ struct RootView: View {
   @AppStorage("appLanguage") private var language = "system"
   @AppStorage("appTheme") private var theme = "system"
   @AppStorage(AppTheme.storageKey) private var colorTheme = AppTheme.standard.rawValue
-  // Everyone sees the welcome screens of 2.4 once, a player who updates and went through the earlier ones included.
+  // Everyone sees the welcome screens of 3.0 once, a player who updates and went through the earlier ones included.
   // Development shortcut: `--onboarding` shows them again.
   @State private var showOnboarding =
     !UserDefaults.standard.bool(forKey: OnboardingView.seenKey) || ProcessInfo.processInfo.arguments.contains("--onboarding")

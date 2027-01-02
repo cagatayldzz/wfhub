@@ -48,18 +48,6 @@ struct AlertDetailCard: View {
     return parts.joined(separator: " · ")
   }
 
-  private func timerPill(_ date: Date) -> some View {
-    HStack(spacing: 4) {
-      Image(systemName: "clock").accessibilityHidden(true)
-      // A timer text takes all the width it is offered; its hidden twin gives it the size of the digits.
-      Text("00:00:00").hidden().overlay(alignment: .trailing) { Text(date, style: .timer).multilineTextAlignment(.trailing) }
-    }
-    .font(.caption.bold().monospacedDigit()).foregroundStyle(.secondary)
-    .padding(.horizontal, 8).padding(.vertical, 4)
-    .background(Color.primary.opacity(0.08), in: Capsule())
-    .fixedSize()
-  }
-
   var body: some View {
     let look = rewardLook(alert.rewards.first?.kind)
     WFCard {
@@ -78,7 +66,7 @@ struct AlertDetailCard: View {
               Label(variant, systemImage: variantIcon).font(.caption.weight(.semibold)).foregroundStyle(WFStyle.accent)
             }
             Spacer(minLength: 0)
-            if let expiry = entry.expiry, let date = screenDate(expiry), date > .now { timerPill(date) }
+            if let expiry = entry.expiry, let date = screenDate(expiry), date > .now { TimerPill(date: date) }
           }
         }
       }

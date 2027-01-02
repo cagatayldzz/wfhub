@@ -98,8 +98,9 @@ fn the_home_screen_reads_the_first_party_answers() {
   for platform in PLATFORMS {
     let raw = raw(platform);
     let names = names_for(&raw);
-    let responses: Vec<HomeResponse> = ["nightwave", "voidTrader", "events", "alerts", "news"]
+    let responses: Vec<HomeResponse> = ["nightwave", "voidTrader", "events", "alerts", "news", "sortie", "archonHunt", "steelPath", "fissures"]
       .iter()
+      .chain(CYCLES.iter())
       .map(|key| HomeResponse { key: (*key).into(), body: Some(answer(&raw, &names, key)), stale: false })
       .chain([HomeResponse { key: "banners".into(), body: Some("[]".into()), stale: false }])
       .collect();
@@ -108,6 +109,10 @@ fn the_home_screen_reads_the_first_party_answers() {
     assert!(home.nightwave.is_some_and(|nightwave| nightwave.season.is_some()), "{platform}");
     assert!(home.trader.is_some(), "{platform}");
     assert!(!home.news.is_empty(), "{platform}");
+    assert!(home.sortie.is_some_and(|sortie| sortie.steps.len() == 3), "{platform}");
+    assert!(home.archon_hunt.is_some_and(|hunt| hunt.steps.len() == 3 && hunt.shard.is_some()), "{platform}");
+    assert!(home.steel_path.is_some() && home.circuit.is_some() && !home.fissures.is_empty(), "{platform}");
+    assert_eq!(home.cycles.len(), 6, "{platform}");
   }
 }
 
