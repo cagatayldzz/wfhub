@@ -319,3 +319,13 @@
 "homeWeeklyReset" = "ウィークリーリセット";
 "homeTeshin" = "今週のTeshinの商品";
 "homeCircuit" = "今週のサーキット";
+"feedSteelEssence" = "鋼のエッセンス %@";
+"feedPlatinum" = "%@ プラチナ";
+"feedStock" = "残り %@ / %@";
+"feedSoldOut" = "売り切れ";
+"feedFeatured" = "注目";
+"feedPopular" = "人気";
+"feedActive" = "出現中";
+"feedInactive" = "未出現";
+"feedImportant" = "重要";
+"feedPrimeAccess" = "プライムアクセス";

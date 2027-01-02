@@ -319,3 +319,13 @@
 "homeWeeklyReset" = "每周重置";
 "homeTeshin" = "Teshin 本周商品";
 "homeCircuit" = "本周无尽回廊";
+"feedSteelEssence" = "%@ 钢铁精华";
+"feedPlatinum" = "%@ 白金";
+"feedStock" = "剩余 %@ / %@";
+"feedSoldOut" = "已售罄";
+"feedFeatured" = "精选";
+"feedPopular" = "热门";
+"feedActive" = "活跃";
+"feedInactive" = "未活跃";
+"feedImportant" = "重要";
+"feedPrimeAccess" = "Prime Access";

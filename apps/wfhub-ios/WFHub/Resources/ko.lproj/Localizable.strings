@@ -319,3 +319,13 @@
 "homeWeeklyReset" = "주간 초기화";
 "homeTeshin" = "이번 주 Teshin 상품";
 "homeCircuit" = "이번 주 서킷";
+"feedSteelEssence" = "강철 정수 %@";
+"feedPlatinum" = "%@ 플래티넘";
+"feedStock" = "%@개 남음 / %@개";
+"feedSoldOut" = "품절";
+"feedFeatured" = "추천";
+"feedPopular" = "인기";
+"feedActive" = "활성";
+"feedInactive" = "비활성";
+"feedImportant" = "중요";
+"feedPrimeAccess" = "프라임 액세스";

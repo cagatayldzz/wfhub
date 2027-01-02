@@ -319,3 +319,13 @@
 "homeWeeklyReset" = "Haftalık sıfırlama";
 "homeTeshin" = "Teshin'in bu haftaki teklifi";
 "homeCircuit" = "Bu haftanın Circuit'i";
+"feedSteelEssence" = "%@ Çelik Özü";
+"feedPlatinum" = "%@ Platin";
+"feedStock" = "%@ adet kaldı (toplam %@)";
+"feedSoldOut" = "Tükendi";
+"feedFeatured" = "Öne çıkan";
+"feedPopular" = "Popüler";
+"feedActive" = "Aktif";
+"feedInactive" = "Pasif";
+"feedImportant" = "Önemli";
+"feedPrimeAccess" = "Prime Erişimi";

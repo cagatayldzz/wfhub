@@ -319,3 +319,13 @@
 "homeWeeklyReset" = "Щотижневе скидання";
 "homeTeshin" = "Товар Тешина цього тижня";
 "homeCircuit" = "Контур цього тижня";
+"feedSteelEssence" = "%@ сталевої есенції";
+"feedPlatinum" = "%@ платини";
+"feedStock" = "Залишилося %@ з %@";
+"feedSoldOut" = "Розпродано";
+"feedFeatured" = "Рекомендоване";
+"feedPopular" = "Популярне";
+"feedActive" = "Активно";
+"feedInactive" = "Неактивно";
+"feedImportant" = "Важливо";
+"feedPrimeAccess" = "Прайм-доступ";

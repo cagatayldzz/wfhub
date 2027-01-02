@@ -7,10 +7,30 @@ struct DataScreen: View {
   @State private var data: Any?
   /// The alerts screen shows the core's entries (the same as on Android) in place of the raw answer.
   @State private var alerts: [ActivityEntry] = []
+  /// The raw answer, for the screens whose cards the core makes (it translates them, so they are made while drawing).
+  @State private var answerText = ""
   @State private var stale = false
   @State private var errorKey: String?
   @State private var search = ""
   private var isFissures: Bool { route.endpoint == "fissures" }
+  /// Screens with a layout of their own; every other activity is a list of `FeedDetailCard`.
+  private var isFeed: Bool { kind == .activity && !["alerts", "fissures", "nightwave", "archonHunt", "voidTrader"].contains(route.endpoint) }
+  private var feed: [FeedCard] {
+    (try? parseFeed(endpoint: route.endpoint, body: answerText, language: currentLanguageCode(), nowUnix: Int64(Date().timeIntervalSince1970))) ?? []
+  }
+
+  private var feedList: some View {
+    let cards = feed
+    let query = search.lowercased()
+    let shown = cards.filter { query.isEmpty || $0.search.contains(query) }
+    return LazyVStack(alignment: .leading, spacing: 10) {
+      if cards.isEmpty { ContentUnavailableView(t("noDataFound"), systemImage: "tray") }
+      ForEach(Array(shown.enumerated()), id: \.offset) { _, card in
+        if let section = card.section, query.isEmpty { Text(section).font(.headline).padding(.top, 10) }
+        FeedDetailCard(card: card)
+      }
+    }.padding(12)
+  }
 
   private var url: URL? {
     switch kind {
@@ -49,46 +69,28 @@ struct DataScreen: View {
                   if let alert = entry.alert { AlertDetailCard(entry: entry, alert: alert) }
                 }
               }.padding(12)
+            } else if isFeed {
+              feedList
             } else if let items = data as? [[String: Any]] {
               if items.isEmpty { ContentUnavailableView("noDataFound", systemImage: "tray") }
-              if kind == .category {
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                  ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                    if matches(item), let slug = item["slug"] as? String {
-                      NavigationLink {
-                        ItemScreen(category: route.endpoint, slug: slug, title: itemTitle(item))
-                      } label: {
-                        CodexTile(item: item)
-                      }.buttonStyle(.plain)
-                    }
+              LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                  if matches(item), let slug = item["slug"] as? String {
+                    NavigationLink {
+                      ItemScreen(category: route.endpoint, slug: slug, title: itemTitle(item))
+                    } label: {
+                      CodexTile(item: item)
+                    }.buttonStyle(.plain)
                   }
-                }.padding(12)
-              } else {
-                LazyVStack(spacing: 10) {
-                  ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                    if matches(item) {
-                      if route.endpoint == "news" {
-                        NewsDetailRow(item: item)
-                      } else if route.endpoint == "flashSales" {
-                        FlashSaleCard(item: item)
-                      } else {
-                        ActivityRow(value: item, endpoint: route.endpoint)
-                      }
-                    }
-                  }
-                }.padding(12)
-              }
+                }
+              }.padding(12)
             } else if let object = data as? [String: Any] {
               if route.endpoint == "nightwave" {
                 NightwaveView(value: object)
               } else if route.endpoint == "archonHunt" {
-          HuntView(value: object)
-        } else if route.endpoint == "voidTrader" {
+                HuntView(value: object)
+              } else if route.endpoint == "voidTrader" {
                 TraderView(value: object)
-              } else if route.endpoint == "constructionProgress" {
-                ConstructionProgressView(value: object)
-              } else {
-                ActivityRow(value: object, endpoint: route.endpoint).padding(12)
               }
             } else {
               ContentUnavailableView("noDataFound", systemImage: "tray")
@@ -124,11 +126,13 @@ struct DataScreen: View {
       let result: Any
       var isStale = false
       var parsedAlerts: [ActivityEntry] = []
+      var text = ""
       switch kind {
       case .activity:
         let answer = try await WorldState.get(platform: selectedPlatform, endpoint: route.endpoint)
         result = try JSONSerialization.jsonObject(with: Data(answer.text.utf8))
         isStale = answer.stale
+        text = answer.text
         if route.endpoint == "alerts" { parsedAlerts = try parseActivity(endpoint: route.endpoint, body: answer.text).entries }
       case .category:
         guard let url else { errorKey = failureMessageKey(kind: .decoding); return }
@@ -137,70 +141,13 @@ struct DataScreen: View {
       guard !Task.isCancelled, selectedPlatform == platform else { return }
       stale = isStale
       alerts = parsedAlerts
-      if route.endpoint == "news", let news = result as? [[String: Any]] {
-        data = news.sorted { ($0["date"] as? String ?? "") > ($1["date"] as? String ?? "") }
-      } else if route.endpoint == "flashSales", let sales = result as? [[String: Any]] {
-        data = sales.sorted { ($0["expiry"] as? String ?? "") < ($1["expiry"] as? String ?? "") }
-      } else {
-        data = result
-      }
+      answerText = text
+      data = result
       errorKey = nil
     } catch {
       guard !Task.isCancelled, selectedPlatform == platform, let key = API.messageKey(for: error) else { return }
       errorKey = key
     }
-  }
-}
-
-private struct ConstructionProgressView: View {
-  let value: [String: Any]
-
-  private func progress(_ key: String) -> Double? {
-    let result: Double?
-    if let text = value[key] as? String {
-      result = Double(text)
-    } else if let number = value[key] as? NSNumber {
-      result = number.doubleValue
-    } else {
-      result = nil
-    }
-    guard let result, result.isFinite, (0...100).contains(result) else { return nil }
-    return result
-  }
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text(t("constructionProgressDescription"))
-        .font(.subheadline).foregroundStyle(.secondary)
-      project("Balor Fomorian", faction: "Grineer", progress: progress("fomorianProgress"))
-      project("Razorback Armada", faction: "Corpus", progress: progress("razorbackProgress"))
-    }
-    .padding(16)
-  }
-
-  private func project(_ title: String, faction: String, progress: Double?) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      HStack(alignment: .top) {
-        VStack(alignment: .leading, spacing: 4) {
-          Text(title).font(.headline)
-          Text(faction).font(.caption.weight(.medium)).foregroundStyle(.secondary)
-        }
-        Spacer()
-        if let progress {
-          Text(progress / 100, format: .percent.precision(.fractionLength(2)))
-            .font(.headline.monospacedDigit()).foregroundStyle(WFStyle.accent)
-        } else {
-          Text(t("unavailable")).font(.subheadline).foregroundStyle(.secondary)
-        }
-      }
-      if let progress {
-        ProgressView(value: progress, total: 100).tint(WFStyle.accent)
-          .accessibilityLabel("\(title) construction progress")
-      }
-    }
-    .padding(16)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
   }
 }
 

@@ -319,3 +319,13 @@
 "homeWeeklyReset" = "Wochenreset";
 "homeTeshin" = "Teshins Angebot der Woche";
 "homeCircuit" = "Circuit der Woche";
+"feedSteelEssence" = "%@ Stahlessenz";
+"feedPlatinum" = "%@ Platin";
+"feedStock" = "%@ von %@ übrig";
+"feedSoldOut" = "Ausverkauft";
+"feedFeatured" = "Empfohlen";
+"feedPopular" = "Beliebt";
+"feedActive" = "Aktiv";
+"feedInactive" = "Inaktiv";
+"feedImportant" = "Wichtig";
+"feedPrimeAccess" = "Prime Access";

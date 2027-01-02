@@ -319,3 +319,13 @@
 "homeWeeklyReset" = "Еженедельный сброс";
 "homeTeshin" = "Товар Тешина на этой неделе";
 "homeCircuit" = "Контур этой недели";
+"feedSteelEssence" = "%@ стальной эссенции";
+"feedPlatinum" = "%@ платины";
+"feedStock" = "Осталось %@ из %@";
+"feedSoldOut" = "Распродано";
+"feedFeatured" = "Рекомендуем";
+"feedPopular" = "Популярное";
+"feedActive" = "Активно";
+"feedInactive" = "Неактивно";
+"feedImportant" = "Важно";
+"feedPrimeAccess" = "Прайм-доступ";

@@ -319,3 +319,13 @@
 "homeWeeklyReset" = "รีเซ็ตรายสัปดาห์";
 "homeTeshin" = "สินค้า Teshin สัปดาห์นี้";
 "homeCircuit" = "Circuit สัปดาห์นี้";
+"feedSteelEssence" = "Steel Essence %@";
+"feedPlatinum" = "%@ แพลทินัม";
+"feedStock" = "เหลือ %@ จาก %@";
+"feedSoldOut" = "ขายหมด";
+"feedFeatured" = "แนะนำ";
+"feedPopular" = "ยอดนิยม";
+"feedActive" = "ใช้งานอยู่";
+"feedInactive" = "ไม่ใช้งาน";
+"feedImportant" = "สำคัญ";
+"feedPrimeAccess" = "Prime Access";
