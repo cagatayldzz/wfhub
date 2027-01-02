@@ -9,6 +9,8 @@ struct WFHubApp: App {
     WindowGroup { RootView().environmentObject(ads) }
       .onChange(of: scenePhase, initial: true) { _, phase in
         // Not over the welcome screens: the consent and tracking prompts wait until they are done (see RootView).
+        // The widgets follow the choices made in the app.
+        if phase != .inactive { WidgetPublisher.publish() }
         if phase == .active, UserDefaults.standard.bool(forKey: OnboardingView.seenKey) {
           Task { await ads.prepare() }
         }
@@ -26,6 +28,8 @@ struct RootView: View {
   @Environment(\.scenePhase) private var scenePhase
   @EnvironmentObject private var ads: AdsManager
   @State private var rating = RatingCenter()
+  /// The screen a tapped widget asked for.
+  @State private var widgetLink: WidgetLink?
   @State private var selection =
     ProcessInfo.processInfo.arguments.firstIndex(of: "--preview-tab").flatMap { index in
       let args = ProcessInfo.processInfo.arguments
@@ -38,6 +42,8 @@ struct RootView: View {
   // Development shortcut: `--onboarding` shows them again.
   @State private var showOnboarding =
     !UserDefaults.standard.bool(forKey: OnboardingView.seenKey) || ProcessInfo.processInfo.arguments.contains("--onboarding")
+  /// The welcome tour, asked for again in the settings.
+  @State private var replayingTour = false
   private var colorScheme: ColorScheme? {
     switch theme {
     case "light": return .light
@@ -56,6 +62,14 @@ struct RootView: View {
         }
         .transition(.opacity)
       }
+      if replayingTour {
+        OnboardingView(replay: true) { withAnimation { replayingTour = false } }
+          .transition(.opacity)
+      }
+    }
+    .onOpenURL { widgetLink = WidgetLink(url: $0) }
+    .sheet(item: $widgetLink) { link in
+      NavigationStack { widgetScreen(link).seasonalBackground() }
     }
     .task {
       rating.countLaunch()
@@ -73,13 +87,21 @@ struct RootView: View {
     .environment(\.locale, language == "system" ? .autoupdatingCurrent : Locale(identifier: language))
   }
 
+  @ViewBuilder private func widgetScreen(_ link: WidgetLink) -> some View {
+    switch link {
+    case .cycles: CyclesView()
+    case .baro: DataScreen(route: activityRoute(endpoint: "voidTrader", fallback: "Baro Ki'Teer"), kind: .activity)
+    case .checklist: ChecklistView()
+    }
+  }
+
   private var mainTabs: some View {
     TabView(selection: $selection) {
       NavigationStack { HomeView().seasonalBackground() }.tabItem { Label(t("home"), systemImage: "house") }.tag(0)
       NavigationStack { ActivitiesView().seasonalBackground() }.tabItem { Label(t("activities"), systemImage: "bolt") }.tag(1)
       NavigationStack { MarketView().seasonalBackground() }.tabItem { Label(t("market"), systemImage: "bag") }.tag(2)
       NavigationStack { CodexCategoriesView().seasonalBackground() }.tabItem { Label(t("codex"), systemImage: "book") }.tag(3)
-      NavigationStack { SettingsView().seasonalBackground() }.tabItem { Label(t("settings"), systemImage: "gear") }.tag(4)
+      NavigationStack { SettingsView { withAnimation { replayingTour = true } }.seasonalBackground() }.tabItem { Label(t("settings"), systemImage: "gear") }.tag(4)
     }
     .id(language + colorTheme)
   }

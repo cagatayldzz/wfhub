@@ -2,11 +2,14 @@ import SwiftUI
 
 struct SettingsView: View {
   @EnvironmentObject private var ads: AdsManager
+  /// Shows the welcome tour again, over the whole app.
+  let replayTour: () -> Void
   @AppStorage("tennoName") private var storedName = "Tenno"
   @AppStorage("platform") private var storedPlatform = "pc"
   @AppStorage("appLanguage") private var language = "system"
   @AppStorage("appTheme") private var theme = "system"
   @AppStorage(AppTheme.storageKey) private var colorTheme = AppTheme.standard.rawValue
+  @AppStorage(WorldState.providerKey) private var providerChoice = ""
   @State private var name = ""
   @State private var platform = "pc"
   @FocusState private var editingName: Bool
@@ -21,108 +24,87 @@ struct SettingsView: View {
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 24) {
-        Text(t("settings")).font(.system(size: 28, weight: .heavy))
+      VStack(alignment: .leading, spacing: 22) {
+        Text(t("settings")).font(.system(size: 34, weight: .bold)).padding(.horizontal, 4)
 
-        VStack(alignment: .leading, spacing: 10) {
-          Text(t("profile")).font(.caption.bold()).tracking(1).foregroundStyle(.secondary).padding(.horizontal, 4)
-          VStack(spacing: 0) {
-            HStack(spacing: 12) {
-              SettingsIcon(name: "person.crop.circle")
-              VStack(alignment: .leading, spacing: 4) {
-                Text(t("tennoName")).font(.subheadline).foregroundStyle(.secondary)
-                TextField(t("tennoName"), text: $name).textInputAutocapitalization(.never).autocorrectionDisabled()
-                  .font(.body.weight(.semibold)).focused($editingName)
-              }
-            }.padding(16)
-            Divider().padding(.leading, 60)
-            Menu {
-              ForEach(platforms, id: \.0) { code, title in
-                Button {
-                  platform = code
-                } label: {
-                  if platform == code { Label(title, systemImage: "checkmark") } else { Text(title) }
-                }
-              }
-            } label: {
-              SettingsRow(icon: "gamecontroller", title: "platform", value: platforms.first { $0.0 == platform }?.1 ?? "PC")
+        SettingsGroup(title: "settingsProfile") {
+          HStack(spacing: 12) {
+            SettingsIcon(symbol: "person.fill", color: SettingColor.blue)
+            Text(t("tennoName")).lineLimit(1)
+            TextField("Tenno", text: $name).textInputAutocapitalization(.never).autocorrectionDisabled()
+              .multilineTextAlignment(.trailing).submitLabel(.done).focused($editingName)
+          }.settingsRow()
+          SettingsDivider()
+          PickerRow(icon: "gamecontroller.fill", color: SettingColor.purple, title: "platform", value: platforms.first { $0.0 == platform }?.1 ?? "PC") {
+            Picker(t("platform"), selection: $platform) {
+              ForEach(platforms, id: \.0) { code, title in Text(title).tag(code) }
             }
-          }.tint(.primary).background(Color(uiColor: .secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 14))
-        }
-
-        VStack(alignment: .leading, spacing: 10) {
-          Text(t("preferences")).font(.caption.bold()).tracking(1).foregroundStyle(.secondary).padding(.horizontal, 4)
-          VStack(spacing: 0) {
-            Menu {
-              Button {
-                language = "system"
-              } label: {
-                if language == "system" { Label(t("system"), systemImage: "checkmark") } else { Text(t("system")) }
-              }
-              ForEach(languages, id: \.0) { code, title in
-                Button {
-                  language = code
-                } label: {
-                  if language == code { Label(title, systemImage: "checkmark") } else { Text(title) }
-                }
-              }
-            } label: {
-              SettingsRow(
-                icon: "globe", title: "language", value: language == "system" ? "System" : languages.first { $0.0 == language }?.1 ?? "English")
-            }
-            Divider().padding(.leading, 60)
-            Menu {
-              Button {
-                theme = "system"
-              } label: {
-                if theme == "system" { Label(t("system"), systemImage: "checkmark") } else { Text(t("system")) }
-              }
-              Button {
-                theme = "light"
-              } label: {
-                if theme == "light" { Label(t("light"), systemImage: "checkmark") } else { Text(t("light")) }
-              }
-              Button {
-                theme = "dark"
-              } label: {
-                if theme == "dark" { Label(t("dark"), systemImage: "checkmark") } else { Text(t("dark")) }
-              }
-            } label: {
-              SettingsRow(
-                icon: "circle.lefthalf.filled", title: "appearance", value: theme == "light" ? "Light" : theme == "dark" ? "Dark" : "System")
-            }
-            Divider().padding(.leading, 60)
-            NavigationLink {
-              ThemeView()
-            } label: {
-              SettingsRow(icon: (AppTheme(rawValue: colorTheme) ?? .standard).iconName, title: "theme", value: t((AppTheme(rawValue: colorTheme) ?? .standard).nameKey))
-            }
-          }.tint(.primary).background(Color(uiColor: .secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 14))
-        }
-
-        VStack(spacing: 0) {
-          Link(destination: URL(string: ratingReviewUrl(platform: "ios"))!) {
-            SettingsLinkRow(icon: "star", title: "rateApp")
           }
-          Divider().padding(.leading, 60)
+        }
+
+        SettingsGroup(title: "settingsLook") {
+          NavigationLink {
+            ThemeView()
+          } label: {
+            NavigationRow(icon: "paintpalette.fill", color: SettingColor.orange, title: "theme", value: t((AppTheme(rawValue: colorTheme) ?? .standard).nameKey))
+          }
+          SettingsDivider()
+          PickerRow(icon: "circle.lefthalf.filled", color: SettingColor.gray, title: "appearance", value: t(theme == "light" || theme == "dark" ? theme : "system")) {
+            Picker(t("appearance"), selection: $theme) {
+              ForEach(["system", "light", "dark"], id: \.self) { Text(t($0)).tag($0) }
+            }
+          }
+        }
+
+        SettingsGroup(title: "settingsGeneral") {
+          PickerRow(icon: "globe", color: SettingColor.blue, title: "language", value: languages.first { $0.0 == language }?.1 ?? t("system")) {
+            Picker(t("language"), selection: $language) {
+              Text(t("system")).tag("system")
+              ForEach(languages, id: \.0) { code, title in Text(title).tag(code) }
+            }
+          }
+          SettingsDivider()
+          PickerRow(icon: "server.rack", color: SettingColor.teal, title: "dataSource", value: WorldState.name(of: WorldState.provider(for: providerChoice))) {
+            Picker(
+              t("dataSource"),
+              selection: Binding(get: { WorldState.provider(for: providerChoice) }, set: { providerChoice = providerSetting(provider: $0) })
+            ) {
+              ForEach(WorldState.providers, id: \.self) { Text(WorldState.name(of: $0)).tag($0) }
+            }
+          }
+        }
+
+        SettingsGroup(title: "about", footer: versionLine) {
+          Button(action: replayTour) {
+            HStack(spacing: 12) {
+              SettingsIcon(symbol: "play.fill", color: SettingColor.teal)
+              Text(t("replayTour")).foregroundStyle(WFStyle.accent)
+              Spacer(minLength: 0)
+            }.settingsRow()
+          }
+          SettingsDivider()
+          Link(destination: URL(string: ratingReviewUrl(platform: "ios"))!) {
+            LinkRow(icon: "star.fill", color: SettingColor.yellow, title: "rateApp")
+          }
+          SettingsDivider()
           NavigationLink {
             FeedbackView()
           } label: {
-            SettingsLinkRow(icon: "bubble.left.and.bubble.right", title: "feedback")
+            NavigationRow(icon: "envelope.fill", color: SettingColor.green, title: "feedback")
           }
-          Divider().padding(.leading, 60)
+          SettingsDivider()
           Link(destination: URL(string: privacyPolicyUrl())!) {
-            SettingsLinkRow(icon: "hand.raised", title: "privacyPolicy")
+            LinkRow(icon: "hand.raised.fill", color: SettingColor.gray, title: "privacyPolicy")
           }
           if ads.privacyOptionsRequired {
-            Divider().padding(.leading, 60)
+            SettingsDivider()
             Button {
               Task { await ads.showPrivacyOptions() }
             } label: {
-              SettingsLinkRow(icon: "hand.raised", title: "privacyOptions")
+              NavigationRow(icon: "hand.raised.fill", color: SettingColor.gray, title: "privacyOptions")
             }
           }
-        }.tint(.primary).background(Color(uiColor: .secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 14))
+        }
       }.padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 32)
     }.scrollDismissesKeyboard(.interactively).navigationBarHidden(true)
       .onAppear {
@@ -135,43 +117,122 @@ struct SettingsView: View {
       }
       .onChange(of: platform) { _, value in storedPlatform = value }
   }
-}
 
-private struct SettingsIcon: View {
-  let name: String
-  var body: some View {
-    Image(systemName: name).font(.system(size: 17, weight: .semibold)).foregroundStyle(WFStyle.accent)
-      .frame(width: 34, height: 34).background(WFStyle.accent.opacity(0.1)).clipShape(RoundedRectangle(cornerRadius: 9))
+  private var versionLine: String {
+    let info = Bundle.main.infoDictionary
+    let version = info?["CFBundleShortVersionString"] as? String ?? ""
+    let build = info?["CFBundleVersion"] as? String ?? ""
+    return "WFHub · \(t("version")) \(version) (\(build))"
   }
 }
 
-private struct SettingsRow: View {
+/// The colours behind the pictures of the settings rows.
+private enum SettingColor {
+  static let blue = Color(red: 0.204, green: 0.471, blue: 0.965)
+  static let purple = Color(red: 0.557, green: 0.357, blue: 0.851)
+  static let orange = Color(red: 0.898, green: 0.506, blue: 0.122)
+  static let yellow = Color(red: 0.851, green: 0.604, blue: 0.043)
+  static let green = Color(red: 0.180, green: 0.620, blue: 0.420)
+  static let teal = Color(red: 0.059, green: 0.541, blue: 0.616)
+  static let gray = Color(red: 0.447, green: 0.486, blue: 0.549)
+}
+
+/// A titled group of rows in one rounded card, with a footer under it.
+private struct SettingsGroup<Content: View>: View {
+  let title: String
+  var footer: String?
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text(t(title)).font(.subheadline.weight(.medium)).foregroundStyle(.secondary).padding(.horizontal, 16)
+        .accessibilityAddTraits(.isHeader)
+      VStack(spacing: 0) { content }
+        .tint(.primary).background(Color(uiColor: .secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 14))
+      if let footer {
+        Text(footer).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 8)
+      }
+    }
+  }
+}
+
+private struct SettingsDivider: View {
+  var body: some View { Divider().padding(.leading, 16) }
+}
+
+/// A white symbol on a small rounded square of colour, at the start of a settings row.
+private struct SettingsIcon: View {
+  let symbol: String
+  let color: Color
+
+  var body: some View {
+    Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+      .frame(width: 30, height: 30).background(color, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+      .accessibilityHidden(true)
+  }
+}
+
+extension View {
+  fileprivate func settingsRow() -> some View {
+    padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 52).contentShape(Rectangle())
+  }
+}
+
+/// A row that picks one value from a menu: the value in the accent colour with the up-down mark.
+private struct PickerRow<Options: View>: View {
   let icon: String
+  let color: Color
   let title: String
   let value: String
+  @ViewBuilder let options: Options
+
   var body: some View {
-    HStack(spacing: 12) {
-      SettingsIcon(name: icon)
-      VStack(alignment: .leading, spacing: 4) {
-        Text(t(title)).font(.subheadline).foregroundStyle(Color(uiColor: .secondaryLabel))
-        Text(td(value)).font(.body.weight(.semibold)).foregroundStyle(Color(uiColor: .label)).lineLimit(1)
-      }
-      Spacer(minLength: 8)
-      Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Color(uiColor: .secondaryLabel))
-    }.padding(16).contentShape(Rectangle())
+    Menu {
+      options
+    } label: {
+      HStack(spacing: 12) {
+        SettingsIcon(symbol: icon, color: color)
+        Text(t(title)).foregroundStyle(Color.primary)
+        Spacer(minLength: 8)
+        HStack(spacing: 4) {
+          Text(value).lineLimit(1)
+          Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold))
+        }.foregroundStyle(WFStyle.accent)
+      }.settingsRow()
+    }
   }
 }
 
-private struct SettingsLinkRow: View {
+/// A row that opens a screen: its name, the value it has now and a chevron.
+private struct NavigationRow: View {
   let icon: String
+  let color: Color
+  let title: String
+  var value: String?
+
+  var body: some View {
+    HStack(spacing: 12) {
+      SettingsIcon(symbol: icon, color: color)
+      Text(t(title)).foregroundStyle(Color.primary)
+      Spacer(minLength: 8)
+      if let value { Text(value).foregroundStyle(.secondary).lineLimit(1) }
+      Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(.secondary).accessibilityHidden(true)
+    }.settingsRow()
+  }
+}
+
+/// A row that opens a web page: a small arrow at the end.
+private struct LinkRow: View {
+  let icon: String
+  let color: Color
   let title: String
 
   var body: some View {
     HStack(spacing: 12) {
-      SettingsIcon(name: icon)
-      Text(t(title)).font(.body.weight(.semibold)).foregroundStyle(Color(uiColor: .label))
+      SettingsIcon(symbol: icon, color: color)
+      Text(t(title)).foregroundStyle(Color.primary)
       Spacer(minLength: 8)
-      Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Color(uiColor: .secondaryLabel))
-    }.padding(16).contentShape(Rectangle())
+      Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+    }.settingsRow()
   }
 }

@@ -14,17 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.Brightness6
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.PrivacyTip
-import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -60,6 +50,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.wfhub.cagatayldzz.data.Http
+import com.wfhub.cagatayldzz.data.WorldState
+import uniffi.wfhub_core.providerFromSetting
+import uniffi.wfhub_core.providerSetting
 import com.wfhub.cagatayldzz.ui.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -69,11 +62,26 @@ import uniffi.wfhub_core.feedbackIsValid
 import uniffi.wfhub_core.feedbackRequest
 import uniffi.wfhub_core.languages
 import uniffi.wfhub_core.platforms
-import java.util.Locale
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material.icons.filled.UnfoldMore
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import com.wfhub.cagatayldzz.BuildConfig
 
 
 @Composable
-fun SettingsScreen(nav: NavController) {
+fun SettingsScreen(nav: NavController, onReplayTour: () -> Unit) {
   val settings = LocalSettings.current
   var name by rememberSaveable { mutableStateOf(settings.tennoName) }
   var platform by rememberSaveable { mutableStateOf(settings.platform) }
@@ -85,129 +93,152 @@ fun SettingsScreen(nav: NavController) {
   Column(Modifier.fillMaxSize().imePadding()) {
     Column(
       Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-        .padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 12.dp),
-      verticalArrangement = Arrangement.spacedBy(20.dp),
+        .padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 32.dp),
+      verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
-      Text(t("settings"), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SettingsSectionTitle(t("profile"))
-        SettingsCard {
-          Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SettingsIcon(Icons.Outlined.AccountCircle)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-              val nameLabel = t("tennoName")
-              Text(nameLabel, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-              BasicTextField(
-                value = name,
-                onValueChange = { name = it; settings.saveProfile(it, platform) },
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface, fontWeight = FontWeight.SemiBold),
-                cursorBrush = SolidColor(colors.primary),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false),
-                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-              )
-            }
-          }
-          SettingsDivider()
-          SettingsPicker(Icons.Outlined.SportsEsports, t("platform"), platform, platforms()) { platform = it; settings.saveProfile(name, it) }
+      Text(t("settings"), fontSize = 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
+
+      SettingsGroup(t("settingsProfile")) {
+        Row(
+          Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          SettingsIcon(Icons.Filled.Person, SettingColor.blue)
+          val nameLabel = t("tennoName")
+          Text(nameLabel)
+          BasicTextField(
+            value = name,
+            onValueChange = { name = it; settings.saveProfile(it, platform) },
+            modifier = Modifier.weight(1f).semantics { contentDescription = nameLabel },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface, textAlign = TextAlign.End),
+            cursorBrush = SolidColor(colors.primary),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false),
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+          )
+        }
+        SettingsDivider()
+        SettingsPicker(Icons.Filled.SportsEsports, SettingColor.purple, t("platform"), platform, platforms()) {
+          platform = it
+          settings.saveProfile(name, it)
         }
       }
 
-      Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SettingsSectionTitle(t("preferences"))
-        SettingsCard {
-          SettingsPicker(Icons.Outlined.Language, t("language"), settings.language, listOf(Choice("system", t("system"))) + languages(), settings::updateLanguage)
-          SettingsDivider()
-          val appearances = listOf(Choice("system", t("system")), Choice("light", t("light")), Choice("dark", t("dark")))
-          SettingsPicker(Icons.Outlined.Brightness6, t("appearance"), settings.theme, appearances, settings::updateTheme)
-          SettingsDivider()
-          SettingsRow(Icons.Outlined.Palette, t("theme"), t(activeTheme.title)) { nav.navigate("themes") }
+      SettingsGroup(t("settingsLook")) {
+        SettingsRow(Icons.Filled.Palette, SettingColor.orange, t("theme"), value = t(activeTheme.title)) { nav.navigate("themes") }
+        SettingsDivider()
+        val appearances = listOf(Choice("system", t("system")), Choice("light", t("light")), Choice("dark", t("dark")))
+        SettingsPicker(Icons.Filled.Contrast, SettingColor.gray, t("appearance"), settings.theme, appearances, settings::updateTheme)
+      }
+
+      SettingsGroup(t("settingsGeneral")) {
+        val choices = listOf(Choice("system", t("system"))) + languages()
+        SettingsPicker(Icons.Filled.Language, SettingColor.blue, t("language"), settings.language, choices, settings::updateLanguage)
+        SettingsDivider()
+        val sources = WorldState.providers.map { Choice(providerSetting(it), WorldState.name(it)) }
+        SettingsPicker(Icons.Filled.Dns, SettingColor.teal, t("dataSource"), providerSetting(settings.worldStateProvider), sources) {
+          settings.updateWorldStateProvider(providerFromSetting(it))
         }
       }
 
-      SettingsCard {
-        SettingsRow(Icons.Outlined.StarOutline, t("rateApp")) { settings.rating.openByHand() }
+      SettingsGroup(t("about"), footer = "WFHub · ${t("version")} ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") {
+        SettingsRow(Icons.Filled.PlayArrow, SettingColor.teal, t("replayTour"), titleColor = colors.primary, end = null, onClick = onReplayTour)
         SettingsDivider()
-        SettingsRow(Icons.Outlined.ChatBubbleOutline, t("feedback")) { nav.navigate("feedback") }
+        SettingsRow(Icons.Filled.Star, SettingColor.yellow, t("rateApp"), end = Icons.AutoMirrored.Filled.OpenInNew) { settings.rating.openByHand() }
         SettingsDivider()
-        SettingsRow(Icons.Outlined.PrivacyTip, t("privacyPolicy")) { uri.openUri(privacyPolicyUrl()) }
+        SettingsRow(Icons.Filled.Email, SettingColor.green, t("feedback")) { nav.navigate("feedback") }
+        SettingsDivider()
+        SettingsRow(Icons.Filled.PrivacyTip, SettingColor.gray, t("privacyPolicy"), end = Icons.AutoMirrored.Filled.OpenInNew) {
+          uri.openUri(privacyPolicyUrl())
+        }
         // Shown only where the consent form says people may change their ad choices (as on iOS).
         if (com.wfhub.cagatayldzz.ads.Ads.privacyOptionsRequired) {
           val activity = LocalContext.current as? android.app.Activity
           SettingsDivider()
-          SettingsRow(Icons.Outlined.PrivacyTip, t("privacyOptions")) { activity?.let(com.wfhub.cagatayldzz.ads.Ads::showPrivacyOptions) }
+          SettingsRow(Icons.Filled.PrivacyTip, SettingColor.gray, t("privacyOptions")) {
+            activity?.let(com.wfhub.cagatayldzz.ads.Ads::showPrivacyOptions)
+          }
         }
       }
     }
-
   }
 }
 
-@Composable
-private fun SettingsSectionTitle(title: String) {
-  Text(
-    title.uppercase(Locale.forLanguageTag(LocalSettings.current.languageCode)),
-    modifier = Modifier.padding(horizontal = 4.dp),
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-    fontWeight = FontWeight.SemiBold,
-    letterSpacing = 1.sp,
-    fontSize = 12.sp,
-  )
+/** The colours behind the pictures of the settings rows, the ones of the iPhone app. */
+private object SettingColor {
+  val blue = Color(0xFF3478F6)
+  val purple = Color(0xFF8E5BD9)
+  val orange = Color(0xFFE5811F)
+  val yellow = Color(0xFFD99A0B)
+  val green = Color(0xFF2E9E6B)
+  val teal = Color(0xFF0F8A9D)
+  val gray = Color(0xFF727C8C)
 }
 
+/** A titled group of rows in one rounded card, with a footer under it. */
 @Composable
-private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
-  Surface(
-    modifier = Modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(14.dp),
-    color = MaterialTheme.colorScheme.surfaceVariant,
-    contentColor = MaterialTheme.colorScheme.onSurface,
-  ) { Column(content = content) }
+private fun SettingsGroup(title: String, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
+  val muted = MaterialTheme.colorScheme.onSurfaceVariant
+  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(title, Modifier.padding(horizontal = 16.dp), color = muted, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+    Surface(
+      modifier = Modifier.fillMaxWidth(),
+      shape = RoundedCornerShape(14.dp),
+      color = MaterialTheme.colorScheme.surfaceVariant,
+      contentColor = MaterialTheme.colorScheme.onSurface,
+    ) { Column(content = content) }
+    if (footer != null) {
+      Text(footer, Modifier.fillMaxWidth().padding(top = 8.dp), color = muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+    }
+  }
 }
 
+/** A white symbol on a small rounded square of colour, at the start of a settings row. */
 @Composable
-private fun SettingsIcon(icon: ImageVector) {
-  val accent = MaterialTheme.colorScheme.primary
-  Box(
-    Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(accent.copy(alpha = 0.12f)),
-    contentAlignment = Alignment.Center,
-  ) { Icon(icon, null, Modifier.size(19.dp), tint = accent) }
+private fun SettingsIcon(icon: ImageVector, color: Color) {
+  Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(color), contentAlignment = Alignment.Center) {
+    Icon(icon, null, Modifier.size(19.dp), tint = Color.White)
+  }
 }
 
 @Composable
 private fun SettingsDivider() {
-  HorizontalDivider(Modifier.padding(start = 62.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+  HorizontalDivider(Modifier.padding(start = 16.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
 }
 
+/** [end] is the mark after the value: a chevron for a screen, an arrow for a web page, none for an action. */
 @Composable
-private fun SettingsRow(icon: ImageVector, title: String, value: String? = null, picker: Boolean = false, onClick: () -> Unit) {
+private fun SettingsRow(
+  icon: ImageVector,
+  color: Color,
+  title: String,
+  value: String? = null,
+  titleColor: Color = Color.Unspecified,
+  valueColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+  end: ImageVector? = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+  onClick: () -> Unit,
+) {
   Row(
-    Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 60.dp).padding(16.dp),
+    Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    SettingsIcon(icon)
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-      if (value == null) {
-        Text(title, fontWeight = FontWeight.SemiBold)
-      } else {
-        Text(title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, fontWeight = FontWeight.SemiBold)
-      }
-    }
-    Icon(
-      if (picker) Icons.Outlined.ExpandMore else Icons.Outlined.ChevronRight,
-      null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    SettingsIcon(icon, color)
+    Text(title, Modifier.weight(1f), color = titleColor)
+    if (value != null) Text(value, color = valueColor, maxLines = 1)
+    if (end != null) Icon(end, null, Modifier.size(18.dp), tint = valueColor)
   }
 }
 
 @Composable
-private fun SettingsPicker(icon: ImageVector, title: String, selected: String, choices: List<Choice>, onPick: (String) -> Unit) {
+private fun SettingsPicker(icon: ImageVector, color: Color, title: String, selected: String, choices: List<Choice>, onPick: (String) -> Unit) {
   var open by remember { mutableStateOf(false) }
   Box {
-    SettingsRow(icon, title, choices.firstOrNull { it.code == selected }?.title ?: selected, picker = true) { open = true }
+    SettingsRow(
+      icon, color, title, value = choices.firstOrNull { it.code == selected }?.title ?: selected,
+      valueColor = MaterialTheme.colorScheme.primary, end = Icons.Filled.UnfoldMore,
+    ) { open = true }
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
       choices.forEach { choice ->
         DropdownMenuItem(

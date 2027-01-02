@@ -3,12 +3,13 @@ import SwiftUI
 /// The welcome screens of the first launch: the language (the one of the phone, or English when the phone's is not one of
 /// ours, and it can be changed here), what the app offers, the look (theme and appearance) and the profile (Tenno name and
 /// platform). A player who updates is shown what is new instead of the tour. Skip goes to the last page, and everything can be
-/// changed later in the settings.
+/// changed later in the settings, where the tour can be watched again (`replay`): it has no look or profile to set.
 struct OnboardingView: View {
   /// Set once these screens are done. Named after the version that brought them: a new name shows them once more to everyone
   /// (the screens before 2.4 used `onboarded`).
   static let seenKey = "onboarded-2.4"
 
+  var replay = false
   let onFinish: () -> Void
   @AppStorage("appLanguage") private var language = "system"
   @AppStorage("tennoName") private var storedName = "Tenno"
@@ -26,12 +27,14 @@ struct OnboardingView: View {
   @State private var returning = UserDefaults.standard.bool(forKey: "onboarded")
   @State private var name = ""
   @State private var platform = "pc"
+  @State private var provider = WorldState.provider(for: UserDefaults.standard.string(forKey: WorldState.providerKey))
   @FocusState private var editingName: Bool
 
   private enum Step { case welcome, news, live, explore, track, look, profile }
 
   private var steps: [Step] {
-    returning ? [.welcome, .news, .look, .profile] : [.welcome, .live, .explore, .track, .look, .profile]
+    if replay { return [.welcome, .live, .explore, .track] }
+    return returning ? [.welcome, .news, .look, .profile] : [.welcome, .live, .explore, .track, .look, .profile]
   }
   private var lastPage: Int { steps.count - 1 }
 
@@ -82,9 +85,12 @@ struct OnboardingView: View {
   }
 
   private func finish() {
+    // Watching the tour again changes nothing.
+    guard !replay else { return onFinish() }
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     storedName = trimmed.isEmpty ? "Tenno" : trimmed
     storedPlatform = platform
+    UserDefaults.standard.set(providerSetting(provider: provider), forKey: WorldState.providerKey)
     // On a first install, keeps the language shown here, even when it is the one of the phone. A player who updates and
     // follows the phone's language goes on following it.
     if !UserDefaults.standard.bool(forKey: "onboarded") {
@@ -180,7 +186,7 @@ struct OnboardingView: View {
     Button {
       if page == lastPage { finish() } else { go(to: page + 1) }
     } label: {
-      Text(page == lastPage ? t("onboardingStart") : t("onboardingNext")).font(.headline).foregroundStyle(look.onFace)
+      Text(page == lastPage ? t(replay ? "onboardingDone" : "onboardingStart") : t("onboardingNext")).font(.headline).foregroundStyle(look.onFace)
         .frame(maxWidth: .infinity).padding(.vertical, 16)
         .background(look.face).clipShape(RoundedRectangle(cornerRadius: 14))
     }
@@ -370,15 +376,28 @@ struct OnboardingView: View {
         }
       }
       .reveal(active, order: 2)
+      VStack(alignment: .leading, spacing: 10) {
+        Text(t("dataSource")).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+        HStack(spacing: 10) {
+          ForEach(WorldState.providers, id: \.self) { option in
+            choiceButton(WorldState.name(of: option), chosen: provider == option) { provider = option }
+          }
+        }
+        Text(t("dataSourceHint")).font(.caption).foregroundStyle(.secondary)
+      }
+      .reveal(active, order: 3)
     }
     .onTapGesture { editingName = false }
   }
 
   private func platformButton(_ code: String, title: String) -> some View {
-    let chosen = platform == code
-    return Button {
+    choiceButton(title, chosen: platform == code) { platform = code }
+  }
+
+  private func choiceButton(_ title: String, chosen: Bool, choose: @escaping () -> Void) -> some View {
+    Button {
       editingName = false
-      platform = code
+      choose()
     } label: {
       HStack(spacing: 8) {
         Image(systemName: chosen ? "checkmark.circle.fill" : "circle").foregroundStyle(chosen ? look.accent : Color.secondary)

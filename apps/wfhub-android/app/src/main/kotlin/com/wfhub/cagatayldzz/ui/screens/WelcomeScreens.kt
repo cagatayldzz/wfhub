@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.wfhub.cagatayldzz.R
 import com.wfhub.cagatayldzz.data.Settings
+import com.wfhub.cagatayldzz.data.WorldState
 import kotlinx.coroutines.launch
 import com.wfhub.cagatayldzz.ui.*
 import uniffi.wfhub_core.Choice
@@ -75,14 +76,18 @@ private val WelcomeGold: Color @Composable get() = MaterialTheme.colorScheme.pri
 private val WelcomeSurface: Color @Composable get() = MaterialTheme.colorScheme.surfaceVariant
 
 @Composable
-fun OnboardingScreen(settings: Settings, onComplete: () -> Unit) {
-  val pager = rememberPagerState(pageCount = { 3 })
+fun OnboardingScreen(settings: Settings, replay: Boolean = false, onComplete: () -> Unit) {
+  // Watching the tour again has no profile page and changes nothing.
+  val pages = if (replay) 2 else 3
+  val pager = rememberPagerState(pageCount = { pages })
   val scope = rememberCoroutineScope()
   val focus = LocalFocusManager.current
   var name by rememberSaveable { mutableStateOf(settings.tennoName.takeUnless { it == "Tenno" }.orEmpty()) }
   var platform by rememberSaveable { mutableStateOf(settings.platform) }
-  BackHandler(pager.currentPage > 0) {
+  var provider by rememberSaveable { mutableStateOf(settings.worldStateProvider) }
+  BackHandler(replay || pager.currentPage > 0) {
     focus.clearFocus()
+    if (pager.currentPage == 0) return@BackHandler onComplete()
     scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
   }
 
@@ -176,13 +181,24 @@ fun OnboardingScreen(settings: Settings, onComplete: () -> Unit) {
                       }
                     }
                   }
+                  Spacer(Modifier.height(20.dp))
+                  Text(t("dataSource"), fontWeight = FontWeight.SemiBold)
+                  Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    for (option in WorldState.providers) {
+                      FilterChip(selected = provider == option, onClick = { provider = option }, label = { Text(WorldState.name(option)) })
+                    }
+                  }
+                  Text(
+                    t("dataSourceHint"), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                  )
                 }
               }
             }
           }
         }
         Row(Modifier.padding(vertical = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          repeat(3) { step ->
+          repeat(pages) { step ->
             val selected = step == pager.currentPage
             Box(
               Modifier.size(width = if (selected) 22.dp else 8.dp, height = 8.dp)
@@ -193,8 +209,11 @@ fun OnboardingScreen(settings: Settings, onComplete: () -> Unit) {
         Button(
           onClick = {
             focus.clearFocus()
-            if (pager.currentPage == 2) {
-              settings.finishOnboarding(name, platform)
+            if (pager.currentPage == pages - 1) {
+              if (!replay) {
+                settings.finishOnboarding(name, platform)
+                settings.updateWorldStateProvider(provider)
+              }
               onComplete()
             } else {
               scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
@@ -203,7 +222,7 @@ fun OnboardingScreen(settings: Settings, onComplete: () -> Unit) {
           modifier = Modifier.padding(horizontal = 32.dp).widthIn(max = 280.dp).fillMaxWidth().heightIn(min = 52.dp),
           shape = RoundedCornerShape(12.dp),
           colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
-        ) { Text(t(if (pager.currentPage == 2) "onboardingStart" else "onboardingNext"), fontWeight = FontWeight.SemiBold) }
+        ) { Text(t(if (pager.currentPage != pages - 1) "onboardingNext" else if (replay) "onboardingDone" else "onboardingStart"), fontWeight = FontWeight.SemiBold) }
       }
     }
   }
