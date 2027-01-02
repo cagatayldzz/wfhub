@@ -419,3 +419,4 @@
 "notEnoughGold" = "Yeterli altın yok";
 "openStore" = "Mağazayı aç";
 "purchasePending" = "Satın alman onay bekliyor. Onaylanınca altın hesabına eklenir.";
+"trade" = "Takas";

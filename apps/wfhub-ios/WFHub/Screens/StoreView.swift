@@ -1,69 +1,37 @@
 import SwiftUI
 
-/// WFHub's own store: gold packs and "Remove ads". Not the Warframe Market of the Market tab.
+/// WFHub's own store as a pushed screen (settings and app icon picker).
 struct StoreView: View {
-  @ObservedObject private var shop = GoldShop.shared
-  @ObservedObject private var removeAds = RemoveAds.shared
-
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         Text(t("store")).font(.system(size: 28, weight: .heavy))
-        Text(t("storeNote")).font(.subheadline).foregroundStyle(.secondary)
-
-        HStack {
-          Text(t("yourGold")).font(.headline)
-          Spacer(minLength: 8)
-          GoldAmount(shop.ledger.balance).font(.title2.weight(.heavy))
-        }
-        .padding(16)
-        .background(Color(uiColor: .secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 14))
-
-        card {
-          ForEach(Array(GoldLedger.packs.enumerated()), id: \.element.productID) { index, pack in
-            if index > 0 { divider }
-            Button {
-              Task { await shop.purchase(pack.productID) }
-            } label: {
-              row {
-                GoldAmount(pack.gold).font(.body.weight(.semibold))
-                Spacer(minLength: 8)
-                // "—" until the App Store has the product.
-                Text(shop.products[pack.productID]?.displayPrice ?? "—").font(.body.weight(.bold)).foregroundStyle(WFStyle.accent)
-              }
-            }.disabled(shop.busy || shop.products[pack.productID] == nil)
-          }
-        }
-
-        card {
-          if removeAds.owned {
-            row {
-              Image(systemName: "checkmark.seal.fill").foregroundStyle(.green)
-              Text(t("adsRemoved"))
-              Spacer(minLength: 0)
-            }
-          } else {
-            Button {
-              Task { await removeAds.purchase() }
-            } label: {
-              row {
-                Text(t("removeAds")).font(.body.weight(.semibold)).foregroundStyle(Color(uiColor: .label))
-                Spacer(minLength: 8)
-                Text(removeAds.price ?? "—").font(.body.weight(.bold)).foregroundStyle(WFStyle.accent)
-              }
-            }.disabled(removeAds.busy || removeAds.product == nil)
-            divider
-            Button {
-              Task { await removeAds.restore() }
-            } label: {
-              row {
-                Text(t("restorePurchases")).foregroundStyle(WFStyle.accent)
-                Spacer(minLength: 0)
-              }
-            }.disabled(removeAds.busy)
-          }
-        }
+        StoreContent()
       }.padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 32)
+    }
+  }
+}
+
+/// What the store sells: gold packs and "Remove ads". Also a section of the Market tab, kept apart from the player orders.
+struct StoreContent: View {
+  @ObservedObject private var shop = GoldShop.shared
+  @ObservedObject private var removeAds = RemoveAds.shared
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      balance
+      // The last pack, the largest one, takes the whole width.
+      LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+        ForEach(GoldLedger.packs.dropLast(), id: \.productID) { packButton($0) }
+      }
+      if let largest = GoldLedger.packs.last { packButton(largest) }
+      adsCard.padding(.top, 8)
+      if !removeAds.owned {
+        Button(t("restorePurchases")) { Task { await removeAds.restore() } }
+          .font(.subheadline).foregroundStyle(WFStyle.accent)
+          .frame(maxWidth: .infinity, minHeight: 44)
+          .disabled(removeAds.busy)
+      }
     }
     .task {
       await shop.load()
@@ -77,16 +45,68 @@ struct StoreView: View {
     }
   }
 
-  private var divider: some View { Divider().padding(.leading, 16) }
-
-  private func card(@ViewBuilder _ content: () -> some View) -> some View {
-    VStack(spacing: 0) { content() }
-      .background(Color(uiColor: .secondarySystemBackground)).clipShape(RoundedRectangle(cornerRadius: 14))
+  private var balance: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text(t("yourGold")).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+      GoldAmount(shop.ledger.balance).font(.system(size: 34, weight: .black))
+      Text(t("storeNote")).font(.footnote).foregroundStyle(.secondary)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(16)
+    .background(
+      LinearGradient(colors: [WFStyle.accent.opacity(0.28), WFStyle.accent.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    )
+    .background(Color(uiColor: .secondarySystemBackground))
+    .clipShape(RoundedRectangle(cornerRadius: 16))
   }
 
-  private func row(@ViewBuilder _ content: () -> some View) -> some View {
-    HStack(spacing: 10) { content() }
-      .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: 52).contentShape(Rectangle())
+  private func packButton(_ pack: GoldLedger.Pack) -> some View {
+    Button {
+      Task { await shop.purchase(pack.productID) }
+    } label: {
+      VStack(spacing: 10) {
+        GoldAmount(pack.gold).font(.title3.weight(.heavy))
+        // "—" until the App Store has the product.
+        Text(shop.products[pack.productID]?.displayPrice ?? "—").font(.subheadline.weight(.bold)).foregroundStyle(WFStyle.accent)
+          .frame(maxWidth: .infinity, minHeight: 34)
+          .background(WFStyle.accent.opacity(0.16), in: Capsule())
+      }
+      .padding(12).frame(maxWidth: .infinity)
+      .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .disabled(shop.busy || shop.products[pack.productID] == nil)
+  }
+
+  @ViewBuilder private var adsCard: some View {
+    if removeAds.owned {
+      adsRow(icon: "checkmark.seal.fill", title: t("adsRemoved")) { EmptyView() }
+    } else {
+      Button {
+        Task { await removeAds.purchase() }
+      } label: {
+        adsRow(icon: "nosign", title: t("removeAds")) {
+          Text(removeAds.price ?? "—").font(.body.weight(.bold)).foregroundStyle(WFStyle.accent)
+        }
+      }
+      .buttonStyle(.plain)
+      .disabled(removeAds.busy || removeAds.product == nil)
+    }
+  }
+
+  private func adsRow(icon: String, title: String, @ViewBuilder trailing: () -> some View) -> some View {
+    HStack(spacing: 12) {
+      Image(systemName: icon).font(.title3.weight(.semibold)).foregroundStyle(WFStyle.accent)
+        .frame(width: 40, height: 40).background(WFStyle.accent.opacity(0.16), in: Circle())
+        .accessibilityHidden(true)
+      Text(title).font(.body.weight(.semibold))
+      Spacer(minLength: 8)
+      trailing()
+    }
+    .padding(12)
+    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+    .contentShape(Rectangle())
   }
 }
 

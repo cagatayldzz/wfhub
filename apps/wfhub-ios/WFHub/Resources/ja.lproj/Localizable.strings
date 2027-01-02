@@ -419,3 +419,4 @@
 "notEnoughGold" = "ゴールドが足りません";
 "openStore" = "ストアを開く";
 "purchasePending" = "購入は承認待ちです。承認されるとゴールドが追加されます。";
+"trade" = "取引";

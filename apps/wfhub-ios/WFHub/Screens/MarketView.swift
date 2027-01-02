@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The market tab: search, the favorites side by side, then the latest orders. Android: `MarketScreen`.
+/// The market tab: the player market (search, favorites, latest orders) and, apart from it, WFHub's own store. Android: `MarketScreen`.
 struct MarketView: View {
   @AppStorage("platform") private var platform = "pc"
+  @State private var section = "trade"
   @State private var query = ""
   @State private var rows = MarketRows(sell: [], buy: [])
   @State private var type = "sell"
@@ -13,17 +14,15 @@ struct MarketView: View {
   var body: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 10) {
-        searchField
-        if !query.trimmingCharacters(in: .whitespaces).isEmpty {
-          results
+        Picker(t("market"), selection: $section) {
+          Text(t("trade")).tag("trade")
+          Text(t("store")).tag("store")
+        }.pickerStyle(.segmented)
+        if section == "store" {
+          StoreContent()
+          iconsLink
         } else {
-          if !loading { MarketFavorites() }
-          HomeSectionHeader(title: t("recentOrders"))
-          Picker(t("orderType"), selection: $type) {
-            Text(t("sell")).tag("sell")
-            Text(t("buy")).tag("buy")
-          }.pickerStyle(.segmented)
-          orders
+          trade
         }
       }.padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
     }
@@ -37,6 +36,40 @@ struct MarketView: View {
         await load()
       }
     }
+  }
+
+  @ViewBuilder private var trade: some View {
+    searchField
+    if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+      results
+    } else {
+      if !loading { MarketFavorites() }
+      HomeSectionHeader(title: t("recentOrders"))
+      Picker(t("orderType"), selection: $type) {
+        Text(t("sell")).tag("sell")
+        Text(t("buy")).tag("buy")
+      }.pickerStyle(.segmented)
+      orders
+    }
+  }
+
+  /// What the gold is spent on.
+  private var iconsLink: some View {
+    NavigationLink {
+      AppIconView()
+    } label: {
+      HStack(spacing: 12) {
+        Image("IconPreview-Void").resizable().frame(width: 40, height: 40)
+          .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+          .accessibilityHidden(true)
+        Text(t("appIconTitle")).font(.body.weight(.semibold)).foregroundStyle(.primary)
+        Spacer(minLength: 8)
+        Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+      }
+      .padding(12)
+      .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+      .contentShape(Rectangle())
+    }.buttonStyle(.plain)
   }
 
   private var searchField: some View {
@@ -70,11 +103,8 @@ struct MarketView: View {
     } else if list.isEmpty {
       ContentUnavailableView(t("noDataFound"), systemImage: "tray")
     } else {
-      MarketGroup {
-        ForEach(Array(list.enumerated()), id: \.offset) { index, row in
-          if index > 0 { MarketDivider() }
-          MarketOrderRow(row: row, showsItem: true)
-        }
+      ForEach(Array(list.enumerated()), id: \.offset) { _, row in
+        MarketOrderCard(row: row)
       }
     }
   }
@@ -124,14 +154,13 @@ struct MarketView: View {
   }
 }
 
-/// One order as a row of a group. With `showsItem` it names the item and opens it; on the item's own page it names the seller.
-struct MarketOrderRow: View {
+/// One order of the market tab as its own card: the item, which opens its page, and beside it the message to copy.
+private struct MarketOrderCard: View {
   let row: OrderRow
-  var showsItem = false
 
   var body: some View {
     HStack(spacing: 10) {
-      if showsItem, let item = row.slug.flatMap({ Market.book.item(slug: $0) }) {
+      if let item = row.slug.flatMap({ Market.book.item(slug: $0) }) {
         NavigationLink {
           MarketItemView(item: item)
         } label: {
@@ -142,27 +171,45 @@ struct MarketOrderRow: View {
       }
       CopyMessageButton(message: row.whisper)
     }
-    .padding(10)
+    .padding(12)
+    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
   }
 
   private var label: some View {
     HStack(spacing: 12) {
-      if showsItem {
-        MarketIcon(url: row.icon)
-      } else {
-        Image(systemName: "person.fill").font(.subheadline).foregroundStyle(WFStyle.accent)
-          .frame(width: 36, height: 36).background(WFStyle.accent.opacity(0.16), in: Circle())
-          .accessibilityHidden(true)
+      MarketIcon(url: row.icon, size: 64)
+      VStack(alignment: .leading, spacing: 4) {
+        Text(row.name).font(.system(size: 16, weight: .bold)).foregroundStyle(.primary)
+          .lineLimit(2).multilineTextAlignment(.leading)
+        Text([row.variant, "×\(row.quantity)"].compactMap { $0 }.joined(separator: " · "))
+          .font(.caption).foregroundStyle(.secondary)
+        Label(row.user, systemImage: "person.fill").font(.caption).foregroundStyle(.secondary).lineLimit(1)
       }
+      Spacer(minLength: 4)
+      PlatinumLabel(value: row.platinum, size: 20)
+    }
+  }
+}
+
+/// One order on an item's own page, as a row of a group that names the seller.
+struct MarketOrderRow: View {
+  let row: OrderRow
+
+  var body: some View {
+    HStack(spacing: 12) {
+      Image(systemName: "person.fill").font(.subheadline).foregroundStyle(WFStyle.accent)
+        .frame(width: 36, height: 36).background(WFStyle.accent.opacity(0.16), in: Circle())
+        .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 3) {
-        Text(showsItem ? row.name : row.user).font(.system(size: 15, weight: .semibold)).foregroundStyle(.primary)
-          .lineLimit(showsItem ? 2 : 1).multilineTextAlignment(.leading)
-        Text([showsItem ? row.user : nil, row.variant, "×\(row.quantity)"].compactMap { $0 }.joined(separator: " · "))
+        Text(row.user).font(.system(size: 15, weight: .semibold)).foregroundStyle(.primary).lineLimit(1)
+        Text([row.variant, "×\(row.quantity)"].compactMap { $0 }.joined(separator: " · "))
           .font(.caption).foregroundStyle(.secondary).lineLimit(1)
       }
       Spacer(minLength: 4)
       PlatinumLabel(value: row.platinum, size: 17)
+      CopyMessageButton(message: row.whisper)
     }
+    .padding(10)
   }
 }
 

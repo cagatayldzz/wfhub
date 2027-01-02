@@ -419,3 +419,4 @@
 "notEnoughGold" = "골드가 부족합니다";
 "openStore" = "상점 열기";
 "purchasePending" = "구매가 승인 대기 중입니다. 승인되면 골드가 지급됩니다.";
+"trade" = "거래";

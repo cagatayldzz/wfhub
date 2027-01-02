@@ -419,3 +419,4 @@
 "notEnoughGold" = "No tienes suficiente oro";
 "openStore" = "Abrir tienda";
 "purchasePending" = "Tu compra está pendiente de aprobación. El oro llegará cuando se apruebe.";
+"trade" = "Comercio";

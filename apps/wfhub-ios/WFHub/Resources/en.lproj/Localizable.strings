@@ -420,3 +420,4 @@
 "notEnoughGold" = "Not enough gold";
 "openStore" = "Open Store";
 "purchasePending" = "Your purchase is waiting for approval. The gold arrives once it is approved.";
+"trade" = "Trade";

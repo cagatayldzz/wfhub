@@ -419,3 +419,4 @@
 "notEnoughGold" = "金币不足";
 "openStore" = "打开商店";
 "purchasePending" = "你的购买正在等待批准，批准后金币即会到账。";
+"trade" = "交易";
