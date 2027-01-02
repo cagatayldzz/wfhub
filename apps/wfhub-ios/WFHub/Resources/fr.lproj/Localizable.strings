@@ -248,3 +248,11 @@
 "copyMessage" = "Copier le message";
 "messageCopied" = "Message copié";
 "openOnMarket" = "Ouvrir sur warframe.market";
+"favorites" = "Favoris";
+"addFavorite" = "Ajouter aux favoris";
+"removeFavorite" = "Retirer des favoris";
+"marketPrices" = "Prix du marché";
+"lowestSell" = "Vente la plus basse";
+"highestBuy" = "Achat le plus haut";
+"setOrParts" = "Ensemble ou pièces";
+"partsTotal" = "Total des pièces";

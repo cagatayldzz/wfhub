@@ -28,10 +28,10 @@ object Http {
     else TransportFailure.Thrown(generateSequence<Class<*>>(error.javaClass) { it.superclass }.map { it.name }.toList())
 
   /** Identical reads that run at the same time share one request. */
-  private val reads = SingleFlight<Pair<String, Boolean>, Answer>(CoroutineScope(SupervisorJob() + Dispatchers.IO))
+  private val reads = SingleFlight<Triple<String, Boolean, Map<String, String>>, Answer>(CoroutineScope(SupervisorJob() + Dispatchers.IO))
 
-  suspend fun get(url: String): String {
-    val answer = request(url)
+  suspend fun get(url: String, headers: Map<String, String> = emptyMap()): String {
+    val answer = request(url, headers = headers)
     return answer.body ?: throw answer.failure()
   }
 
@@ -47,29 +47,30 @@ object Http {
    * The one way a read goes out. A transient failure is sent again after a wait (which failures and how long: `retry_delay_ms` of the
    * core). With `retryStatuses = false` an error status is returned at once and only a request that got no answer is sent again (the
    * live game state, where the core asks the other provider instead). The key is the address (the core builds them, so equal resources
-   * have equal addresses) and that choice; every read sends the same headers.
+   * have equal addresses), that choice and the `headers` added to the usual ones.
    */
-  suspend fun request(url: String, retryStatuses: Boolean = true): Answer =
-    reads.run(url to retryStatuses) {
-      var answer = send(url)
+  suspend fun request(url: String, retryStatuses: Boolean = true, headers: Map<String, String> = emptyMap()): Answer =
+    reads.run(Triple(url, retryStatuses, headers)) {
+      var answer = send(url, headers)
       var retries = 0u
       while (answer.body == null && (retryStatuses || answer.status == null)) {
         val failure = transportFailure(answer.failure())
         val wait = retryDelayMs(failure, retries, answer.retryAfter, System.currentTimeMillis() / 1000, Random.nextDouble()) ?: break
         delay(wait.toLong())
-        answer = send(url)
+        answer = send(url, headers)
         retries++
       }
       answer
     }
 
-  private suspend fun send(url: String): Answer = withContext(Dispatchers.IO) {
+  private suspend fun send(url: String, headers: Map<String, String>): Answer = withContext(Dispatchers.IO) {
     try {
       val connection = URL(url).openConnection() as HttpURLConnection
       try {
         connection.connectTimeout = TIMEOUT_MS
         connection.readTimeout = TIMEOUT_MS
         connection.setRequestProperty("Accept", "application/json")
+        headers.forEach { (field, value) -> connection.setRequestProperty(field, value) }
         val status = connection.responseCode
         val stale = connection.getHeaderField("x-worldstate-stale") == "1"
         if (status in 200..299) Answer(status, connection.inputStream.bufferedReader().use { it.readText() }, stale, null)

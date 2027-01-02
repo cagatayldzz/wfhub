@@ -248,3 +248,11 @@
 "copyMessage" = "Скопировать сообщение";
 "messageCopied" = "Сообщение скопировано";
 "openOnMarket" = "Открыть на warframe.market";
+"favorites" = "Избранное";
+"addFavorite" = "Добавить в избранное";
+"removeFavorite" = "Убрать из избранного";
+"marketPrices" = "Цены на рынке";
+"lowestSell" = "Мин. цена продажи";
+"highestBuy" = "Макс. цена покупки";
+"setOrParts" = "Комплект или части";
+"partsTotal" = "Сумма частей";

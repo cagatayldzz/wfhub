@@ -248,3 +248,11 @@
 "copyMessage" = "메시지 복사";
 "messageCopied" = "메시지를 복사했습니다";
 "openOnMarket" = "warframe.market에서 열기";
+"favorites" = "즐겨찾기";
+"addFavorite" = "즐겨찾기에 추가";
+"removeFavorite" = "즐겨찾기에서 제거";
+"marketPrices" = "마켓 시세";
+"lowestSell" = "최저 판매가";
+"highestBuy" = "최고 구매가";
+"setOrParts" = "세트 또는 부품";
+"partsTotal" = "부품 합계";

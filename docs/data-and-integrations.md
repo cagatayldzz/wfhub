@@ -9,7 +9,7 @@ WFHub displays live data from external services. Availability, response shape, a
 | World state and activities | `https://api.warframestat.us/{platform}/` (legacy) or `https://wfhub.cagatayldzz.com/api/worldstate/{platform}/{section}.json` (first party) | Home and activity data, including alerts and cycles. Which one is used, and the fallback, is decided by `WorldStateRouter` (see below) |
 | Codex catalogue and details | `https://wfhub.cagatayldzz.com/api/` | Category lists and item details; static files in `apps/wfhub-api/data`, made by `apps/wfhub-api` (see its [README](../apps/wfhub-api/README.md)) |
 | Crafting recipes | `https://wfhub.cagatayldzz.com/api/recipes…` | Components and quantities; static files made from WFCD `warframe-items` (MIT), provenance in `/api/recipes.json` |
-| Recent market orders and items | `https://api.warframe.market/v2/` | Recent buy/sell orders joined with item names and icons |
+| Market orders and items | `https://api.warframe.market/v2/` | Recent buy/sell orders, and the best orders of an item from online players, joined with item names and icons; sends the chosen platform, crossplay on |
 | Artwork and banners | `https://wfhub.cagatayldzz.com/public/` and `https://wfhub.cagatayldzz.com/api/events.json` | Home banners, activity icons, and Codex artwork |
 | Market artwork and item pages | `https://warframe.market/` | Item icons and links to market listings |
 

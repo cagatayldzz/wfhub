@@ -248,3 +248,11 @@
 "copyMessage" = "Mesajı kopyala";
 "messageCopied" = "Mesaj kopyalandı";
 "openOnMarket" = "warframe.market'te aç";
+"favorites" = "Favoriler";
+"addFavorite" = "Favorilere ekle";
+"removeFavorite" = "Favorilerden çıkar";
+"marketPrices" = "Market fiyatları";
+"lowestSell" = "En düşük satış";
+"highestBuy" = "En yüksek alış";
+"setOrParts" = "Set mi parça mı";
+"partsTotal" = "Parçaların toplamı";

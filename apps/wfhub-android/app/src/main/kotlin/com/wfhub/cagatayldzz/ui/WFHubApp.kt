@@ -44,6 +44,7 @@ import com.wfhub.cagatayldzz.ui.screens.CyclesScreen
 import com.wfhub.cagatayldzz.ui.screens.FeedbackScreen
 import com.wfhub.cagatayldzz.ui.screens.HomeScreen
 import com.wfhub.cagatayldzz.ui.screens.ItemScreen
+import com.wfhub.cagatayldzz.ui.screens.MarketItemScreen
 import com.wfhub.cagatayldzz.ui.screens.MarketScreen
 import com.wfhub.cagatayldzz.ui.screens.SearchScreen
 import com.wfhub.cagatayldzz.ui.screens.SettingsScreen
@@ -67,6 +68,7 @@ object Routes {
   fun activity(endpoint: String) = "activity/$endpoint"
   fun category(category: String) = "category/$category"
   fun item(category: String, slug: String) = "item/$category/$slug"
+  fun marketItem(slug: String) = "market/$slug"
 }
 
 @Composable
@@ -152,7 +154,10 @@ private fun AppNavHost(nav: NavHostController, padding: PaddingValues, onReplayT
     composable("home") { HomeScreen(nav) }
     composable("checklist") { ChecklistScreen(nav) }
     composable("activities") { ActivitiesScreen(nav) }
-    composable("market") { MarketScreen() }
+    composable("market") { MarketScreen(nav) }
+    composable("market/{slug}", listOf(navArgument("slug") { type = text })) {
+      MarketItemScreen(nav, it.arguments?.getString("slug").orEmpty())
+    }
     composable("codex") { CodexScreen(nav) }
     composable("settings") { SettingsScreen(nav, onReplayTour) }
     composable("catalogue") { CatalogueScreen(nav) }

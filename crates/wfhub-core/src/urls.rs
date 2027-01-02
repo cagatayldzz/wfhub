@@ -1,5 +1,7 @@
 //! Every address the clients call. Changing a path of the WFHub API breaks released apps, see `docs/data-and-integrations.md`.
 
+use std::collections::HashMap;
+
 /// The WFHub site and API. A build with `WFHUB_SITE` set (an origin, no trailing slash) talks to another deployment.
 pub(crate) const SITE: &str = match option_env!("WFHUB_SITE") {
   Some(site) => site,
@@ -73,6 +75,30 @@ pub fn market_orders_url() -> String {
 #[uniffi::export]
 pub fn market_items_url() -> String {
   format!("{MARKET}/items")
+}
+
+/// The best orders of an item; `query` is that of a `MarketVariant`, or empty.
+#[uniffi::export]
+pub fn market_top_url(slug: String, query: String) -> String {
+  let url = format!("{MARKET}/orders/item/{}/top", segment(&slug));
+  if query.is_empty() { url } else { format!("{url}?{query}") }
+}
+
+/// The items of the set `slug` belongs to (`MarketBook::set_of`).
+#[uniffi::export]
+pub fn market_set_url(slug: String) -> String {
+  format!("{MARKET}/item/{}/set", segment(&slug))
+}
+
+/// What every market request sends: without it the orders are those of PC players. `User-Agent` names the app, as the market asks.
+#[uniffi::export]
+pub fn market_headers(platform: String) -> HashMap<String, String> {
+  let platform = match platform_code(&platform) {
+    "xb1" => "xbox",
+    "swi" => "switch",
+    other => other,
+  };
+  [("Platform", platform), ("Crossplay", "true"), ("User-Agent", "WFHub")].map(|(key, value)| (key.to_string(), value.to_string())).into()
 }
 
 /// The requests the Home screen needs for `platform`.

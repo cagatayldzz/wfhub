@@ -229,8 +229,8 @@ enum API {
     }
   }
 
-  static func fetchData(_ url: URL) async throws -> Data {
-    let reply = await request(url)
+  static func fetchData(_ url: URL, headers: [String: String] = [:]) async throws -> Data {
+    let reply = await request(url, headers: headers)
     if reply.cancelled { throw CancellationError() }
     if let data = reply.data { return data }
     throw reply.failure
@@ -256,6 +256,7 @@ enum API {
   private struct ReadKey: Hashable {
     let url: URL
     let retryStatuses: Bool
+    let headers: [String: String]
   }
 
   /// Identical reads that run at the same time share one request.
@@ -264,10 +265,10 @@ enum API {
   /// The one way a read goes out. A transient failure is sent again after a wait (which failures and how long: `retry_delay_ms` of
   /// the core). With `retryStatuses: false` an error status is returned at once and only a request that got no answer is sent again
   /// (the live game state, where the core asks the other provider instead). The key is the address (the core builds them, so equal
-  /// resources have equal addresses) and that choice; every read sends the same headers.
-  static func request(_ url: URL, retryStatuses: Bool = true) async -> Reply {
-    let reply = await reads.run(ReadKey(url: url, retryStatuses: retryStatuses)) {
-      var reply = await send(url)
+  /// resources have equal addresses), that choice and the `headers` added to the usual ones.
+  static func request(_ url: URL, retryStatuses: Bool = true, headers: [String: String] = [:]) async -> Reply {
+    let reply = await reads.run(ReadKey(url: url, retryStatuses: retryStatuses, headers: headers)) {
+      var reply = await send(url, headers: headers)
       var retries: UInt32 = 0
       while reply.data == nil, !reply.cancelled, retryStatuses || reply.status == nil {
         guard
@@ -276,7 +277,7 @@ enum API {
             nowUnix: Int64(Date().timeIntervalSince1970), random: Double.random(in: 0...1))
         else { break }
         do { try await Task.sleep(nanoseconds: wait * 1_000_000) } catch { return Reply(error: error, cancelled: true) }
-        reply = await send(url)
+        reply = await send(url, headers: headers)
         retries += 1
       }
       return reply
@@ -284,10 +285,11 @@ enum API {
     return reply ?? Reply(error: CancellationError(), cancelled: true)
   }
 
-  private static func send(_ url: URL) async -> Reply {
+  private static func send(_ url: URL, headers: [String: String]) async -> Reply {
     var request = URLRequest(url: url)
     request.timeoutInterval = 30
     request.setValue("application/json", forHTTPHeaderField: "Accept")
+    for (field, value) in headers { request.setValue(value, forHTTPHeaderField: field) }
     do {
       let (data, response) = try await URLSession.shared.data(for: request)
       guard let http = response as? HTTPURLResponse else { return Reply(error: URLError(.badServerResponse)) }
@@ -301,8 +303,8 @@ enum API {
   }
 
   /// The body as text, for the Rust core (it parses the JSON).
-  static func fetchText(_ url: URL) async throws -> String {
-    String(decoding: try await fetchData(url), as: UTF8.self)
+  static func fetchText(_ url: URL, headers: [String: String] = [:]) async throws -> String {
+    String(decoding: try await fetchData(url, headers: headers), as: UTF8.self)
   }
 }
 
@@ -315,7 +317,7 @@ struct ItemScreen: View {
   var body: some View {
     Group {
       if let item {
-        CodexDetail(item: item)
+        CodexDetail(item: item, category: category, slug: slug)
       } else if let errorKey {
         ContentUnavailableView {
           Label(t("unableToLoad"), systemImage: "wifi.slash")

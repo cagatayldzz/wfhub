@@ -248,3 +248,11 @@
 "copyMessage" = "複製訊息";
 "messageCopied" = "訊息已複製";
 "openOnMarket" = "在 warframe.market 開啟";
+"favorites" = "收藏";
+"addFavorite" = "加入收藏";
+"removeFavorite" = "取消收藏";
+"marketPrices" = "市場價格";
+"lowestSell" = "最低賣價";
+"highestBuy" = "最高買價";
+"setOrParts" = "整套還是部件";
+"partsTotal" = "部件合計";

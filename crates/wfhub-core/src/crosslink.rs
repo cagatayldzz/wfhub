@@ -57,6 +57,11 @@ pub fn codex_for_market_item(item: String) -> Option<CodexRef> {
   links().codex.get(&item).cloned()
 }
 
+/// The market slug of a Codex entry.
+pub(crate) fn market_slug(category: &str, slug: &str) -> Option<&'static str> {
+  links().market.get(&format!("{category}/{slug}")).map(String::as_str)
+}
+
 /// The warframe.market page of a Codex entry.
 #[uniffi::export]
 pub fn market_url_for_codex_item(category: String, slug: String) -> Option<String> {
