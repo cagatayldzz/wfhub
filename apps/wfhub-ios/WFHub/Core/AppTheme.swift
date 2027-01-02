@@ -166,11 +166,11 @@ enum AppTheme: String, CaseIterable {
         accentLight: 0xC0601A, accentDark: 0xFF9B4A, face: 0xFF9B4A, title: 0xFFB070, hue: -23,
         glow: (0xFF7A3A, 0.22, 0.16), particles: Particles(dark: 0xFFD08A, light: 0xE0902A, rising: true, count: 8, speed: 8...20))
     case .stalker:
-      // The assassin: shiny grey, an ominous jade glow (Jade Shadows), his bow, scythe and knives.
+      // The assassin, in the colours of its app icon: worn silver on charcoal, lit by glowing jade (Jade Shadows).
       return Look(
-        accentLight: 0x4A5666, accentDark: 0xC4CCD8, face: 0x9AA6B6, title: 0xD8DEE6, hue: 0, saturation: 0.12,
-        glow: (0x2E5A44, 0.3, 0.14),
-        particles: Particles(dark: 0x7FD6A0, light: 0x3E8A62, rising: true, count: 6, speed: 8...18))
+        accentLight: 0x1F7A50, accentDark: 0x74E8A8, face: 0x74E8A8, onFace: 0x17201C, title: 0xD5DAD7, hue: 0, saturation: 0.12,
+        glow: (0x2F7A54, 0.3, 0.14),
+        particles: Particles(dark: 0x74E8A8, light: 0x2E8F62, rising: true, count: 6, speed: 8...18))
     case .narmer:
       // Golden veils and red Sentient holograms of Ballas's empire.
       return Look(

@@ -44,7 +44,7 @@ internal val themeParticles = mapOf(
   "duviri" to p(0xF1DDBA, 0xC9A870, count = 7, speed = 12f..26f),
   "hex" to p(0xF8A030, 0xC8701A, true, 8, 24f..50f),
   "cetus" to p(0xFFD08A, 0xE0902A, true, 8, 8f..20f),
-  "stalker" to p(0x7FD6A0, 0x3E8A62, true, 6, 8f..18f),
+  "stalker" to p(0x74E8A8, 0x2E8F62, true, 6, 8f..18f),
   "narmer" to p(0xE05050, 0xB02828, true, 8, 8f..20f),
   "murmur" to p(0xD8C8A8, 0x9A8864, count = 8, speed = 10f..22f),
   "scaldra" to p(0xC6FF3A, 0x7AA81A, true, 8, 10f..24f),

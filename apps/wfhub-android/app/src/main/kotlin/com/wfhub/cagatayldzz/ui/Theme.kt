@@ -69,7 +69,7 @@ internal val colorThemes = listOf(
   ColorTheme("grineer", "themeGrineer", "themeGroupFactions", Color(0xFFB4501A), Color(0xFFE0732B), Color(0xFFE0732B), Color(0xFF000000), Color(0xFFE8894A), Glow(Color(0xFFC4501A), 0.2f, 0.14f)),
   ColorTheme("corpus", "themeCorpus", "themeGroupFactions", Color(0xFF0E8FA8), Color(0xFF4FD8F0), Color(0xFF4FD8F0), Color(0xFF000000), Color(0xFF7FE3F5), Glow(Color(0xFF2BC4E0), 0.16f, 0.14f)),
   ColorTheme("infested", "themeInfested", "themeGroupFactions", Color(0xFF3D8A22), Color(0xFF8BD04A), Color(0xFF8BD04A), Color(0xFF000000), Color(0xFFA6DC6C), Glow(Color(0xFF8A1F3D), 0.24f, 0.14f)),
-  ColorTheme("stalker", "themeStalker", "themeGroupFactions", Color(0xFF4A5666), Color(0xFFC4CCD8), Color(0xFF9AA6B6), Color(0xFF000000), Color(0xFFD8DEE6), Glow(Color(0xFF2E5A44), 0.3f, 0.14f)),
+  ColorTheme("stalker", "themeStalker", "themeGroupFactions", Color(0xFF1F7A50), Color(0xFF74E8A8), Color(0xFF74E8A8), Color(0xFF17201C), Color(0xFFD5DAD7), Glow(Color(0xFF2F7A54), 0.3f, 0.14f)),
   ColorTheme("narmer", "themeNarmer", "themeGroupFactions", Color(0xFFA8761A), Color(0xFFE8B84A), Color(0xFFD43A3A), Color(0xFFFFF1D6), Color(0xFFF0C860), Glow(Color(0xFF8A1A20), 0.28f, 0.14f)),
   ColorTheme("murmur", "themeMurmur", "themeGroupFactions", Color(0xFF7A6A52), Color(0xFFCDBFA6), Color(0xFFB8A890), Color(0xFF000000), Color(0xFFE0D2B4), Glow(Color(0xFF4A3A2A), 0.3f, 0.14f)),
   ColorTheme("scaldra", "themeScaldra", "themeGroupFactions", Color(0xFF5E8A12), Color(0xFFC6FF3A), Color(0xFFC6FF3A), Color(0xFF000000), Color(0xFFD8D08A), Glow(Color(0xFF3A5A1A), 0.28f, 0.14f)),
