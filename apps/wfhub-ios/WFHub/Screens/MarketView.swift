@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// The market tab: the player market (search, favorites, latest orders) and, apart from it, WFHub's own store. Android: `MarketScreen`.
+/// The player market tab with search, favorites, and recent orders.
 struct MarketView: View {
   @AppStorage("platform") private var platform = "pc"
-  @State private var section = "trade"
   @State private var query = ""
   @State private var rows = MarketRows(sell: [], buy: [])
   @State private var type = "sell"
@@ -14,16 +13,7 @@ struct MarketView: View {
   var body: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 10) {
-        Picker(t("market"), selection: $section) {
-          Text(t("trade")).tag("trade")
-          Text(t("store")).tag("store")
-        }.pickerStyle(.segmented)
-        if section == "store" {
-          StoreContent()
-          iconsLink
-        } else {
-          trade
-        }
+        trade
       }.padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
     }
     .navigationTitle(t("market"))
@@ -51,25 +41,6 @@ struct MarketView: View {
       }.pickerStyle(.segmented)
       orders
     }
-  }
-
-  /// What the gold is spent on.
-  private var iconsLink: some View {
-    NavigationLink {
-      AppIconView()
-    } label: {
-      HStack(spacing: 12) {
-        Image("IconPreview-Void").resizable().frame(width: 40, height: 40)
-          .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-          .accessibilityHidden(true)
-        Text(t("appIconTitle")).font(.body.weight(.semibold)).foregroundStyle(.primary)
-        Spacer(minLength: 8)
-        Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
-      }
-      .padding(12)
-      .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
-      .contentShape(Rectangle())
-    }.buttonStyle(.plain)
   }
 
   private var searchField: some View {
