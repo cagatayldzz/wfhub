@@ -123,6 +123,11 @@ install() {
   xcrun simctl install "$simulator" "$simulator_app"
   xcrun simctl launch "$simulator" com.wfhub.cagatayldzz
 
+  # A running simulator UI already shows the device; opening it again adds a second window.
+  if pgrep -xq 'DeviceHub|Simulator'; then
+    return 0
+  fi
+
   developer_dir="$(xcode-select -p)"
   # Xcode 27 moved the simulator UI to Device Hub.
   if [ -d "$developer_dir/../Applications/DeviceHub.app" ]; then
