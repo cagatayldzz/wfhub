@@ -48,9 +48,7 @@ struct RootView: View {
   // Development shortcut: `--onboarding` shows them again.
   @State private var showOnboarding =
     !UserDefaults.standard.bool(forKey: OnboardingView.seenKey) || ProcessInfo.processInfo.arguments.contains("--onboarding")
-  /// The settings, opened from the profile. Kept here so that they stay open when a new language or theme rebuilds the tabs.
-  @State private var showSettings = false
-  /// The welcome tour, asked for again in the settings.
+  /// The welcome tour, asked for again on the profile.
   @State private var replayingTour = false
   private var colorScheme: ColorScheme? {
     switch theme {
@@ -111,12 +109,8 @@ struct RootView: View {
       NavigationStack { MarketView().seasonalBackground() }.tabItem { Label(t("market"), systemImage: "bag") }.tag(2)
       NavigationStack { CodexCategoriesView().seasonalBackground() }.tabItem { Label(t("codex"), systemImage: "book") }.tag(3)
       NavigationStack {
-        ProfileView(showSettings: $showSettings)
-          .seasonalBackground()
-          .navigationDestination(isPresented: $showSettings) {
-            SettingsView { withAnimation { replayingTour = true } }.seasonalBackground()
-          }
-      }.tabItem { Label(t("settingsProfile"), systemImage: "person") }.tag(4)
+        ProfileView { withAnimation { replayingTour = true } }.seasonalBackground()
+      }.tabItem { Label(t("settingsProfile"), systemImage: "gearshape") }.tag(4)
     }
     .id(language + colorTheme)
   }

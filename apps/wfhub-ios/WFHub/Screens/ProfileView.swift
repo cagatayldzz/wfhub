@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// The Tenno's profile: name and platform, how far the mastery and daily checklists are and the market favorites. The settings
-/// are behind the gear at the top left.
+/// The Tenno's profile: name and platform, how far the mastery and daily checklists are, the market favorites and the
+/// settings.
 struct ProfileView: View {
-  @Binding var showSettings: Bool
+  /// Shows the welcome tour again, over the whole app.
+  let replayTour: () -> Void
   @AppStorage("tennoName") private var storedName = "Tenno"
   @AppStorage("platform") private var platform = "pc"
   @AppStorage("objectives") private var objectives = ""
+  @AppStorage("marketFavorites") private var favorites = ""
   @State private var name = ""
   @State private var mastered = 0
   @FocusState private var editingName: Bool
@@ -32,21 +34,13 @@ struct ProfileView: View {
             }
           }
         }
-        MarketFavorites()
+        // Left out when empty, or it would leave a double gap.
+        if !favorites.isEmpty { MarketFavorites() }
+        SettingsSections(replayTour: replayTour)
       }.padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 32)
     }
     .scrollDismissesKeyboard(.interactively)
     .navigationTitle(t("settingsProfile"))
-    .toolbar {
-      ToolbarItem(placement: .topBarLeading) {
-        Button {
-          showSettings = true
-        } label: {
-          Image(systemName: "gearshape")
-        }
-        .accessibilityLabel(t("settings"))
-      }
-    }
     .onAppear {
       name = storedName
       // Read again each time: the checklist changes it.

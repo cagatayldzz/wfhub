@@ -1,6 +1,7 @@
 import SwiftUI
 
-struct SettingsView: View {
+/// The settings groups, shown on the profile under the Tenno's own things.
+struct SettingsSections: View {
   @EnvironmentObject private var ads: AdsManager
   /// Shows the welcome tour again, over the whole app.
   let replayTour: () -> Void
@@ -18,118 +19,115 @@ struct SettingsView: View {
   ]
 
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 22) {
-        SettingsGroup(title: "store") {
-          NavigationLink {
-            StoreView()
-          } label: {
-            NavigationRow(icon: "bag.fill.badge.plus", color: SettingColor.yellow, title: "store", value: "\(shop.ledger.balance.formatted()) \(t("gold"))")
-          }
+    VStack(alignment: .leading, spacing: 22) {
+      SettingsGroup(title: "store") {
+        NavigationLink {
+          StoreView()
+        } label: {
+          NavigationRow(icon: "bag.fill.badge.plus", color: SettingColor.yellow, title: "store", value: "\(shop.ledger.balance.formatted()) \(t("gold"))")
         }
+      }
 
-        SettingsGroup(title: "settingsLook") {
-          NavigationLink {
-            ThemeView()
-          } label: {
-            NavigationRow(icon: "paintpalette.fill", color: SettingColor.orange, title: "theme", value: t((AppTheme(rawValue: colorTheme) ?? .standard).nameKey))
-          }
-          SettingsDivider()
-          NavigationLink {
-            AppIconView()
-          } label: {
-            NavigationRow(icon: "app.fill", color: SettingColor.purple, title: "appIconTitle")
-          }
-          SettingsDivider()
-          NavigationLink {
-            EditHomeView()
-          } label: {
-            NavigationRow(icon: "square.grid.2x2.fill", color: SettingColor.blue, title: "editHomeScreen")
-          }
-          SettingsDivider()
-          NavigationLink {
-            WidgetHelpView()
-          } label: {
-            NavigationRow(icon: "rectangle.3.group.fill", color: SettingColor.teal, title: "widgetHelpTitle")
-          }
-          SettingsDivider()
-          PickerRow(icon: "circle.lefthalf.filled", color: SettingColor.gray, title: "appearance", value: t(theme == "light" || theme == "dark" ? theme : "system")) {
-            Picker(t("appearance"), selection: $theme) {
-              ForEach(["system", "light", "dark"], id: \.self) { Text(t($0)).tag($0) }
-            }
+      SettingsGroup(title: "settingsLook") {
+        NavigationLink {
+          ThemeView()
+        } label: {
+          NavigationRow(icon: "paintpalette.fill", color: SettingColor.orange, title: "theme", value: t((AppTheme(rawValue: colorTheme) ?? .standard).nameKey))
+        }
+        SettingsDivider()
+        NavigationLink {
+          AppIconView()
+        } label: {
+          NavigationRow(icon: "app.fill", color: SettingColor.purple, title: "appIconTitle")
+        }
+        SettingsDivider()
+        NavigationLink {
+          EditHomeView()
+        } label: {
+          NavigationRow(icon: "square.grid.2x2.fill", color: SettingColor.blue, title: "editHomeScreen")
+        }
+        SettingsDivider()
+        NavigationLink {
+          WidgetHelpView()
+        } label: {
+          NavigationRow(icon: "rectangle.3.group.fill", color: SettingColor.teal, title: "widgetHelpTitle")
+        }
+        SettingsDivider()
+        PickerRow(icon: "circle.lefthalf.filled", color: SettingColor.gray, title: "appearance", value: t(theme == "light" || theme == "dark" ? theme : "system")) {
+          Picker(t("appearance"), selection: $theme) {
+            ForEach(["system", "light", "dark"], id: \.self) { Text(t($0)).tag($0) }
           }
         }
+      }
 
-        SettingsGroup(title: "settingsGeneral") {
-          PickerRow(icon: "globe", color: SettingColor.blue, title: "language", value: languages.first { $0.0 == language }?.1 ?? t("system")) {
-            Picker(t("language"), selection: $language) {
-              Text(t("system")).tag("system")
-              ForEach(languages, id: \.0) { code, title in Text(title).tag(code) }
-            }
-          }
-          SettingsDivider()
-          PickerRow(icon: "server.rack", color: SettingColor.teal, title: "dataSource", value: WorldState.name(of: WorldState.provider(for: providerChoice))) {
-            Picker(
-              t("dataSource"),
-              selection: Binding(get: { WorldState.provider(for: providerChoice) }, set: { providerChoice = providerSetting(provider: $0) })
-            ) {
-              ForEach(WorldState.providers, id: \.self) { Text(WorldState.name(of: $0)).tag($0) }
-            }
-          }
-          SettingsDivider()
-          NavigationLink {
-            NotificationsView()
-          } label: {
-            NavigationRow(icon: "bell.fill", color: SettingColor.orange, title: "notifications")
+      SettingsGroup(title: "settingsGeneral") {
+        PickerRow(icon: "globe", color: SettingColor.blue, title: "language", value: languages.first { $0.0 == language }?.1 ?? t("system")) {
+          Picker(t("language"), selection: $language) {
+            Text(t("system")).tag("system")
+            ForEach(languages, id: \.0) { code, title in Text(title).tag(code) }
           }
         }
+        SettingsDivider()
+        PickerRow(icon: "server.rack", color: SettingColor.teal, title: "dataSource", value: WorldState.name(of: WorldState.provider(for: providerChoice))) {
+          Picker(
+            t("dataSource"),
+            selection: Binding(get: { WorldState.provider(for: providerChoice) }, set: { providerChoice = providerSetting(provider: $0) })
+          ) {
+            ForEach(WorldState.providers, id: \.self) { Text(WorldState.name(of: $0)).tag($0) }
+          }
+        }
+        SettingsDivider()
+        NavigationLink {
+          NotificationsView()
+        } label: {
+          NavigationRow(icon: "bell.fill", color: SettingColor.orange, title: "notifications")
+        }
+      }
 
-        SettingsGroup(title: "about", footer: versionLine + "\n\n" + t("notAffiliated")) {
-          Button(action: replayTour) {
-            HStack(spacing: 12) {
-              SettingsIcon(symbol: "play.fill", color: SettingColor.teal)
-              Text(t("replayTour")).foregroundStyle(WFStyle.accent)
-              Spacer(minLength: 0)
-            }.settingsRow()
-          }
+      SettingsGroup(title: "about", footer: versionLine + "\n\n" + t("notAffiliated")) {
+        Button(action: replayTour) {
+          HStack(spacing: 12) {
+            SettingsIcon(symbol: "play.fill", color: SettingColor.teal)
+            Text(t("replayTour")).foregroundStyle(WFStyle.accent)
+            Spacer(minLength: 0)
+          }.settingsRow()
+        }
+        SettingsDivider()
+        Link(destination: URL(string: ratingReviewUrl(platform: "ios"))!) {
+          LinkRow(icon: "star.fill", color: SettingColor.yellow, title: "rateApp")
+        }
+        SettingsDivider()
+        NavigationLink {
+          FeedbackView()
+        } label: {
+          NavigationRow(icon: "envelope.fill", color: SettingColor.green, title: "feedback")
+        }
+        SettingsDivider()
+        ShareLink(item: AboutLinks.store) {
+          LinkRow(icon: "square.and.arrow.up", color: SettingColor.blue, title: "shareApp")
+        }
+        SettingsDivider()
+        Link(destination: AboutLinks.website) {
+          LinkRow(icon: "safari.fill", color: SettingColor.teal, title: "website")
+        }
+        SettingsDivider()
+        Link(destination: AboutLinks.source) {
+          LinkRow(icon: "chevron.left.forwardslash.chevron.right", color: SettingColor.gray, title: "sourceCode")
+        }
+        SettingsDivider()
+        Link(destination: URL(string: privacyPolicyUrl())!) {
+          LinkRow(icon: "hand.raised.fill", color: SettingColor.gray, title: "privacyPolicy")
+        }
+        if ads.privacyOptionsRequired {
           SettingsDivider()
-          Link(destination: URL(string: ratingReviewUrl(platform: "ios"))!) {
-            LinkRow(icon: "star.fill", color: SettingColor.yellow, title: "rateApp")
-          }
-          SettingsDivider()
-          NavigationLink {
-            FeedbackView()
+          Button {
+            Task { await ads.showPrivacyOptions() }
           } label: {
-            NavigationRow(icon: "envelope.fill", color: SettingColor.green, title: "feedback")
-          }
-          SettingsDivider()
-          ShareLink(item: AboutLinks.store) {
-            LinkRow(icon: "square.and.arrow.up", color: SettingColor.blue, title: "shareApp")
-          }
-          SettingsDivider()
-          Link(destination: AboutLinks.website) {
-            LinkRow(icon: "safari.fill", color: SettingColor.teal, title: "website")
-          }
-          SettingsDivider()
-          Link(destination: AboutLinks.source) {
-            LinkRow(icon: "chevron.left.forwardslash.chevron.right", color: SettingColor.gray, title: "sourceCode")
-          }
-          SettingsDivider()
-          Link(destination: URL(string: privacyPolicyUrl())!) {
-            LinkRow(icon: "hand.raised.fill", color: SettingColor.gray, title: "privacyPolicy")
-          }
-          if ads.privacyOptionsRequired {
-            SettingsDivider()
-            Button {
-              Task { await ads.showPrivacyOptions() }
-            } label: {
-              NavigationRow(icon: "hand.raised.fill", color: SettingColor.gray, title: "privacyOptions")
-            }
+            NavigationRow(icon: "hand.raised.fill", color: SettingColor.gray, title: "privacyOptions")
           }
         }
-      }.padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 32)
+      }
     }
-      .navigationTitle(t("settings"))
   }
 
   private var versionLine: String {
