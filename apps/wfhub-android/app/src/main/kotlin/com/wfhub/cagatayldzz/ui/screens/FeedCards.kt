@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wfhub.cagatayldzz.ui.*
@@ -108,10 +107,10 @@ private fun feedLook(name: String): FeedLook = when (name) {
 }
 
 @Composable
-private fun FeedIcon(name: String, size: Dp = 40.dp) {
+private fun FeedIcon(name: String) {
   val look = feedLook(name)
-  Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.22f)).background(look.color.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-    Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(size * 0.55f))
+  Box(Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)).background(look.color.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+    Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(15.dp))
   }
 }
 
@@ -132,48 +131,41 @@ fun FeedDetailCard(card: FeedCard) {
       .let { base -> card.link?.let { link -> base.clickable { uri.openUri(link) } } ?: base },
   ) {
     card.image?.let { Artwork(it, Modifier.fillMaxWidth().height(170.dp), ContentScale.Crop) }
-    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-      FeedIcon(card.look)
-      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(card.title, style = MaterialTheme.typography.titleMedium)
-        card.subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = muted) }
-        card.text?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-        card.rows.forEach { row ->
-          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FeedIcon(row.look, 28.dp)
-            Column {
-              Text(row.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-              row.detail?.let { Text(it, fontSize = 13.sp, color = muted) }
-            }
+    Column(Modifier.padding(16.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+      Text(card.title, style = MaterialTheme.typography.titleMedium)
+      card.subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = muted) }
+      card.text?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+      card.rows.forEach { row ->
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          FeedIcon(row.look)
+          Column {
+            Text(row.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            row.detail?.let { Text(it, fontSize = 13.sp, color = muted) }
           }
         }
-        card.progress?.let { progress ->
-          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LinearProgressIndicator(progress = { progress.fraction.toFloat() }, Modifier.weight(1f), color = color)
-            Text(progress.label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = muted)
+      }
+      card.progress?.let { progress ->
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          LinearProgressIndicator(progress = { progress.fraction.toFloat() }, Modifier.weight(1f), color = color)
+          Text(progress.label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = muted)
+        }
+      }
+      card.date?.let { expiryUnix(it) }?.let { seconds ->
+        val locale = java.util.Locale.forLanguageTag(LocalSettings.current.languageCode)
+        val date = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", locale)
+          .format(java.time.Instant.ofEpochSecond(seconds).atZone(java.time.ZoneId.systemDefault()))
+        Text(date, fontSize = 12.sp, color = muted)
+      }
+      val timer = isFuture(card.expiry)
+      if (card.tags.isNotEmpty() || timer) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            card.tags.forEach { tag ->
+              Text(tag.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = feedLook(tag.look).color)
+            }
           }
-        }
-        card.date?.let { expiryUnix(it) }?.let { seconds ->
-          val locale = java.util.Locale.forLanguageTag(LocalSettings.current.languageCode)
-          val date = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", locale)
-            .format(java.time.Instant.ofEpochSecond(seconds).atZone(java.time.ZoneId.systemDefault()))
-          Text(date, fontSize = 12.sp, color = muted)
-        }
-        val timer = isFuture(card.expiry)
-        if (card.tags.isNotEmpty() || timer) {
-          Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-              card.tags.forEach { tag ->
-                val look = feedLook(tag.look)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                  Icon(look.icon, contentDescription = null, tint = look.color, modifier = Modifier.size(13.dp))
-                  Text(tag.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = look.color)
-                }
-              }
-            }
-            if (timer) {
-              TimerLabel(card.expiry, Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)).padding(horizontal = 8.dp, vertical = 4.dp))
-            }
+          if (timer) {
+            TimerLabel(card.expiry, Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)).padding(horizontal = 8.dp, vertical = 4.dp))
           }
         }
       }

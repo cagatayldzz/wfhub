@@ -71,13 +71,12 @@ private func feedLook(_ look: String) -> (icon: String, color: Color) {
 
 private struct FeedIcon: View {
   let look: String
-  var size: CGFloat = 40
   var body: some View {
     let style = feedLook(look)
     Image(systemName: style.icon)
-      .font(size < 40 ? .footnote : .title3).foregroundStyle(style.color)
-      .frame(width: size, height: size)
-      .background(style.color.opacity(0.14), in: RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+      .font(.footnote).foregroundStyle(style.color)
+      .frame(width: 28, height: 28)
+      .background(style.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
       .accessibilityHidden(true)
   }
 }
@@ -110,35 +109,32 @@ struct FeedDetailCard: View {
             .clipped()
         }.frame(height: 170)
       }
-      HStack(alignment: .top, spacing: 12) {
-        FeedIcon(look: card.look)
-        VStack(alignment: .leading, spacing: 6) {
-          Text(card.title).font(.headline).fixedSize(horizontal: false, vertical: true)
-          if let subtitle = card.subtitle { Text(subtitle).font(.subheadline).foregroundStyle(.secondary) }
-          if let text = card.text { Text(text).font(.subheadline) }
-          ForEach(Array(card.rows.enumerated()), id: \.offset) { _, row in
-            HStack(spacing: 8) {
-              FeedIcon(look: row.look, size: 28)
-              VStack(alignment: .leading, spacing: 1) {
-                Text(row.title).font(.subheadline.weight(.semibold))
-                if let detail = row.detail { Text(detail).font(.footnote).foregroundStyle(.secondary) }
-              }
+      VStack(alignment: .leading, spacing: 6) {
+        Text(card.title).font(.headline).fixedSize(horizontal: false, vertical: true)
+        if let subtitle = card.subtitle { Text(subtitle).font(.subheadline).foregroundStyle(.secondary) }
+        if let text = card.text { Text(text).font(.subheadline) }
+        ForEach(Array(card.rows.enumerated()), id: \.offset) { _, row in
+          HStack(spacing: 8) {
+            FeedIcon(look: row.look)
+            VStack(alignment: .leading, spacing: 1) {
+              Text(row.title).font(.subheadline.weight(.semibold))
+              if let detail = row.detail { Text(detail).font(.footnote).foregroundStyle(.secondary) }
             }
           }
-          if let progress = card.progress {
-            HStack(spacing: 8) {
-              ProgressView(value: progress.fraction).tint(color)
-              Text(progress.label).font(.caption.bold().monospacedDigit()).foregroundStyle(.secondary)
-            }
-          }
-          if let date = card.date.flatMap(screenDate) {
-            Text(date.formatted(.dateTime.day().month().year().hour().minute().locale(locale)))
-              .font(.caption).foregroundStyle(.secondary)
-          }
-          if !card.tags.isEmpty || timer != nil { footer }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        if let progress = card.progress {
+          HStack(spacing: 8) {
+            ProgressView(value: progress.fraction).tint(color)
+            Text(progress.label).font(.caption.bold().monospacedDigit()).foregroundStyle(.secondary)
+          }
+        }
+        if let date = card.date.flatMap(screenDate) {
+          Text(date.formatted(.dateTime.day().month().year().hour().minute().locale(locale)))
+            .font(.caption).foregroundStyle(.secondary)
+        }
+        if !card.tags.isEmpty || timer != nil { footer }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
       .padding(16)
     }
     .background(Color(uiColor: .secondarySystemBackground))
@@ -162,8 +158,7 @@ struct FeedDetailCard: View {
 
   private var tags: some View {
     ForEach(Array(card.tags.enumerated()), id: \.offset) { _, tag in
-      let style = feedLook(tag.look)
-      Label(tag.text, systemImage: style.icon).font(.caption.weight(.semibold)).foregroundStyle(style.color)
+      Text(tag.text).font(.caption.weight(.semibold)).foregroundStyle(feedLook(tag.look).color)
     }
   }
 }

@@ -9,7 +9,7 @@ struct HomeTimer: View {
   let expiry: String?
 
   var body: some View {
-    TimelineView(.periodic(from: .now, by: 30)) { context in
+    TimelineView(.periodic(from: .now, by: 1)) { context in
       if let expiry, let date = screenDate(expiry) {
         let left = date.timeIntervalSince(context.date)
         if left <= 0 {
@@ -219,9 +219,10 @@ struct HomeRows<Content: View>: View {
   }
 }
 
-/// The line between two rows, starting after the icons.
+/// The line between two rows, starting where their text starts: after the icons, or at the edge of rows without one.
 struct HomeDivider: View {
-  var body: some View { Divider().padding(.leading, 66) }
+  var leading: CGFloat = 66
+  var body: some View { Divider().padding(.leading, leading) }
 }
 
 struct HomeRow<Icon: View, Trailing: View>: View {
@@ -233,14 +234,16 @@ struct HomeRow<Icon: View, Trailing: View>: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      icon
-        .font(.body.weight(.semibold)).foregroundStyle(tint)
-        .frame(width: 40, height: 40)
-        .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
-        .accessibilityHidden(true)
+      if Icon.self != EmptyView.self {
+        icon
+          .font(.body.weight(.semibold)).foregroundStyle(tint)
+          .frame(width: 40, height: 40)
+          .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10))
+          .accessibilityHidden(true)
+      }
       VStack(alignment: .leading, spacing: 2) {
         Text(title).font(.subheadline.weight(.semibold))
-        Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+        if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
       }
       Spacer(minLength: 8)
       trailing.font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
@@ -249,6 +252,12 @@ struct HomeRow<Icon: View, Trailing: View>: View {
     .padding(.horizontal, 14).padding(.vertical, 12)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
+  }
+}
+
+extension HomeRow where Icon == EmptyView {
+  init(title: String, detail: String, @ViewBuilder trailing: () -> Trailing) {
+    self.init(title: title, detail: detail, icon: { EmptyView() }, trailing: trailing)
   }
 }
 

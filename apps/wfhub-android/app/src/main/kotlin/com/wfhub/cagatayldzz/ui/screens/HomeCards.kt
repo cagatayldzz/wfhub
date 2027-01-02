@@ -176,7 +176,7 @@ fun HomeBannerCard(banner: HomeBanner, onClick: () -> Unit) {
 }
 
 /** The symbol of a cycle state, as iOS's `CycleLook`. */
-private fun cycleIcon(state: String): ImageVector = when (state.lowercase()) {
+fun cycleIcon(state: String): ImageVector = when (state.lowercase()) {
   "day" -> Icons.Outlined.WbSunny
   "night" -> Icons.Outlined.DarkMode
   "warm" -> Icons.Outlined.Thermostat
@@ -242,17 +242,17 @@ fun HomeRows(content: @Composable ColumnScope.() -> Unit) {
   Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant), content = content)
 }
 
-/** The line between two rows, starting after the icons. */
+/** The line between two rows, starting where their text starts: after the icons, or at the edge of rows without one. */
 @Composable
-fun HomeDivider() {
-  HorizontalDivider(Modifier.padding(start = 66.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+fun HomeDivider(start: Dp = 66.dp) {
+  HorizontalDivider(Modifier.padding(start = start), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
 }
 
 @Composable
 fun HomeRow(
   title: String,
   detail: String,
-  icon: ImageVector,
+  icon: ImageVector? = null,
   tint: Color = MaterialTheme.colorScheme.primary,
   onClick: (() -> Unit)? = null,
   trailing: @Composable () -> Unit = {},
@@ -262,12 +262,14 @@ fun HomeRow(
       .padding(horizontal = 14.dp, vertical = 12.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-      Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+    icon?.let {
+      Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+        Icon(it, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+      }
     }
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
       Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-      Text(detail, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+      if (detail.isNotEmpty()) Text(detail, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
     trailing()
   }
