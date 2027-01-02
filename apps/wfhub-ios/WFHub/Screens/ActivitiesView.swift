@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The Activities tab: Baro Ki'Teer on top, then every screen in the sections of the core, each tile saying what is open there
-/// right now. Android: `ActivitiesScreen`.
+/// The Activities tab: every screen in the sections of the core, each tile saying what is open there right now. Android: `ActivitiesScreen`.
 struct ActivitiesView: View {
   @AppStorage("platform") private var platform = "pc"
   @AppStorage(WorldState.providerKey) private var providerChoice = ""
@@ -15,12 +14,6 @@ struct ActivitiesView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 10) {
-        NavigationLink {
-          destination(activityRoute(endpoint: "voidTrader", fallback: "Baro Ki'Teer"))
-        } label: {
-          HomeTraderCard(trader: data?.trader ?? TraderSummary(location: nil, arrives: nil, expiry: nil))
-        }.buttonStyle(.plain)
-
         ForEach(sections, id: \.titleKey) { section in
           HomeSectionHeader(title: t(section.titleKey))
           TimelineView(.periodic(from: .now, by: 30)) { context in

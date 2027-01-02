@@ -240,6 +240,11 @@ pub fn activity_status(home: HomeState, endpoint: String, now_unix: i64) -> Opti
     "archonHunt" => home.archon_hunt.and_then(|hunt| timed(Some(hunt.boss), hunt.expiry)),
     "steelPath" => home.steel_path.and_then(|honor| timed(Some(honor.reward), honor.expiry)),
     "nightwave" => home.nightwave.and_then(|wave| wave.expiry).and_then(|expiry| timed(None, Some(expiry))),
+    // Counts down to the arrival, then to the departure. Without an end the visit is unknown.
+    "voidTrader" => home.trader.filter(|t| t.expiry.is_some()).and_then(|trader| {
+      let coming = trader.arrives.clone().and_then(expiry_unix).is_some_and(|start| start > now_unix);
+      open(&trader.expiry).then(|| ActivityStatus { count: None, detail: trader.location, expiry: if coming { trader.arrives } else { trader.expiry } })
+    }),
     // The Plains of Eidolon: the first of the Cycles screen.
     "cycles" => home.cycles.into_iter().next().and_then(|cycle| timed(Some(cycle.state), cycle.expiry)),
     _ => None,
@@ -444,6 +449,18 @@ mod tests {
     assert_eq!(status("cycles").unwrap().detail.as_deref(), Some("Day"));
     assert_eq!(status("sortie"), None);
     assert_eq!(status("alerts"), None);
+    assert_eq!(status("voidTrader"), None);
+  }
+
+  #[test]
+  fn counts_down_to_baro_and_then_to_the_departure() {
+    let body = r#"{"location":"Orcus Relay","activation":"2027-01-08T13:00:00Z","expiry":"2027-01-10T13:00:00Z"}"#;
+    let state = parse_home(vec![response("voidTrader", body)], "en".into());
+    let status = |now: &str| activity_status(state.clone(), "voidTrader".into(), expiry_unix(now.into()).unwrap());
+    let coming = status("2027-01-02T00:00:00Z").unwrap();
+    assert_eq!((coming.detail.as_deref(), coming.expiry.as_deref()), (Some("Orcus Relay"), Some("2027-01-08T13:00:00Z")));
+    assert_eq!(status("2027-01-09T00:00:00Z").unwrap().expiry.as_deref(), Some("2027-01-10T13:00:00Z"));
+    assert_eq!(status("2027-01-11T00:00:00Z"), None);
   }
 
   #[test]

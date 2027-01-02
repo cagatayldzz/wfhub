@@ -69,10 +69,9 @@ pub struct ActivitySection {
   pub routes: Vec<Route>,
 }
 
-/// The Activities tab below Baro Ki'Teer, who leads it as a large card of its own. `cycles` is the one entry that is a screen of its
-/// own instead of an endpoint.
+/// The Activities tab. `cycles` is the one entry that is a screen of its own instead of an endpoint.
 const ACTIVITY_SECTIONS: &[(&str, &[&str])] = &[
-  ("homeToday", &["fissures", "alerts", "sortie", "archonHunt", "steelPath", "invasions", "arbitration"]),
+  ("homeToday", &["fissures", "alerts", "sortie", "archonHunt", "steelPath", "invasions", "arbitration", "voidTrader"]),
   ("activitiesWorld", &["cycles", "events", "news", "sentientOutposts", "constructionProgress"]),
   ("activitiesVendors", &["nightwave", "dailyDeals", "flashSales", "simaris"]),
 ];
@@ -134,8 +133,7 @@ pub struct CodexSection {
   pub categories: Vec<Route>,
 }
 
-/// The Codex screen, in display order; every category is in exactly one section. `warframes` leads the first one: the apps
-/// draw it as the large card on top.
+/// The Codex screen, in display order; every category is in exactly one section.
 const SECTIONS: &[(&str, &[&str])] = &[
   ("codexArsenal", &["warframes", "primary", "secondary", "melee"]),
   ("codexUpgrades", &["mods", "arcanes", "relics"]),
@@ -178,7 +176,7 @@ mod tests {
     assert_eq!(endpoints.len(), ACTIVITY_SECTIONS.iter().map(|(_, list)| list.len()).sum::<usize>());
     let unique: std::collections::HashSet<_> = endpoints.iter().collect();
     assert_eq!(unique.len(), endpoints.len());
-    assert!(!endpoints.contains(&"voidTrader".to_string()));
+    assert!(endpoints.contains(&"voidTrader".to_string()));
   }
 
   #[test]

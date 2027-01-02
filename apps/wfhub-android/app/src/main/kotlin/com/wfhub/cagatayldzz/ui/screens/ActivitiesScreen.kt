@@ -36,7 +36,6 @@ import com.wfhub.cagatayldzz.ui.*
 import uniffi.wfhub_core.ActivityStatus
 import uniffi.wfhub_core.HomeState
 import uniffi.wfhub_core.Route
-import uniffi.wfhub_core.TraderSummary
 import uniffi.wfhub_core.activityImageUrl
 import uniffi.wfhub_core.activitySections
 import uniffi.wfhub_core.activityStatus
@@ -45,8 +44,8 @@ import uniffi.wfhub_core.mergeHome
 import uniffi.wfhub_core.parseHome
 
 /**
- * The Activities tab, as iOS's `ActivitiesView`: Baro Ki'Teer on top, then every screen in the sections of the core, each tile
- * saying what is open there right now.
+ * The Activities tab, as iOS's `ActivitiesView`: every screen in the sections of the core, each tile saying what is open there
+ * right now.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,7 +71,6 @@ fun ActivitiesScreen(nav: NavController) {
   PullToRefreshBox(isRefreshing = state.loading && home != null, onRefresh = state.reload) {
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
       item { ScreenTitle(t("activities")) }
-      item { HomeTraderCard(home?.trader ?: TraderSummary(null, null, null)) { open("voidTrader") } }
       sections.forEach { section ->
         item { HomeSectionHeader(t(section.titleKey)) }
         items(section.routes.chunked(2)) { pair ->
