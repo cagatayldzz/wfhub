@@ -13,7 +13,7 @@ settings:
   base:
     # The app and its widget extension must carry the same version and build number.
     MARKETING_VERSION: "3.0"
-    CURRENT_PROJECT_VERSION: "3"
+    CURRENT_PROJECT_VERSION: "2"
 schemes:
   WFHub:
     build:
@@ -71,7 +71,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: WFHub/WFHub.entitlements
         PRODUCT_BUNDLE_IDENTIFIER: com.wfhub.cagatayldzz
         # The version CURRENT_PROJECT_VERSION counts for (scripts/app/ios.sh restarts it at 1 when MARKETING_VERSION changes).
-        BUILD_NUMBER_OF_VERSION: "2.4"
+        BUILD_NUMBER_OF_VERSION: "3.0"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # The icons the player can switch to (AppIconView; the pictures are made by scripts/app/app-icons.py).
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIcon-Tau AppIcon-Corpus AppIcon-Infested AppIcon-Void AppIcon-Stalker
