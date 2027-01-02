@@ -59,7 +59,6 @@ import com.wfhub.cagatayldzz.ui.screens.OnboardingScreen
 import com.wfhub.cagatayldzz.ui.screens.ThemeScreen
 import com.wfhub.cagatayldzz.ui.screens.AppIconScreen
 import com.wfhub.cagatayldzz.ui.screens.WidgetHelpScreen
-import com.wfhub.cagatayldzz.ui.screens.WhatsNewScreen
 
 private class Tab(val route: String, val titleKey: String, val icon: ImageVector)
 
@@ -165,7 +164,6 @@ internal fun NavController.openTab(route: String) {
 private fun AppNavHost(nav: NavHostController, startTab: String, padding: PaddingValues, onReplayTour: () -> Unit) {
   val text = NavType.StringType
   NavHost(nav, startDestination = startTab, modifier = Modifier.padding(padding)) {
-    composable("whatsNew") { WhatsNewScreen(nav) }
     composable("home") { HomeScreen(nav) }
     composable("checklist") { ChecklistScreen(nav) }
     composable("activities") { ActivitiesScreen(nav) }

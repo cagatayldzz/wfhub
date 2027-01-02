@@ -83,7 +83,6 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Code
@@ -176,8 +175,6 @@ fun SettingsScreen(nav: NavController, onReplayTour: () -> Unit) {
         SettingsRow(Icons.Filled.Star, SettingColor.yellow, t("rateApp"), end = Icons.AutoMirrored.Filled.OpenInNew) { settings.rating.openByHand() }
         SettingsDivider()
         SettingsRow(Icons.Filled.Email, SettingColor.green, t("feedback")) { nav.navigate("feedback") }
-        SettingsDivider()
-        SettingsRow(Icons.Filled.NewReleases, SettingColor.purple, t("whatsNew")) { nav.navigate("whatsNew") }
         SettingsDivider()
         SettingsRow(Icons.Filled.Share, SettingColor.blue, t("shareApp"), end = null) { AboutLinks.share(context) }
         SettingsDivider()

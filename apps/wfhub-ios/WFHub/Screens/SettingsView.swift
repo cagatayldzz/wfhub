@@ -125,12 +125,6 @@ struct SettingsView: View {
             NavigationRow(icon: "envelope.fill", color: SettingColor.green, title: "feedback")
           }
           SettingsDivider()
-          NavigationLink {
-            WhatsNewView()
-          } label: {
-            NavigationRow(icon: "sparkles", color: SettingColor.purple, title: "whatsNew")
-          }
-          SettingsDivider()
           ShareLink(item: AboutLinks.store) {
             LinkRow(icon: "square.and.arrow.up", color: SettingColor.blue, title: "shareApp")
           }
