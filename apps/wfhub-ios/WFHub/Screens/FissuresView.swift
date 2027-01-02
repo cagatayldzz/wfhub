@@ -118,35 +118,17 @@ struct FissuresView: View {
       .pickerStyle(.segmented)
       .padding(.horizontal, 12)
 
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 8) {
-          chip(t("all"), count: inMission.count, color: WFStyle.accent, selected: tier == nil) { tier = nil }
-          ForEach(fissureTiers, id: \.self) { name in
-            let count = inMission.filter { $0.tier == name }.count
-            chip(td(name.uppercased()), count: count, color: tierColor(name), selected: tier == name) {
-              tier = tier == name ? nil : name
-            }
-            .opacity(count == 0 && tier != name ? 0.4 : 1)
+      // Every tier that is open fits on one line, next to the mission filter.
+      HStack(spacing: 5) {
+        ForEach(fissureTiers, id: \.self) { name in
+          let count = inMission.filter { $0.tier == name }.count
+          // A selected tier stays even when empty, so that it can be tapped off.
+          if count > 0 || tier == name {
+            tierButton(name, count: count)
           }
-        }.padding(.horizontal, 12)
-      }
-
-      Menu {
-        Picker(t("missionType"), selection: $mission) {
-          Text(t("allMissions")).tag(String?.none)
-          ForEach(missions, id: \.self) { Text(td($0)).tag(String?.some($0)) }
         }
-      } label: {
-        HStack {
-          Image(systemName: "scope")
-          Text(activeMission.map(td) ?? t("allMissions"))
-          Spacer()
-          Image(systemName: "chevron.up.chevron.down").font(.caption)
-        }
-        .font(.subheadline.weight(.medium))
-        .foregroundStyle(activeMission == nil ? Color.primary : WFStyle.accent)
-        .padding(.horizontal, 12).frame(minHeight: 40)
-        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+        Spacer(minLength: 0)
+        missionMenu(missions: missions, activeMission: activeMission)
       }
       .padding(.horizontal, 12)
     }
@@ -154,20 +136,45 @@ struct FissuresView: View {
     .background(.bar)
   }
 
-  private func chip(_ title: String, count: Int, color: Color, selected: Bool, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      HStack(spacing: 6) {
-        Text(title)
-        Text("\(count)").monospacedDigit().opacity(0.65)
+  /// A second tap on the selected tier shows all tiers again.
+  private func tierButton(_ name: String, count: Int) -> some View {
+    let selected = tier == name
+    let color = tierColor(name)
+    return Button {
+      tier = selected ? nil : name
+    } label: {
+      VStack(spacing: 2) {
+        Text(td(name.uppercased())).font(.caption2.weight(.bold)).foregroundStyle(color)
+        Text("\(count)").font(.subheadline.weight(.semibold).monospacedDigit())
       }
-      .font(.subheadline.weight(.semibold))
-      .padding(.horizontal, 14).frame(minHeight: 36)
-      .background(selected ? color.opacity(0.2) : Color(uiColor: .secondarySystemBackground), in: Capsule())
-      .overlay(Capsule().strokeBorder(selected ? color : .clear, lineWidth: 1.5))
-      .foregroundStyle(selected ? color : Color.primary)
+      .lineLimit(1)
+      .minimumScaleFactor(0.6)
+      .padding(.horizontal, 2)
+      .frame(maxWidth: .infinity, minHeight: 46)
+      .background(selected ? color.opacity(0.2) : Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+      .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? color : .clear, lineWidth: 1.5))
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+
+  private func missionMenu(missions: [String], activeMission: String?) -> some View {
+    Menu {
+      Picker(t("missionType"), selection: $mission) {
+        Text(t("allMissions")).tag(String?.none)
+        ForEach(missions, id: \.self) { Text(td($0)).tag(String?.some($0)) }
+      }
+    } label: {
+      Image(systemName: "scope")
+        .font(.title3)
+        .foregroundStyle(activeMission == nil ? Color.primary : WFStyle.accent)
+        .frame(width: 42, height: 46)
+        .background(
+          activeMission == nil ? Color(uiColor: .secondarySystemBackground) : WFStyle.accent.opacity(0.2),
+          in: RoundedRectangle(cornerRadius: 10))
+    }
+    .accessibilityLabel(t("missionType"))
+    .accessibilityValue(activeMission.map(td) ?? t("allMissions"))
   }
 }
 
