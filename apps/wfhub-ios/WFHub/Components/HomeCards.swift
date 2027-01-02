@@ -114,7 +114,7 @@ struct HomeBannerCard: View {
       Color.black.opacity(0.5)
       Text(banner.title.uppercased()).font(.system(size: 22, weight: .black)).foregroundStyle(WFStyle.gold).padding(.horizontal, 20)
     }
-    .frame(height: 110)
+    .frame(height: 122)
     .clipShape(RoundedRectangle(cornerRadius: cardRadius))
     .overlay(RoundedRectangle(cornerRadius: cardRadius).strokeBorder(WFStyle.gold.opacity(0.35)))
     .contentShape(Rectangle())
